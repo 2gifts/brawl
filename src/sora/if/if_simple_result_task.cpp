@@ -21,6 +21,9 @@
 #include <stdio.h>
 #include <string.h>
 
+static const int lbl_80408B20[][2] = {{100, 1000}, {800, 8000}, {2000, 20000}, {5000, 50000}, {10000, 100000}};
+static const int lbl_80408B48[6] = {10000, 40000, 100000, 250000, 500000, 0};
+
 // The animation descriptors point at writable node names. The coin task changes the
 // suffix of the last one. The model and message strings between them share this data pool.
 char lbl_8045AF88[] = "ItrSimpleClear0001_TopN__0";
@@ -224,7 +227,13 @@ void ifSimpleResultTask::processAnim() {
     case Step_WaitBonus:
         if (m_objects[6]->m_modelAnim->getFrame() >= 20.0f) {
             if (m_isBonusStage && m_numTargets > 0) {
-                goto countTargets;
+                // BYTES: a loop of a single pass leaves its branches behind here (as in IfAdvPause::updateMediaFreeState).
+                for (int i = 0; i < 1; i++) {
+                    switch (i) {
+                    case 0:
+                        goto countTargets;
+                    }
+                }
             } else {
                 goto resolve;
             }
@@ -482,7 +491,6 @@ void ifSimpleResultTask::initMdlData() {
     }
 }
 
-extern int lbl_80408B20[][2];
 
 void ifSimpleResultTask::resolveTargetBonus(int count) {
     u32 difficulty = g_GameGlobal->m_resultInfo->m_unk1374;
@@ -530,7 +538,6 @@ void ifSimpleResultTask::resolveTargetBonus(int count) {
     }
 }
 
-extern int lbl_80408B48[5];
 
 void ifSimpleResultTask::resolveAllBonus() {
     m_stageScore = m_timeScore + m_hitScore;

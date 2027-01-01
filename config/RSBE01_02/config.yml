@@ -18,9 +18,10 @@ force_active:
 - setLoopTex__16gfModelAnimationFb
 - getPos__8MuObjectFP5Vec3f
 - setLoopTex__16gfModelAnimationFb # Retained in main even without a linked caller.
+- startFileReadSyncMode__13ipKeyRecorderFv
+- __ct__13adKeepManagerFv
 - __get_typeid
 - create__13hkSystemClockFv
-- startFileReadSyncMode__13ipKeyRecorderFv
 - __dt__27hkSingleton<12hkScratchpad>Fv
 - __dt__12hkScratchpadFv
 - __vt__12hkScratchpad
@@ -389,7 +390,7 @@ modules:
   hash: 8e6034b5a04ea2716eefa2af44f09042371fd994
   splits: config/RSBE01_02/rels/st_madein/splits.txt
   symbols: config/RSBE01_02/rels/st_madein/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__8stMadeinFv, HomeBtnIcon]
 - object: files/module/st_earth.rel
   hash: 55e020c875248633a9d149ccca67cc0a9dc47144
   splits: config/RSBE01_02/rels/st_earth/splits.txt

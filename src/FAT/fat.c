@@ -837,29 +837,37 @@ s32 VFipdm_disk_convert_block_into_sector(PDM_DISK* p_disk, u32 block, u32 num_b
 // Disk and partition handles encode the table index (bits 0-7), the handle kind
 // (bits 8-15: 3 = disk, 4 = partition) and the slot signature (bits 16-31).
 // TODO: clean up, give variables real names
-static inline s32 pdm_disk_check_handle(u32 handle) {
-    u32 kind = handle & 0xFF00;
-    u32 index = handle & 0xFF;
-    u32 signature = handle >> 16;
-    PDM_DISK* p_disk;
-    u16 i;
+static inline s32 pdm_disk_search_handle(PDM_DISK* p_disk, PDM_DISK* lp_disk, u16* p_handle_no) {
+    u16 handle_no;
 
-    if (index >= 26 || kind != 0x300 || signature > lbl_8053A6E0.disk[index].signature) {
-        return 1;
-    }
-    p_disk = &lbl_8053A6E0.disk[index];
-    for (i = 0; i < 26; i++) {
-        if (lbl_8053A6E0.disk_handle[i].handle == p_disk && (handle >> 16) == lbl_8053A6E0.disk_handle[i].signature) {
+    for (handle_no = 0; handle_no < 26; handle_no++) {
+        if (lbl_8053A6E0.disk_handle[handle_no].handle == lp_disk &&
+            ((u32)p_disk >> 16) == lbl_8053A6E0.disk_handle[handle_no].signature) {
             break;
         }
     }
-    return i >= 26;
+    if (handle_no >= 26) {
+        return 1;
+    }
+    *p_handle_no = handle_no;
+    return 0;
 }
 
+// MATCH-ONLY: the original inlines this into the other pdm_disk functions; auto_inline reproduces that.
 #pragma push
-#pragma opt_loop_invariants off
+#pragma auto_inline on
 s32 VFipdm_disk_check_disk_handle(PDM_DISK* p_disk) {
-    return pdm_disk_check_handle((u32)p_disk);
+    u32 disk_no = (u32)p_disk & 0xFF;
+    u32 disk_id = (u32)p_disk & 0xFF00;
+    u32 disk_sig = (u32)p_disk >> 16;
+    u16 handle_no;
+    PDM_DISK* lp_disk;
+
+    if (disk_no >= 26 || disk_id != 0x300 || disk_sig > lbl_8053A6E0.disk[disk_no].signature) {
+        return 1;
+    }
+    lp_disk = &lbl_8053A6E0.disk[disk_no];
+    return pdm_disk_search_handle(p_disk, lp_disk, &handle_no);
 }
 #pragma pop
 
@@ -872,7 +880,7 @@ s32 VFipdm_disk_release_part_permission(PDM_DISK* p_disk, u32 mode) {
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -912,7 +920,7 @@ s32 VFipdm_disk_physical_read(PDM_DISK* p_disk, u8* buf, u32 psector, u32 num_se
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -945,7 +953,7 @@ s32 VFipdm_disk_physical_write(PDM_DISK* p_disk, const u8* buf, u32 psector, u32
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -975,7 +983,7 @@ s32 VFipdm_disk_format(PDM_DISK* p_disk, const u8* param) {
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -998,7 +1006,7 @@ s32 VFipdm_disk_get_lba_size(PDM_DISK* p_disk, u16* p_lba_size) {
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -1014,7 +1022,7 @@ s32 VFipdm_disk_get_media_information(PDM_DISK* p_disk, PDM_DISK_INFO* p_disk_in
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -1030,7 +1038,7 @@ s32 VFipdm_disk_check_media_insert(PDM_DISK* p_disk, u32* is_insert) {
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -1050,7 +1058,7 @@ s32 VFipdm_disk_set_disk(PDM_DISK* p_disk, PDM_PARTITION* p_part) {
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -1062,7 +1070,7 @@ void VFipdm_disk_notify_media_insert(PDM_DISK* p_disk) {
     u32 index = (u32)p_disk & 0xFF;
     s32 err;
 
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return;
     }
@@ -1112,7 +1120,7 @@ s32 VFipdm_disk_get_part_permission(PDM_DISK* p_disk) {
         return 1;
     }
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err) {
         return err;
     }
@@ -1400,6 +1408,10 @@ s32 VFipdm_part_get_driver_error_code(PDM_PARTITION* p_part) {
 
 // ---------------------------------------------------------------- pdm_mbr
 
+// MATCH-ONLY, HYPOTHESIS: a separate source file in the original, so it calls VFipdm_disk_check_disk_handle.
+#pragma push
+#pragma dont_inline on
+
 // TODO: clean up, give variables real names
 s32 VFipdm_mbr_check_master_boot_record(PDM_DISK* p_disk, u8* buf, u32* is_master_boot) {
     u32 is_boot;
@@ -1519,6 +1531,8 @@ s32 VFipdm_mbr_get_epbr_part_table(PDM_DISK* p_disk, PDM_MBR* p_mbr) {
     }
     return 0;
 }
+
+#pragma pop
 
 // ---------------------------------------------------------------- pdm_dskmng
 
@@ -8428,16 +8442,6 @@ s32 VFipdm_part_get_permission(PDM_PARTITION* p_part) {
     return 0;
 }
 
-static inline s32 pdm_disk_find_handle(u32 handle, PDM_DISK* p_disk, u16* p_handle_no) {
-    u16 i;
-    for (i = 0; i < 26; i++) {
-        if (lbl_8053A6E0.disk_handle[i].handle == p_disk && (handle >> 16) == lbl_8053A6E0.disk_handle[i].signature) break;
-    }
-    if (i >= 26) return 1;
-    *p_handle_no = i;
-    return 0;
-}
-
 s32 VFipdm_disk_close_disk(PDM_DISK* p_disk) {
     u32 index;
     s32 err;
@@ -8447,13 +8451,13 @@ s32 VFipdm_disk_close_disk(PDM_DISK* p_disk) {
 
     if (p_disk == NULL) return 1;
     index = (u32)p_disk & 0xFF;
-    err = pdm_disk_check_handle((u32)p_disk);
+    err = VFipdm_disk_check_disk_handle(p_disk);
     if (err != 0) return err;
     p_entry = &lbl_8053A6E0.disk[index];
     status = p_entry->status;
     if (!(status & 1)) return 13;
     if ((status & 2) == 2) return 13;
-    err = pdm_disk_find_handle((u32)p_disk, p_entry, &handle_no);
+    err = pdm_disk_search_handle(p_disk, p_entry, &handle_no);
     if (err != 0) return err;
     if (p_entry->open_disk_cnt == 1) {
         err = p_entry->disk_tbl.p_func->finalize(p_disk);

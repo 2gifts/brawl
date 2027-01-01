@@ -12,6 +12,7 @@
 
 class utArchiveEventObserver {
 public:
+    utArchiveEventObserver();
     virtual ~utArchiveEventObserver() { }
     // HYPOTHESIS: parameter types; called with the task's resource id and 1 (ok) or 2 (error).
     virtual void notifyComp(u32 resourceId, s32 result) = 0;
@@ -24,6 +25,9 @@ public:
 };
 
 extern utArchiveEventObserverNull lbl_805A00C0;
+
+// BYTES: define the constructor after the null observer so the base RTTI precedes the derived table.
+inline utArchiveEventObserver::utArchiveEventObserver() {}
 
 class utArchiveManager {
 public:

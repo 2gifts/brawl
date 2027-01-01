@@ -101,6 +101,12 @@ static inline bool isFiniteVec(const Vec3f& v) {
     return isFinite(v.m_x) && isFinite(v.m_y) && isFinite(v.m_z);
 }
 
+static inline Vec3f getStageCenter() {
+    Vec3f center;
+    center = g_cmAIController->unk138->m_centerPos;
+    return center;
+}
+
 // Finds the range that shows the subjects of the camera.
 void cmCameraParam::getViewRangeNormal(cmViewRange* out, const Rect2D* limit) {
     typedef nw4r::ut::LinkList<cmSubject, 0> SubjectList;
@@ -177,9 +183,7 @@ void cmCameraParam::getViewRangeNormal(cmViewRange* out, const Rect2D* limit) {
     if (count == 0) {
         Vec3f center;
         if (unk38) {
-            Vec3f stageCenter;
-            stageCenter = g_cmAIController->unk138->m_centerPos;
-            center = stageCenter;
+            center = getStageCenter();
         } else {
             center = m_targetPos;
         }
@@ -191,6 +195,8 @@ void cmCameraParam::getViewRangeNormal(cmViewRange* out, const Rect2D* limit) {
     double depth = __fabs(m_eye.m_z);
     float distance = depth;
     if (numFocus > 0) {
+        // BYTES: the target stores this zero vector and never reads it.
+        Vec3f v(0.0f, 0.0f, 0.0f);
         float height = distance * static_cast<float>(tan(0.017453292f * (0.5f * m_fovy)));
         lowY -= 0.38f * height;
         highY += 0.1f * height;

@@ -709,12 +709,55 @@ hk3AxisSweep::~hk3AxisSweep() {
     hkMemory::getInstance().deallocate(m_markers);
 }
 
+// HYPOTHESIS: Havok's yzDisjoint (inline only): the packed Y/Z intervals of two nodes are compared in one word each.
+// BYTES: the step-by-step form with cx and nx; the same test as one return expression does not give the registers.
+static inline u32 yzDisjoint(const hk3AxisSweep::hkBpNode& node, const hk3AxisSweep::hkBpNode& other) {
+    u32 cx;
+    u32 nx;
+    nx = node.m_maxYZ;
+    cx = other.m_maxYZ;
+    u32 nm = node.m_minYZ;
+    u32 cm = other.m_minYZ;
+    cx -= nm;
+    nx -= cm;
+    cx |= nx;
+    return cx & 0x80008000u;
+}
+
 // HYPOTHESIS: a small helper drops an object's id from a marker's list.
 static inline void fnRemove(hkArray<u16>& list, u32 id) { list.removeAt(list.indexOf((u16)id)); }
 
+// HYPOTHESIS: queryBatchAabbSub tests a node against both lists with this one helper. Reports the two nodes as a pair
+// when they overlap in Y and Z; with a marker, the other node's index goes on (or comes off) the marker's list.
+static inline void reportYZOverlap(hk3AxisSweep::hkBpNode* nodes, hk3AxisSweep::hkBpNode* a, hk3AxisSweep::hkBpNode* b,
+                                   hk3AxisSweep::hkBpCheckMarker*& markers, hkArray<hkBroadPhaseHandlePair>& pairsOut, hkBool add) {
+    if (yzDisjoint(*b, *a) == 0) {
+        if (!b->isMarker()) {
+            if (!a->isMarker()) {
+                hkBroadPhaseHandlePair& pair = pairsOut.expandOne();
+                pair.m_a = a->m_handle;
+                pair.m_b = b->m_handle;
+                return;
+            }
+            hk3AxisSweep::hkBpNode* t = a;
+            a = b;
+            b = t;
+        }
+        int index = a - nodes;
+        hk3AxisSweep::hkBpCheckMarker& marker = b->getMarker(markers);
+        if (add) {
+            marker.m_list.pushBack((u16)index);
+        } else {
+            marker.m_list.removeAt(marker.m_list.indexOf((u16)index));
+        }
+    }
+}
+
+// HYPOTHESIS: one-use inline: the bit of an object in the bit field.
+static inline u32 getObjectBit(const u32* bits, int id) { return (1 << (id & 31)) & bits[id >> 5]; }
+
 // Map name hk3AxisSweep::queryBatchAabbSub: walks the X axis and reports the pairs with at least one object of the
 // bit field (markers add the object to their list, or drop it).
-// TODO: not exact yet: registers and the order of the test's loads differ.
 void hk3AxisSweep::fn_8030D7C8(u32* bits, hkArray<hkBroadPhaseHandlePair>& pairsOut, hkBool flag) {
     hkInplaceArray<u16, 256> queried;
     hkInplaceArray<u16, 256> others;
@@ -724,68 +767,18 @@ void hk3AxisSweep::fn_8030D7C8(u32* bits, hkArray<hkBroadPhaseHandlePair>& pairs
     end = m_axes[0].begin() + (m_axes[0].getSize() - 1);
     for (; ep < end; ep++) {
         int id = ep->m_nodeId;
-        u32 isQueried = (1 << (id & 31)) & bits[id >> 5];
+        u32 isQueried = getObjectBit(bits, id);
         if (ep->m_value & 1) {
             hkArray<u16>& list = isQueried ? queried : others;
             list.removeAt(list.indexOf((u16)id));
         } else {
             hkBpNode& node = m_nodes[id];
             for (int i = 0; i < queried.getSize(); i++) {
-                hkBpNode* nodes = m_nodes.begin();
-                hkBpNode* other = &nodes[queried[i]];
-                hkBool add = flag;
-                hkBpNode* a = other;
-                hkBpNode* b = &node;
-                if ((((other->m_maxYZ - node.m_minYZ) | (node.m_maxYZ - other->m_minYZ)) & 0x80008000u) == 0) {
-                    if (!node.isMarker()) {
-                        if (!other->isMarker()) {
-                            {
-                                hkBroadPhaseHandlePair& pair = pairsOut.expandOne();
-                                pair.m_a = other->m_handle;
-                                pair.m_b = node.m_handle;
-                            }
-                            continue;
-                        }
-                        a = &node;
-                        b = other;
-                    }
-                    int index = a - nodes;
-                    hkBpCheckMarker& marker = b->getMarker(m_markers);
-                    if (add) {
-                        marker.m_list.pushBack((u16)index);
-                    } else {
-                        fnRemove(marker.m_list, index);
-                    }
-                }
+                reportYZOverlap(m_nodes.begin(), &m_nodes[queried[i]], &node, m_markers, pairsOut, flag);
             }
             if (isQueried) {
                 for (int i = 0; i < others.getSize(); i++) {
-                    hkBpNode* nodes = m_nodes.begin();
-                    hkBpNode* other = &nodes[others[i]];
-                    hkBool add = flag;
-                    hkBpNode* a = other;
-                    hkBpNode* b = &node;
-                    if ((((node.m_maxYZ - other->m_minYZ) | (other->m_maxYZ - node.m_minYZ)) & 0x80008000u) == 0) {
-                        if (!node.isMarker()) {
-                            if (!other->isMarker()) {
-                                {
-                                    hkBroadPhaseHandlePair& pair = pairsOut.expandOne();
-                                    pair.m_a = other->m_handle;
-                                    pair.m_b = node.m_handle;
-                                }
-                                continue;
-                            }
-                            a = &node;
-                            b = other;
-                        }
-                        int index = a - nodes;
-                        hkBpCheckMarker& marker = b->getMarker(m_markers);
-                        if (add) {
-                            marker.m_list.pushBack((u16)index);
-                        } else {
-                            fnRemove(marker.m_list, index);
-                        }
-                    }
+                    reportYZOverlap(m_nodes.begin(), &m_nodes[others[i]], &node, m_markers, pairsOut, flag);
                 }
                 queried.pushBack((u16)id);
             } else {

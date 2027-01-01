@@ -744,10 +744,7 @@ void BaseItem::activate(itCreate* create) {
     if (itManager::getInstance()->isUseItemModel(m_kind) || isUseOuterRes()) {
         isUseOwnModel = true;
     }
-    int instanceKind = 2;
-    if (isUseOwnModel) {
-        instanceKind = 1;
-    }
+    soModelModuleImpl::InstanceKind instanceKind = isUseOwnModel ? soModelModuleImpl::InstanceKind_Resource : soModelModuleImpl::InstanceKind_Default;
     m_modelModule.constructInstance(static_cast<gfSceneRoot::LayerType>(layer), flags, false, instanceKind, NULL, NULL, NULL, 0xFFFF, NULL, s_modelLoupeNo[0], 0x80);
     m_modelModule.activate();
     if (layer == 3 || layer == 5) {
@@ -2018,7 +2015,7 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         Vec3f itemPos = m_postureModule.getPos();
         float nearest = 1.0e10f;
         BaseItem* item;
-        int i;
+        int i; // HYPOTHESIS: declared before found (the target colours found above the index)
         bool found = false;
         for (i = 0; i < itManager::getInstance()->m_itemArrayList.size(); i++) {
             item = itManager::getInstance()->getItemFromIndex(i);

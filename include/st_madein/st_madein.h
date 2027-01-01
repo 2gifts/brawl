@@ -28,6 +28,22 @@ public:
     virtual void preload() { }
 };
 
+// HYPOTHESIS: the micro-games by their index in the game table (see updateMiniGame; 5 is never picked). The same number selects
+// the music (changeGameBgm); 10 is the music between two games.
+enum stMadeinGame {
+    MadeinGame_Yokero = 0,
+    MadeinGame_Fumareruna = 1,
+    MadeinGame_Kawase = 2,
+    MadeinGame_Nureruna = 3,
+    MadeinGame_Umakutobe = 4,
+    MadeinGame_None = 5,
+    MadeinGame_Narase = 6,
+    MadeinGame_Kudake = 7,
+    MadeinGame_Ugokuna = 8,
+    MadeinGame_Apirusiro = 9,
+    MadeinGame_Interval = 10,
+};
+
 // The grounds of the stage in the order the stage creates them (the stage addresses them by this index).
 enum stMadeinGround {
     MadeinGround_YokeroBg = 0,
@@ -146,7 +162,7 @@ class stMadein : public stMelee {
     Vec3f m_curveRot[4];              // 0x790
     Vec3f m_curveScale[4];            // 0x7C0
     float m_curveT;                   // 0x7F0
-    u32 m_game;                       // 0x7F4: the micro-game that is played (index of the game table)
+    stMadeinGame m_game;              // 0x7F4: the micro-game that is played (index of the game table)
     u8 m_unk7F8;                        // 0x7F8
     u8 m_unk7F9;                        // 0x7F9
     char _7FA[2];
@@ -203,15 +219,19 @@ public:
     stMadein();
     static stMadein* create();
 
+    // HYPOTHESIS: changes to the music of a micro-game at once.
+    inline void changeGameBgm(stMadeinGame game) { setBgmChange(0.0f, true, game); }
+
     virtual ~stMadein();
     virtual bool loading();
     virtual void createObj();
     virtual void update(float deltaFrame);
     virtual bool isEnd();
     virtual BOOL getIteamDropStatus();
-    virtual void* getMadeinAiData();
+    // BYTES: these three overrides are emitted in reverse declaration order.
     virtual bool isBamperVector();
     virtual int getBgmID();
+    virtual void* getMadeinAiData();
 
     void shufuleTable();
     void setYokeroStage();

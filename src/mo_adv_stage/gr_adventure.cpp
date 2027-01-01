@@ -1,7 +1,7 @@
 #include <sora_adv_stage/gr_adventure_background.h>
 #include <st/stage.h>
 
-grAdventure2* grAdventure2::create(int mdlIndex, const char* taskName) {
+grAdventure2* grAdventure2::create(s16 mdlIndex, const char* taskName) {
     grAdventure2* ground = new (Heaps::StageInstance) grAdventure2(taskName);
     if (ground != NULL) {
         ground->setMdlIndex(mdlIndex);

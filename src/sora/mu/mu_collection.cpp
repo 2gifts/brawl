@@ -20,8 +20,6 @@
 #include <revolution/GX/GXTexture.h>
 #include <revolution/OS/OSCache.h>
 
-extern const char lbl_8059E148[1];
-extern const char lbl_8059E14C[1];
 
 void muRecorder::saveAdv(u32 slot) {
     m_slot = slot;
@@ -472,14 +470,14 @@ char* muCollection::FileInfo::copyFileName(Heaps::HeapType heap) const {
 
 muCollection::FileHandle::FileHandle(const char* name) {
     m_name[0] = 0;
-    strcat(m_name, lbl_8059E148);
+    strcat(m_name, "");
     m_name[0] = 0;
     strcat(m_name, name);
 }
 
 muCollection::FileHandle::FileHandle(const char* names, int index) {
     m_name[0] = 0;
-    strcat(m_name, lbl_8059E148);
+    strcat(m_name, "");
     for (int i = 0; i < index; i++) {
         names += strlen(names) + 1;
     }
@@ -538,7 +536,7 @@ bool muCollection::isDropReady() {
 
 
 // HYPOTHESIS: the limit of files of a collection (1000), a variable of the unit (lbl_8059E120) that sprintf reads.
-extern int lbl_8059E120;
+int lbl_8059E120 = 1000;
 
 // HYPOTHESIS: nteSection (nt_etc_file.o) is still fn_ for its constructor, destructor and parser; the second one takes
 // the loaded data.
@@ -1408,7 +1406,7 @@ void muCollection::overwriteIf1000(FileKey key, int size, int unk) {
 }
 
 void muCollection::read(int drive, const FileHandle& name) {
-    bool differs = strcmp(name.m_name, lbl_8059E14C) != 0;
+    bool differs = strcmp(name.m_name, "") != 0;
     if (differs) {
         m_readName = name;
         m_argDrive = drive;
@@ -1418,7 +1416,7 @@ void muCollection::read(int drive, const FileHandle& name) {
 }
 
 void muCollection::copy(int drive, const FileHandle& name) {
-    bool differs = strcmp(name.m_name, lbl_8059E14C) != 0;
+    bool differs = strcmp(name.m_name, "") != 0;
     if (differs) {
         m_readName = name;
         m_argDrive = drive;
@@ -1428,7 +1426,7 @@ void muCollection::copy(int drive, const FileHandle& name) {
 }
 
 void muCollection::erase(int drive, const FileHandle& name) {
-    bool differs = strcmp(name.m_name, lbl_8059E14C) != 0;
+    bool differs = strcmp(name.m_name, "") != 0;
     if (differs) {
         FileHandle fileName;
         fileName.m_name[0] = 0;
@@ -1452,7 +1450,7 @@ void muCollection::erase(const FileKey& key) {
 }
 
 void muCollection::move(int drive, const FileHandle& name) {
-    bool differs = strcmp(name.m_name, lbl_8059E14C) != 0;
+    bool differs = strcmp(name.m_name, "") != 0;
     if (differs) {
         m_readName = name;
         m_argDrive = drive;
@@ -1462,7 +1460,7 @@ void muCollection::move(int drive, const FileHandle& name) {
 }
 
 void muCollection::readSummary(int drive, const FileHandle& name) {
-    bool differs = strcmp(name.m_name, lbl_8059E14C) != 0;
+    bool differs = strcmp(name.m_name, "") != 0;
     if (differs) {
         m_summaryName = name;
         m_argDrive = drive;
@@ -1503,8 +1501,8 @@ muCollection::Summary::Decoded muCollection::Summary::decodeJpeg(Heaps::HeapType
     u8 context[0x1C00];
     muJpegSize jpeg;
     fn_80260730(context, jpegData, jpegSize, 6, unk, 0, &jpeg);
-    Decoded result;
     u32 size = jpeg.m_size;
+    Decoded result;
     result.m_pixels.reset(gfHeapManager::alloc(heap, size, 0x20));
     result.m_width = jpeg.m_width;
     result.m_height = jpeg.m_height;
@@ -1537,52 +1535,6 @@ int fn_800C39D8(const Stuct1* p) {
     return result;
 }
 
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800C7324 {
-extern "C" int fn_80260730(void*, void*, int, unsigned char, int,
-                           unsigned int, void*);
-extern "C" void* alloc__13gfHeapManagerFQ25Heaps8HeapTypeUll(void*, int,
-                                                              unsigned long);
-extern "C" void free__13gfHeapManagerFPv(void*);
-extern "C" void DCInvalidateRange(void*, unsigned int);
-extern "C" int fn_802608BC(void*, void*, unsigned int, void*, unsigned int,
-                           unsigned char, int, unsigned int);
-extern "C" void DCStoreRange(const void*, unsigned int);
-extern "C" void GXInvalidateTexAll(void);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void fn_800C7324(void* arg0, void* arg1, void* heap, int depth,
-                            int heapType) {
-    char work[0x1C00];
-    unsigned int info[3];
-    void* infoOut = info;
-    unsigned int* output = (unsigned int*)arg0;
-    void* buffer;
-    void* file = *(void**)((char*)arg1 + 0x10);
-    void* data;
-    int size;
-    data = *(void**)((char*)file + 8);
-    size = *(int*)((char*)file + 4);
-    unsigned int allocSize;
-
-    fn_80260730(work, data, (unsigned int)size, 6, depth, 0, infoOut);
-    allocSize = info[2];
-    output[0] = 0;
-    buffer = alloc__13gfHeapManagerFQ25Heaps8HeapTypeUll(
-        heap, (int)allocSize, 0x20);
-    if (output[0] != 0) {
-        free__13gfHeapManagerFPv((void*)output[0]);
-    }
-    output[0] = (unsigned int)buffer;
-    output[1] = info[0];
-    output[2] = info[1];
-    DCInvalidateRange(buffer, allocSize);
-    fn_802608BC(work, data, size, (void*)output[0], allocSize, 6, depth, 0);
-    DCStoreRange((const void*)output[0], allocSize);
-    GXInvalidateTexAll();
 }
 }
 

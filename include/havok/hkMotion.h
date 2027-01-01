@@ -91,6 +91,8 @@ struct hkMotion : hkReferencedObject {
     const hkVector4& getCenterOfMassInWorld() const { return getSweptTransform().getCenterOfMass1(); }
     const hkVector4& getLinearVelocity() const { return m_linearVelocity; }
     const hkVector4& getAngularVelocity() const { return m_angularVelocity; }
+    // BYTES: hkBoxMotion::applyPointImpulse only matches with this call in the source.
+    const hkVector4& getInertiaAndMassInv() const { return m_inertiaAndMassInv; }
     // Velocity of the body's material at a world point.
     void getPointVelocity(const hkVector4& point, hkVector4& velocityOut) const {
         hkVector4 relPos;

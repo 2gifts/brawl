@@ -3,7 +3,7 @@
 #include <StaticAssert.h>
 #include <gf/gf_archive.h>
 #include <mu/menu.h>
-#include <mu/mu_event.h>
+#include <mu/mu_event_setting.h>
 #include <types.h>
 
 // What the scene keeps of the fighters of the event (the event decides them).
@@ -21,6 +21,7 @@ struct scEventFighters {
     scEventFighter m_fighters[4];
 };
 
+class muEventTask;
 class MenuRoot;
 class scResourceLoader;
 

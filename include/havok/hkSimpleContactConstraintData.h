@@ -48,12 +48,8 @@ struct hkSimpleContactConstraintData : hkConstraintData {
         }
     }
 
-    virtual hkBool isValid() const {
-        return true;
-    }
-    virtual int getType() const {
-        return 11;
-    }
+    virtual hkBool isValid() const;
+    virtual int getType() const;
     virtual void getRuntimeInfo(hkBool wantRuntime, hkConstraintRuntimeInfo& infoOut) const;
     virtual hkSolverResults* getSolverResults(hkConstraintRuntime* runtime) const;
     virtual void getConstraintInfo(ConstraintInfo& infoOut) const;           // slot 10

@@ -1,21 +1,49 @@
 #pragma once
 
+#include <havok/hkArray.h>
 #include <havok/hkBase.h>
 #include <havok/hkConstraintAtom.h>
 #include <havok/hkConstraintData.h>
+#include <havok/hkQuaternion.h>
 
-// Powered chain constraint data. The chain length (int) at 0x1C drives the info and runtime sizes
-// (hkPoweredChainData.cpp). The bridge atom at 0x0C is the same bridge layout as hkGenericConstraintData.
-// HYPOTHESIS: the 0x18..0x1C words hold the chain header; other fields are not yet identified.
+// The destructor releases the three motors at +0x40 and deallocates 0x50 bytes per link.
+struct hkPoweredChainElement {
+    // HYPOTHESIS: member names inferred from the per-link transforms in buildJacobian.
+    hkVector4 m_pivotInA;
+    hkVector4 m_pivotInB;
+    hkQuaternion m_target;
+    hkQuaternion m_rotation;
+    hkConstraintMotor* m_motors[3];
+    hkBool m_switchBodies;
+    u8 m_unk4D[3];
+};
+
 struct hkPoweredChainData : hkConstraintData {
     hkBridgeConstraintAtom m_bridgeAtom; // 0x0C
-    u8 m_unk18[0x04];                    // 0x18
-    s32 m_chainLength;                   // 0x1C
+    hkArray<hkPoweredChainElement> m_chain; // 0x18
+    hkReal m_tau;                       // 0x24
+    hkReal m_damping;                   // 0x28
+    hkReal m_cfm[4];                    // 0x2C
+    hkReal m_maxErrorDistance;          // 0x3C
 
-    int getType() const;
-    void getConstraintInfo(hkConstraintInfo* info) const;
-    void getRuntimeInfo(void* unusedA, hkConstraintRuntimeInfo* out) const;
+    HK_DECLARE_REF_ALLOCATOR(0x2A)
+
+    hkPoweredChainData(hkFinishLoadedObjectFlag flag) __attribute__((never_inline));
+    virtual ~hkPoweredChainData();
+
+    static void finishLoadedObjecthkPoweredChainData(void* p);
+    static void cleanupLoadedObjecthkPoweredChainData(void* p);
+    static const void* getVtablehkPoweredChainData();
+
+    virtual hkBool isValid() const { return true; }
+    virtual int getType() const;
+    virtual void getRuntimeInfo(hkBool wantRuntime, hkConstraintRuntimeInfo& out) const;
+    virtual hkSolverResults* getSolverResults(hkConstraintRuntime* runtime) const;
+    virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
+    virtual void getConstraintInfo(hkConstraintInfo* info) const;
+    // HYPOTHESIS: slot 11 names the link count, as in hkBallSocketChainData.
+    virtual int getNumConstraintInfos() { return m_chain.m_size; }
+
     void* getConstraintFlags(void* base) const;
     void* getMotorRuntimeQuaternions(void* base) const;
-    void* getSolverResults(void* results) const;
 };

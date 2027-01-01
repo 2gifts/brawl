@@ -8,8 +8,8 @@ unsigned char lbl_805A1148[0x8] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A1150[0x4] __attribute__((aligned(4))) = { 0 };
 unsigned char lbl_805A1154[0x4] __attribute__((aligned(4))) = { 0 };
 const char* __NHTTPVersion = "<< RVL_SDK - NHTTP \trelease build: Jun 27 2007 16:27:59 (0x4199_60726) >>";
-// HYPOTHESIS: nothing in the game reads this one, so the linker drops the pointer and only its string is left.
-const char* __NHTTPVersionUnofficial = "<< RVL_SDK - NHTTP \trelease build: Jun 27 2007 16:27:59 (0x4199_60726) UNOFFICIAL >>";
+// BYTES: the SDK retained the second build tag, which nothing in the game reads.
+__declspec(force_export) static char sUnofficial[] = "<< RVL_SDK - NHTTP \trelease build: Jun 27 2007 16:27:59 (0x4199_60726) UNOFFICIAL >>";
 
 // HYPOTHESIS: connection record is 0x8060 bytes: request at +0x10, response at +0x14, callback at +0x1c.
 int NHTTPCreateConnection(int url, int method, int buffer, int size, int cb, int ctx) {

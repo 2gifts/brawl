@@ -79,6 +79,7 @@
 #include <havok/hkJacobianSchema.h>
 #include <havok/hkRotation.h>
 #include <havok/hkJacobianRowUtil.h>
+#include <havok/hkAgent1nTrack.h> // hkAddByteOffset
 // The builder steps and hk2AngJacobian::next are inlined in this unit.
 #define HK_JACOBIAN_BUILDER_INLINE
 #include <havok/hkJacobianBuilder.h>
@@ -327,13 +328,10 @@ void _hkBeginConstraints(const hkConstraintQueryIn& in, hkConstraintQueryOut& ou
 }
 
 // The bridge's builder takes the constraint data; the header written for the bridge atom is taken back first.
-typedef void (*hkBridgeBuildJacobianCall)(hkConstraintData* data, const hkConstraintQueryIn& in,
-                                          hkConstraintQueryOut& out);
-
 void hkBridgeConstraintAtom::callBridgeFromAtom(const hkConstraintQueryIn& in, hkTransform& baseA, hkTransform& baseB,
                                                 hkConstraintQueryOut& out) const {
     out.m_jacobianSchemas = (hkJacobianSchema*)((char*)(hkJacobianSchema*)out.m_jacobianSchemas - 0x18);
-    ((hkBridgeBuildJacobianCall)m_buildJacobianFunc)(m_constraintData, in, out);
+    m_buildJacobianFunc(m_constraintData, in, out);
 }
 
 int hkBridgeConstraintAtom::numSolverResults() const {
@@ -945,8 +943,7 @@ void hkStiffSpringConstraintAtom::buildJacobianFromStiffSpringAtom(const hkConst
 
 // Cone limit: the angle between A's twist axis and B's reference axis, measured from alignment or from
 // perpendicularity depending on the mode, limited around the axis perpendicular to both. Returns 1 (no row) when
-// the axes are (nearly) parallel. Near match: r3 and r5 are swapped between the offset
-// table pointer and the scaled mode index.
+// the axes are (nearly) parallel.
 // The reciprocal square root with the estimate held as a double first (the target keeps frsqrte and frsp in
 // separate registers here, unlike hkVector4_sqrtInverse).
 static inline hkReal coneSqrtInverse(hkReal x) {
@@ -980,8 +977,10 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
     int mode = (u8)m_angleMeasurementMode;
     hkReal angle = hkMathTypes::hkMath_atan2fApproximation(sinAngle, cosAngle);
     const hkReal* scale = s_coneAngleScale;
-    const hkReal* offset = s_coneAngleOffset;
-    hkReal computedAngle = angle * scale[mode] + offset[mode];
+    // MATCH-ONLY: one shared byte displacement for both tables; plain indexing scales the index twice.
+    int modeOffset = mode * sizeof(hkReal);
+    hkReal computedAngle = angle * (*hkAddByteOffset(scale, modeOffset))
+                         + *hkAddByteOffset(s_coneAngleOffset, modeOffset);
     info.m_tau = m_angularLimitsTauFactor * in.unk38;
     hkReal sign = scale[1 - (u8)m_angleMeasurementMode];
     perp.mul4(coneSqrtInverse(sinAngleSq));
@@ -992,50 +991,53 @@ int hkConeLimitConstraintAtom::buildJacobianFromConeLimitAtom(const hkConstraint
     return 0;
 }
 
-// HYPOTHESIS: the signed angle of refA around the axis, measured from refB (name ours).
-static inline hkReal hkCalcAngleAroundAxis(const hkVector4& axis, const hkVector4& refB, const hkVector4& refA) {
-    hkRotation basis;
-    basis.m_col0 = axis;
-    hkSetCrossByIndex(basis.m_col1, axis, refB);
-    hkSetCrossByIndex(basis.m_col2, basis.m_col1, axis);
-    hkReal cosAngle = basis.m_col1.dot3(refA);
-    hkReal sinAngle = basis.m_col2.dot3(refA);
-    return hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
-}
-
 // Twist limit: the twist angle around the half-way axis of the two twist axes, measured from B's reference axis
 // projected into the plane perpendicular to that axis. The tau is scaled down by the squared cosine of the half
 // angle between the twist axes. HYPOTHESIS: the original name keeps the map's spelling ("bulid").
-// TODO: clean up: draft; the target rounds the half-angle cosine once more (frsp) and orders the cross products'
-// lanes differently.
-int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
-                                                                const hkRotation& baseB, hk1dAngularLimitInfo& info,
-                                                                hkConstraintQueryOut& out) const {
-    const hkVector4& twistAxisA = baseA.getColumn(m_twistAxis);
-    const hkVector4& twistAxisB = baseB.getColumn(m_twistAxis);
+// HYPOTHESIS: the builder as a function of its own that takes the atom by reference and is inlined into the member
+// (the PC SDK 6.6 library has this builder as a free function with that signature).
+static inline int hkBuildJacobianFromTwistLimitAtom(const hkTwistLimitConstraintAtom& atom,
+                                                    const hkConstraintQueryIn& in, const hkRotation& baseA,
+                                                    const hkRotation& baseB, hk1dAngularLimitInfo& info,
+                                                    hkConstraintQueryOut& out) {
+    const hkVector4& twistAxisA = baseA.getColumn(atom.m_twistAxis);
+    const hkVector4& twistAxisB = baseB.getColumn(atom.m_twistAxis);
     info.m_constrainedDofW = twistAxisA;
-    info.m_min = m_minAngle;
-    info.m_max = m_maxAngle;
+    info.m_min = atom.m_minAngle;
+    info.m_max = atom.m_maxAngle;
     hkVector4 axis;
     axis.setAdd4(twistAxisB, twistAxisA);
     hkSimdReal lengthSq = axis.lengthSquared3();
-    const hkVector4& refAxisB = baseB.getColumn(m_refAxis);
-    const hkVector4& refAxisA = baseA.getColumn(m_refAxis);
+    const hkVector4& refAxisB = baseB.getColumn(atom.m_refAxis);
+    const hkVector4& refAxisA = baseA.getColumn(atom.m_refAxis);
     hkReal length = 1.0f / hkVector4_sqrtInverse(lengthSq);
     hkReal cosHalfAngle;
     if (length > 1e-16f) {
         cosHalfAngle = 0.5f * length;
-        axis.mul4(1.0f / length);
+        hkReal invLength = 1.0f / length;
+        axis.mul4(invLength);
     } else {
         axis = twistAxisB;
         cosHalfAngle = 0.0f;
     }
     double cosHalf = cosHalfAngle;
-    hkReal angle = hkCalcAngleAroundAxis(axis, refAxisB, refAxisA);
+    hkRotation basis;
+    basis.m_col0 = axis;
+    hkSetCrossByIndex(basis.m_col1, axis, refAxisB);
+    hkSetCrossByIndex(basis.m_col2, basis.m_col1, axis);
+    hkReal cosAngle = basis.m_col1.dot3(refAxisA);
+    hkReal sinAngle = basis.m_col2.dot3(refAxisA);
+    hkReal angle = hkMathTypes::hkMath_atan2fApproximation(cosAngle, sinAngle);
     info.m_computedAngle = angle;
     info.m_constrainedDofW = axis;
-    info.m_tau = hkReal(cosHalf) * (hkReal(cosHalf) * (m_angularLimitsTauFactor * in.unk38));
+    info.m_tau = hkReal(cosHalf) * (hkReal(cosHalf) * (atom.m_angularLimitsTauFactor * in.unk38));
     return 0;
+}
+
+int hkTwistLimitConstraintAtom::bulidJacobianFromTwistLimitAtom(const hkConstraintQueryIn& in, const hkRotation& baseA,
+                                                                const hkRotation& baseB, hk1dAngularLimitInfo& info,
+                                                                hkConstraintQueryOut& out) const {
+    return hkBuildJacobianFromTwistLimitAtom(*this, in, baseA, baseB, info, out);
 }
 
 extern "C" int fn_8028A6F0(void) {

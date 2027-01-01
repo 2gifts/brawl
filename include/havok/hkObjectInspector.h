@@ -16,6 +16,6 @@ struct hkObjectInspector {
         virtual hkResult objectCallback(void* object, const hkClass& klass, hkArray<Pointer>& pointers) = 0; // 0x0C
     };
 
-    static hkResult getPointers(void* object, const hkClass& klass, hkArray<Pointer>& pointersOut);
+    static hkResult getPointers(const void* object, const hkClass& klass, hkArray<Pointer>& pointersOut);
     static hkResult walkPointers(void* object, const hkClass& klass, Listener& listener);
 };

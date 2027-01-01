@@ -2,10 +2,7 @@
 #include <string.h>
 #include <types.h>
 
-// utArchiveManager members of main.dol that symbols.txt has not named yet (sora.map names in the comments).
 extern "C" {
-// utArchiveManager::addNoManageArchive
-u32 fn_8004570C(utArchiveManager* manager, void* data, int size, Heaps::HeapType heap);
 // utArchiveManager::unload
 void fn_80045E64(utArchiveManager* manager, u32 resourceId);
 }
@@ -67,7 +64,7 @@ void soArchiveItem::reqLoad(const char* path, Heaps::HeapType heap, u32 mode, in
 #pragma pop
 
 void soArchiveItem::add(void* data, int size, Heaps::HeapType heap) {
-    m_resourceId = fn_8004570C(lbl_27_bss_120[m_index], data, size, heap);
+    m_resourceId = lbl_27_bss_120[m_index]->addNoManageArchive(data, size, heap);
 }
 
 void soArchiveItem::resolve(u32 emCommonArcId) {

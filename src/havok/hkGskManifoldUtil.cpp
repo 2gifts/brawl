@@ -207,7 +207,7 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
             break;
         }
         if (result == 0) {
-            hkReal distance = contact.m_separatingNormal.dot3(contact.m_separation) - work.unk110[1];
+            hkSimdReal distance = contact.m_separatingNormal.dot3(contact.m_separation) - work.unk110[1];
             hkReal dist = -distance;
             distance -= work.unk110[0];
             if (distance < work.unk110[2]) {
@@ -231,11 +231,13 @@ void hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkGskManifo
     int numPoints = manifold.m_countC;
     if (oldNumPoints > numPoints) {
         // The vertex id lists behind the old points move down behind the new ones, one word at a time.
-        u32* dst = (u32*)&manifold.m_points[numPoints];
-        const u32* src = (const u32*)&manifold.m_points[oldNumPoints];
-        int n = manifold.m_countA + manifold.m_countB;
-        n--;
-        n >>= 1;
+        int n;
+        const u32* src;
+        u32* dst;
+        dst = (u32*)&manifold.m_points[numPoints];
+        src = (const u32*)&manifold.m_points[oldNumPoints];
+        int numIds = manifold.m_countA + manifold.m_countB;
+        n = (numIds - 1) >> 1;
         while (n-- >= 0) {
             *dst++ = *src++;
         }

@@ -433,7 +433,10 @@ static inline void initNodes(muWifiWatchTask::WatchNode* nodes) {
     }
 }
 
+// HYPOTHESIS: the names of the constants of this file that stay at the end of .rodata (0x214-0x27C).
 void muWifiWatchTask::initProc(void* data) {
+    const int modelCount = 14;
+    const int groupCount = 4;
     Args* param = static_cast<Args*>(data);
     unk40 = param->unk300;
     unk44 = param->unk0;
@@ -455,7 +458,7 @@ void muWifiWatchTask::initProc(void* data) {
     unk50C = param->unk20 / 10;
     unk510 = param->unk20 % 10;
     fn_800B96E8(&unk1A4, 0xF0);
-    fn_15_CA0(lbl_15_rodata_8, 14, param->unk4, 0);
+    fn_15_CA0(lbl_15_rodata_8, modelCount, param->unk4, 0);
 
     {
         int i;
@@ -466,7 +469,7 @@ void muWifiWatchTask::initProc(void* data) {
         int num;
         group = lbl_15_rodata_B0;
         allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
-        for (i = 0; i < 4; i++, group++) {
+        for (i = 0; i < groupCount; i++, group++) {
             count = group->unk2 - group->unk0;
             if (count <= 0) {
                 count = 1;
@@ -668,27 +671,37 @@ void muWifiWatchTask::dropCoinMain() {
 }
 
 void muWifiWatchTask::dropCoinStartOne(WatchNode* node) {
+    const float startY = 33.0f;
+    const float minX = -12.0f;
+    const float maxX = 12.0f;
+    const float minSpeed = -0.5f;
+    const float maxSpeed = 0.5f;
+    const float minRot = -0.34906584f;
+    const float maxRot = 0.34906584f;
     MuObject* obj = m_obj4C[node->unk0];
     Vec3f pos;
-    pos.m_x = -12.0f + 24.0f * randf();
-    pos.m_y = 33.0f;
+    pos.m_x = minX + (maxX - minX) * randf();
+    pos.m_y = startY;
     pos.m_z = 8.0f;
     obj->setTrans(&pos);
     node->unk8 = 0.0f;
-    node->unk4 = -0.5f + randf();
+    node->unk4 = minSpeed + (maxSpeed - minSpeed) * randf();
     Vec3f rot;
     rot.m_x = 2.0f * (3.1415927f * randf()) - 3.1415927f;
     rot.m_y = 2.0f * (3.1415927f * randf()) - 3.1415927f;
     rot.m_z = 2.0f * (3.1415927f * randf()) - 3.1415927f;
     obj->setObjRotate(&rot);
-    node->unkC = -0.34906584f + 0.6981317f * randf();
-    node->unk10 = -0.34906584f + 0.6981317f * randf();
-    node->unk14 = -0.34906584f + 0.6981317f * randf();
+    node->unkC = minRot + (maxRot - minRot) * randf();
+    node->unk10 = minRot + (maxRot - minRot) * randf();
+    node->unk14 = minRot + (maxRot - minRot) * randf();
 }
 
 bool muWifiWatchTask::dropCoinMainOne(WatchNode* node) {
+    const float gravity = 0.1f;
+    const float bottom = -33.0f;
+    const float soundBottom = -23.0f;
     MuObject* obj = m_obj4C[node->unk0];
-    node->unk8 -= 0.1f;
+    node->unk8 -= gravity;
     Vec3f pos;
     pos = obj->m_trans;
     pos.m_x += node->unk4;
@@ -706,13 +719,13 @@ bool muWifiWatchTask::dropCoinMainOne(WatchNode* node) {
     while (rot.m_z > 3.1415927f) rot.m_z -= 6.2831855f;
     while (rot.m_z < -3.1415927f) rot.m_z += 6.2831855f;
     obj->setObjRotate(&rot);
-    if (unkD44 <= 0 && pos.m_y < -23.0f) {
+    if (unkD44 <= 0 && pos.m_y < soundBottom) {
         if (unkD6C != -1U) {
             g_sndSystem->stopSE(unkD6C, 0);
             unkD6C = -1;
         }
     }
-    bool falling = !(pos.m_y < -33.0f);
+    bool falling = !(pos.m_y < bottom);
     // MATCH-ONLY: the pool has the constants of a function that is not in the module any more at this place.
     (void)1.8f;
     (void)2.8f;
@@ -816,11 +829,14 @@ void muWifiWatchTask::sealScrollMain() {
     int no;
     nw4r::g3d::ScnMdlExpand* group;
     MuObject* obj[1];
+    const float interval = 6.0f;
+    const float speed = 0.5f;
+    const int maxTexName = 0x7F;
     base[0] = m_obj4C[48];
     group = (0, m_group190[3]);
-    unk954 += 0.5f;
-    if (unk954 >= 6.0f) {
-        unk954 -= 6.0f;
+    unk954 += speed;
+    if (unk954 >= interval) {
+        unk954 -= interval;
         wrapped = 1;
     } else {
         wrapped = 0;
@@ -831,7 +847,7 @@ void muWifiWatchTask::sealScrollMain() {
         Vec3f pos;
         base[0]->getPos(&pos, name);
         float left = unk950 - unk954;
-        pos.m_x = left + 6.0f * i;
+        pos.m_x = left + interval * i;
         base[0]->setPos(&pos, name);
     }
     if (wrapped) {
@@ -866,7 +882,7 @@ void muWifiWatchTask::sealScrollMain() {
             }
             if (no < 31) {
                 obj[0] = m_obj4C[49 + no];
-                char texName[128];
+                char texName[maxTexName + 1];
                 // MATCH-ONLY: volatile, the original reads the name again for each use.
                 const char* volatile* seal = static_cast<const char* volatile*>(unk978->getSealDataId(id));
                 u32 length = strlen(seal[2]) - 6;
@@ -1088,37 +1104,12 @@ static inline int placePlayerPanels(muWifiWatchTask* task) {
     return count;
 }
 
-// Puts the color and the number of the player on a panel.
-// HYPOTHESIS: an inline helper (it gives the registers of the original); the name is not known.
-static inline void dispPlayerTeam(muWifiWatchTask* task, int i) {
-    int team;
-    if (task->unk434.unk0 == 0) {
-        team = 3;
-    } else {
-        team = task->unk434.unkC[i].m_team;
-    }
-    u8 area = task->unk434.unkC[i].m_area;
-    MuObject* panel2 = task->m_obj4C[6 + i];
-    panel2->setFrameMatCol(team == 3 ? (float)area : (float)lbl_15_rodata_1A0[team]);
-    int length;
-    const char* data = task->unk24C->getMsgData(5, &length);
-    char text[48];
-    memcpy(text, data, length);
-    char number[8];
-    sprintf(number, "%1d", area + 1);
-    strcpy(text + length, number);
-    int color;
-    if (team == 3) {
-        color = area;
-    } else {
-        color = lbl_15_rodata_1B0[team];
-    }
-    int line = i + 3;
-    task->unk24C->setFontColor(line, lbl_15_rodata_1A4[color][0], lbl_15_rodata_1A4[color][1], lbl_15_rodata_1A4[color][2], 0xFF);
-    task->unk24C->printf(line, text);
-}
+// BYTES: defined after its user; its named constant comes out in front of the ones of dispAllPlayerPanel.
+static inline void dispPlayerTeam(muWifiWatchTask* task, int i);
 
 void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
+    const int maxTexName = 0x1F;
+    const int maxPath = 0x3F;
     if (visible) {
         int count = placePlayerPanels(this);
         unk508[0] = 0;
@@ -1131,7 +1122,7 @@ void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
             switch (tex->unkInline0()) {
             case 0:
                 if (tex->unk0 != 1) {
-                    char path[64];
+                    char path[maxPath + 1];
                     sprintf(path, lbl_15_data_194,
                             muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(kind)));
                     tex->m_file.readRequest(path, Heaps::MenuResource, 0, 0);
@@ -1145,7 +1136,7 @@ void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
                 unk508[i] = 1;
                 break;
             }
-            char texName[32];
+            char texName[maxTexName + 1];
             sprintf(texName, lbl_15_data_224,
                     static_cast<int>(static_cast<float>(
                         muMenu::exchangeGmCharacterKind2Something(muMenu::exchangeMuSelchkind2MuStockchkind(kind)) * 10 + 1)));
@@ -1164,14 +1155,55 @@ void muWifiWatchTask::dispAllPlayerPanel(bool visible) {
     unk500 = visible;
 }
 
+// Puts the color and the number of the player on a panel.
+// HYPOTHESIS: an inline helper (it gives the registers of the original); the name is not known.
+static inline void dispPlayerTeam(muWifiWatchTask* task, int i) {
+    int team;
+    if (task->unk434.unk0 == 0) {
+        team = 3;
+    } else {
+        team = task->unk434.unkC[i].m_team;
+    }
+    u8 area = task->unk434.unkC[i].m_area;
+    MuObject* panel2 = task->m_obj4C[6 + i];
+    panel2->setFrameMatCol(team == 3 ? (float)area : (float)lbl_15_rodata_1A0[team]);
+    int length;
+    const char* data = task->unk24C->getMsgData(5, &length);
+    const int maxText = 0x29;
+    char text[maxText + 1];
+    memcpy(text, data, length);
+    char number[8];
+    sprintf(number, "%1d", area + 1);
+    strcpy(text + length, number);
+    int color;
+    if (team == 3) {
+        color = area;
+    } else {
+        color = lbl_15_rodata_1B0[team];
+    }
+    int line = i + 3;
+    task->unk24C->setFontColor(line, lbl_15_rodata_1A4[color][0], lbl_15_rodata_1A4[color][1], lbl_15_rodata_1A4[color][2], 0xFF);
+    task->unk24C->printf(line, text);
+}
+
+static inline int calcPayOut(int bet, float rate) {
+    int payOut = bet * rate;
+    if (0.0f != static_cast<float>(fmod(bet * rate, 1.0))) {
+        payOut++;
+    }
+    return payOut;
+}
+
 void unkInline3(muWifiWatchTask* task) {
-    int stage = task->unk434.unk4;
-    MuObject* obj = task->m_obj4C[0];
-    char texName[32];
-    sprintf(texName, "MenSelmapIcon.%02d", static_cast<int>(getStageFrameNo__6muMenuFiii(stage)));
+    // MATCH-ONLY: the one-element arrays only give the locals the registers of the original.
+    MuObject* obj[1] = { task->m_obj4C[0] };
+    int stage[1] = { task->unk434.unk4 };
+    const int maxLength = 0x1F;
+    char texName[maxLength + 1];
+    sprintf(texName, "MenSelmapIcon.%02d", static_cast<int>(getStageFrameNo__6muMenuFiii(stage[0])));
     const char* matName = "iconM";
-    obj->changeMaterialTex(obj->m_resMdl.GetResMat(matName)->m_id, texName);
-    task->unk24C->printIndex(1, exchangeMuStageKindToMsgID__6muMenuFiii(stage), task->unk250);
+    obj[0]->changeMaterialTex(obj[0]->m_resMdl.GetResMat(matName)->m_id, texName);
+    task->unk24C->printIndex(1, exchangeMuStageKindToMsgID__6muMenuFiii(stage[0]), task->unk250);
 }
 
 void unkInline4(muWifiWatchTask* task, int index) {
@@ -1233,7 +1265,8 @@ void muWifiWatchTask::dispNumBetCoin(int num) {
 void muWifiWatchTask::dispNumPayOutCoin(int num) {
     int length1;
     int length2;
-    char text[128];
+    const int textSize = 0x80;
+    char text[textSize];
     const char* data1;
     char* number = static_cast<char*>(__alloca(8));
     data1 = unk24C->getMsgData(6, &length1);
@@ -1391,11 +1424,7 @@ void muWifiWatchTask::initStepBet(muWifiWatchTask* task) {
     } else {
         rate = 1.8f;
     }
-    int payOut = bet * rate;
-    if (0.0f != static_cast<float>(fmod(bet * rate, 1.0))) {
-        payOut++;
-    }
-    task->dispNumPayOutCoin(payOut);
+    task->dispNumPayOutCoin(calcPayOut(bet, rate));
     task->unk528 = fn_800DA15C(2, task->unk524, task->m_group190[0], "pos05", 9, Heaps::MenuInstance, Heaps::MenuResource);
     task->unk528->setCounter(task->unk52C, 0);
     if (task->m_battle.m_unk0 != 0) {
@@ -1410,15 +1439,17 @@ void muWifiWatchTask::initStepBet(muWifiWatchTask* task) {
 }
 
 static inline int unkInline24() {
+    const u32 ignoreMask = ~0x2000;
+    const char stickLimit = 60;
     gfPadStatus now;
     now = g_gfPadSystem->getSysPadStatus(0xF0);
     int neutral;
-    if (now.m_buttonsCurrentFrame2.bits & ~0x2000) {
+    if (now.m_buttonsCurrentFrame2.bits & ignoreMask) {
         neutral = 0;
-    } else if (static_cast<char>(now.m_stickX < 0 ? -now.m_stickX : now.m_stickX) > 60 ||
-               static_cast<char>(now.m_stickY < 0 ? -now.m_stickY : now.m_stickY) > 60 ||
-               static_cast<char>(now.m_subStickX < 0 ? -now.m_subStickX : now.m_subStickX) > 60 ||
-               static_cast<char>(now.m_subStickY < 0 ? -now.m_subStickY : now.m_subStickY) > 60) {
+    } else if (static_cast<char>(now.m_stickX < 0 ? -now.m_stickX : now.m_stickX) > stickLimit ||
+               static_cast<char>(now.m_stickY < 0 ? -now.m_stickY : now.m_stickY) > stickLimit ||
+               static_cast<char>(now.m_subStickX < 0 ? -now.m_subStickX : now.m_subStickX) > stickLimit ||
+               static_cast<char>(now.m_subStickY < 0 ? -now.m_subStickY : now.m_subStickY) > stickLimit) {
         neutral = 0;
     } else {
         neutral = 1;
@@ -1601,10 +1632,7 @@ int muWifiWatchTask::mainStepBet(muWifiWatchTask* task) {
             } else {
                 rate = 1.8f;
             }
-            int payOut = bet * rate;
-            if (0.0f != static_cast<float>(fmod(bet * rate, 1.0))) {
-                payOut++;
-            }
+            int payOut = calcPayOut(bet, rate);
             task->dispNumPayOutCoin(payOut);
             task->fn_15_1424(task->unk50C - bet);
         }
@@ -1692,6 +1720,7 @@ int muWifiWatchTask::mainStepBet(muWifiWatchTask* task) {
 void muWifiWatchTask::fn_15_3C38(muWifiWatchTask* task) {
     MuObject* prize;
     MuObject* bonus;
+    int bet;
     task->m_obj4C[0]->changeAnimN(2, 1, true, false);
     task->unk24C->printIndex(0, lbl_15_rodata_1B8[task->unk434.unk0]);
     unkInline3(task);
@@ -1725,7 +1754,11 @@ void muWifiWatchTask::fn_15_3C38(muWifiWatchTask* task) {
         group->PushBack(coin, name);
     }
     task->dispNumBetCoin(task->unk514 == 0 ? 0 : task->unk520);
-    int bet = task->unk514 == 0 ? 0 : task->unk520;
+    if (task->unk514 == 0) {
+        bet = 0;
+    } else {
+        bet = task->unk520;
+    }
     task->m_obj4C[11]->setFrameVisible(bet);
     task->m_obj4C[11]->setFrameNode(bet);
     task->m_obj4C[12]->setFrameNode(1.0f);
@@ -1883,10 +1916,7 @@ void muWifiWatchTask::initStepMultiplyBetCoin(muWifiWatchTask* task) {
         } else {
             rate = 1.8f;
         }
-        int payOut = bet * rate;
-        if (0.0f != static_cast<float>(fmod(bet * rate, 1.0))) {
-            payOut++;
-        }
+        int payOut = calcPayOut(bet, rate);
         switch (task->m_battle.m_unk0) {
         case 5:
             payOut *= 2;
@@ -1937,17 +1967,20 @@ int muWifiWatchTask::mainStepMultiplyBetCoin(muWifiWatchTask* task) {
 }
 
 void muWifiWatchTask::initStepCoinInc(muWifiWatchTask* task) {
+    const int maxFrame = 120;
+    const int maxDropCoin = 100;
+    const int maxCoin = 9999;
     if (task->m_unkD58) {
         task->unkD4C = task->unkD48 + task->unk50C;
-        if (task->unkD4C > 9999) {
-            task->unkD4C = 9999;
+        if (task->unkD4C > maxCoin) {
+            task->unkD4C = maxCoin;
         }
         for (int i = 0; i < task->unk6E8.unkC8; i++) {
             unkInline10(task, task->unk6E8.unk0[i]);
         }
         int coins = task->unkD48;
-        if (coins > 100) {
-            coins = 100;
+        if (coins > maxDropCoin) {
+            coins = maxDropCoin;
         }
         if (coins > 0 && task->unkD6C == -1U) {
             task->unkD6C = g_sndSystem->playSE(static_cast<SndID>(0x1EF8), -1, 0, 0, -1);
@@ -1965,8 +1998,8 @@ void muWifiWatchTask::initStepCoinInc(muWifiWatchTask* task) {
     int diff = task->unkD4C - task->unk50C;
     int sign = diff >> 31;
     diff = (sign ^ diff) - sign;
-    if (diff > 120) {
-        task->unkD50 = (float)diff / 120.0f;
+    if (diff > maxFrame) {
+        task->unkD50 = (float)diff / (float)maxFrame;
     } else {
         task->unkD50 = 1.0f;
     }
@@ -2061,7 +2094,8 @@ void muWifiWatchTask::initStepNetError(muWifiWatchTask* task) {
                                   Heaps::MenuResource, 0, 0, 0xF0);
 
     if (hasCode) {
-        char text[0x80];
+        const int textSize = 0x80;
+        char text[textSize];
         Message::getPrintIndexData(task->unk544, 0x13, &data, &size);
         memcpy(text, data, size);
         size += sprintf(text + size, "%05d", task->unk4F4);

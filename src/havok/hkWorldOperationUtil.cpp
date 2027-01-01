@@ -983,6 +983,8 @@ static inline hkSimulationIsland* islandOfAgentEntry(hkAgentNnEntry* entry) {
 // Splits every island of the active (or inactive) list that is marked for a split check and is no longer connected:
 // each further group of entities gets a new island, and the entities, constraints, actions and agents follow their
 // group. Called by hkWorld::addPhysicsSystem with the system's active flag.
+// HYPOTHESIS: the PC SDK's hkpWorld has this accessor as a member; a file-local form keeps hkWorld.h unchanged.
+static inline hkSimulationIsland* getFixedIsland(hkWorld* world) { return world->m_fixedIsland; }
 extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
     if (world->m_wantSimulationIslands) {
     hkArray<hkSimulationIsland*>& islands = active ? *(hkArray<hkSimulationIsland*>*)&world->m_unk28
@@ -1035,9 +1037,9 @@ extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
                 entity->m_simulationIsland = newIsland;
                 entity->m_storageIndex = newIsland->m_entities.getSize();
                 newIsland->m_entities.pushBack(entity);
-                if (newIsland != island) {
+                if (island != newIsland) {
                     hkConstraintInternal* ci = entity->m_constraintsMaster.begin();
-                    for (int c = 0; c < entity->m_constraintsMaster.getSize(); c++, ci++) {
+                    for (int c = 0; c < entity->m_constraintsMaster.getSize(); ci++, c++) {
                         hkConstraintInfo info;
                         info.m_maxSizeOfJacobians = ci->m_unk14;
                         info.m_sizeOfJacobians = ci->m_unk14;
@@ -1054,7 +1056,7 @@ extern "C" void fn_802F9098(hkWorld* world, hkBool active) {
 
         // actions go to the island of their first movable entity
         {
-            hkSimulationIsland* fixedIsland = world->m_fixedIsland;
+            hkSimulationIsland* fixedIsland = getFixedIsland(world);
             hkAction** oldActions = island->m_actions.begin();
             int numActions = island->m_actions.getSize();
             island->m_actions.m_size = 0;

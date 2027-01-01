@@ -15,8 +15,8 @@
 #include <ut/ut_relocate.h>
 
 #include <mu/menu.h>
-#include <mu/mu_event.h>
 #include <sc/sc_sel_event.h>
+#include <mu/mu_event.h>
 #include <sq/sq_event.h>
 #include <sc/sc_memory_change.h>
 
@@ -181,7 +181,8 @@ void muEventTask::createModel() {
     m_resFileMenu = nw4r::g3d::ResFile(fn_800B03F0(m_archive, 0x28));
     m_resFileWndA = nw4r::g3d::ResFile(fn_800B03F0(m_archive, 0x32));
     m_resFileWndB = nw4r::g3d::ResFile(fn_800B03F0(m_archive, 0x14));
-    createObjResFile(sModels, 13, &m_resFileMenu);
+    const int modelCount = 13;
+    createObjResFile(sModels, modelCount, &m_resFileMenu);
     createPanelExpMdl();
     m_scnMdls[1] = Construct__Q34nw4r3g3d12ScnMdlExpandFP12MEMAllocatorPUliPQ34nw4r3g3d6ScnMdl(
         gfHeapManager::getMEMAllocator(Heaps::MenuResource), NULL, 0xB, m_objects[2]->m_sceneModel);
@@ -632,39 +633,42 @@ static inline void setLevelMark(MuObject* thumb, int level) {
 
 // Puts the thumbnails of the events around the cursor on the list (the cursor is the fifth row), with their numbers and the
 // mark of the level that was cleared.
+// HYPOTHESIS: attaches the thumbnail of one event to a row of the list and sets its number and its level mark; both loops of
+// pasteThumb do this.
+static inline void setThumb(muEventTask* task, nw4r::g3d::ScnGroup* const& list, int& object, int row, int index, int mode, int& msg,
+                            char* name, char* text, char* full) {
+    MuObject* thumb = task->m_objects[object++];
+    sprintf(name, "pos%02d", row);
+    PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, thumb->m_sceneModel, name);
+    float frame = static_cast<float>(index);
+    if (mode == 1) {
+        frame += 100.0f;
+    }
+    thumb->setFrameTex(frame);
+    sprintf(text, "%d", index + 1);
+    halfToFull__7MessageFPcPCc(full, text);
+    task->m_msg->printf(msg++, full);
+    setLevelMark(thumb, getClearedLevel(&task->m_records[mode][index]));
+}
+
 void muEventTask::pasteThumb(int pos, int mode) {
-    nw4r::g3d::ScnGroup* list;
     int back;
-    char text[4];
-    const muEventRecord* record;
-    int level;
-    MuObject* thumb;
     int row;
     int object;
+    int index;
     int msg;
+    char text[4];
     char name[0x10];
     char full[0xC];
-    list = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[1]);
+    // MATCH-ONLY: the list is bound by reference (here and in setThumb); a plain pointer copy gets another register.
+    nw4r::g3d::ScnGroup* const& list = static_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[1]);
     object = 3;
     msg = 4;
     list->Clear();
-    record = &m_records[mode][pos];
-    int index = pos;
+    index = pos;
     row = 5;
     while (row < 0xB && index < m_lists[mode].m_count) {
-        thumb = m_objects[object++];
-        sprintf(name, "pos%02d", row);
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, thumb->m_sceneModel, name);
-        float frame = static_cast<float>(index);
-        if (mode == 1) {
-            frame += 100.0f;
-        }
-        thumb->setFrameTex(frame);
-        sprintf(text, "%d", index + 1);
-        halfToFull__7MessageFPcPCc(full, text);
-        m_msg->printf(msg++, full);
-        setLevelMark(thumb, getClearedLevel(record));
-        record++;
+        setThumb(this, list, object, row, index, mode, msg, name, text, full);
         row++;
         index++;
     }
@@ -675,18 +679,7 @@ void muEventTask::pasteThumb(int pos, int mode) {
     back = pos - 1;
     row = 4;
     while (row >= 0 && back >= 0) {
-        thumb = m_objects[object++];
-        sprintf(name, "pos%02d", row);
-        PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(list, thumb->m_sceneModel, name);
-        float frame = static_cast<float>(back);
-        if (mode == 1) {
-            frame += 100.0f;
-        }
-        thumb->setFrameTex(frame);
-        sprintf(text, "%d", back + 1);
-        halfToFull__7MessageFPcPCc(full, text);
-        m_msg->printf(msg++, full);
-        setLevelMark(thumb, getClearedLevel(&m_records[mode][back]));
+        setThumb(this, list, object, row, back, mode, msg, name, text, full);
         row--;
         back--;
     }
@@ -707,7 +700,8 @@ static inline int getShownLevel(const muEventRecord& record) {
 // Shows the best score of the level of the event under the cursor.
 static inline void showHighScore(muEventTask* task, int cursor, int mode, int level) {
     const muEventEntry* entry = &task->m_lists[mode].m_entries[cursor];
-    char buffer[0x80];
+    const int bufferSize = 0x80;
+    char buffer[bufferSize];
     bool hasScore;
     u32 score;
     if (level != 3) {
@@ -728,8 +722,12 @@ static inline void showHighScore(muEventTask* task, int cursor, int mode, int le
 void muEventTask::setCurEventListPos(int pos, int mode) {
     nw4r::g3d::ScnGroup* panel = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[0]);
     MuObject* cursor = m_objects[0x51];
+    const int descMsg = 3;
+    const int charMsg = 2;
+    const int noCharText = 2;
+    const int nameSize = 0x80;
     char index[0x10];
-    char name[0x80];
+    char name[nameSize];
     panel->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(cursor->m_sceneModel));
     sprintf(index, "pos%02d", pos + 1);
     PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(panel, cursor->m_sceneModel, index);
@@ -740,7 +738,7 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
     memcpy(name + length, title, msgLength);
     msgLength += length;
     m_msg->printData(0, name, msgLength);
-    m_msg->printIndex(3, entry->m_descNo, NULL);
+    m_msg->printIndex(descMsg, entry->m_descNo, NULL);
     int level = getShownLevel(m_records[mode][pos]);
     showHighScore(this, pos, mode, level);
     int stock;
@@ -755,9 +753,9 @@ void muEventTask::setCurEventListPos(int pos, int mode) {
     m_objects[1]->setFrameTex(frame);
     if (m_mode == 0) {
         if (stock != 0x3D) {
-            m_msg->printf(2, muMenu::exchangeMuStockchkind2MuCharName(stock));
+            m_msg->printf(charMsg, muMenu::exchangeMuStockchkind2MuCharName(stock));
         } else {
-            m_msg->printIndex(2, 2, NULL);
+            m_msg->printIndex(charMsg, noCharText, NULL);
         }
     } else {
         float frame2;
@@ -848,10 +846,12 @@ void muEventTask::mainStepAppearInit(muEventTask* task) {
 }
 
 int muEventTask::mainStepAppearMain(muEventTask* task) {
+    const float stopRate = 0.0f;
+    const float endFrame = 9.0f;
     MuObject* panel = task->m_objects[1];
-    if (panel->m_modelAnim->m_anmObjChrRes->GetFrame() >= 9.0f) {
-        panel->setFrameNode(9.0f);
-        panel->m_modelAnim->m_anmObjChrRes->SetUpdateRate(0.0f);
+    if (panel->m_modelAnim->m_anmObjChrRes->GetFrame() >= endFrame) {
+        panel->setFrameNode(endFrame);
+        panel->m_modelAnim->m_anmObjChrRes->SetUpdateRate(stopRate);
         if (!task->m_unk17E8) {
             g_sndSystem->playSEwithFixEffect(static_cast<SndID>(0x1FF2), 1.0f, 1.0f);
         }
@@ -927,9 +927,10 @@ int muEventTask::mainStepSelectEventMain(muEventTask* task) {
     }
     if (dir != 3) {
         task->setCurEventListPos(task->m_cursor, task->m_mode);
+        const float stopRate = 0.0f;
         MuObject* arrow = task->m_objects[2];
         arrow->setFrameNode(sArrowFrames[dir]);
-        arrow->m_modelAnim->m_anmObjChrRes->SetUpdateRate(dir == 0 ? 0.0f : 1.0f);
+        arrow->m_modelAnim->m_anmObjChrRes->SetUpdateRate(dir == 0 ? stopRate : 1.0f);
         task->m_arrowDir = dir;
         task->pasteThumb(task->m_cursor, task->m_mode);
         g_sndSystem->playSE(static_cast<SndID>(0), -1, 0, 0, -1);

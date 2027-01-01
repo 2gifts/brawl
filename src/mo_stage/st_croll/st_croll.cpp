@@ -132,7 +132,7 @@ struct CrollRowLayout {
 static CrollRowLayout sRowLayout[5] = {
     {2, -85.0f, 105.0f, 36.0f, 0.2f, 0.24000001f}, {2, -85.0f, 105.0f, 30.0f, 0.2f, 0.24000001f},
     {3, -90.0f, 65.0f, 24.0f, 0.2f, 0.2f},         {3, -95.0f, 70.0f, 24.0f, 0.2f, 0.2f},
-    {3, -75.0f, 115.0f, 12.0f, 0.2f, 0.152f},
+    {2, -75.0f, 115.0f, 12.0f, 0.2f, 0.152f},
 };
 
 // The names of the materials of the result screen that show the digits (hits, entries, coins).
@@ -328,12 +328,6 @@ extern const float lbl_90_rodata_14; // 0.75f
 extern const float lbl_90_rodata_18; // 0.00018248174f
 
 extern const float lbl_90_rodata_1C; // 0.00390625f
-// MATCH-ONLY: these names stand behind the vtables in the original and are not read through the pooled base.
-extern const char lbl_90_data_2E40[]; // "coin40_120"
-extern const char lbl_90_data_2E4C[]; // "coin40_120"
-extern const char lbl_90_data_2E58[]; // "ResultNumD"
-extern const char lbl_90_data_2E64[]; // "ResultNumN"
-extern const char lbl_90_data_2E70[]; // "ResultNum%d"
 
 // The matrix of a model that hangs in front of the camera: it looks the way the camera looks, is 1/256 as big and sits
 // where the camera looks at, at a distance of the depth of the camera.
@@ -462,11 +456,11 @@ inline void SoraCharacterRoll::ResultInfo::initTextures(nw4r::g3d::ResFile& resF
     for (int i = 0; i < 12; i++) {
         char name[0x20];
         if (i < 10) {
-            sprintf(name, lbl_90_data_2E70, i);
+            sprintf(name, "ResultNum%d", i);
         } else if (i == 10) {
-            sprintf(name, lbl_90_data_2E64);
+            sprintf(name, "ResultNumN");
         } else {
-            sprintf(name, lbl_90_data_2E58);
+            sprintf(name, "ResultNumD");
         }
         nw4r::g3d::ResTex tex = resFile.GetResTex(name);
         nw4r::g3d::ResPltt pltt = resFile.GetResPltt(name);
@@ -480,8 +474,8 @@ inline void SoraCharacterRoll::ResultInfo::initTextures(nw4r::g3d::ResFile& resF
         m_matTex[i] = nw4r::g3d::ResCommon<nw4r::g3d::ResTexObjData>(reinterpret_cast<u8*>(mat.ptr()) + 0x3C);
         m_matClr[i] = nw4r::g3d::ResCommon<nw4r::g3d::ResTlutObjData>(reinterpret_cast<u8*>(mat.ptr()) + 0x140);
     }
-    nw4r::g3d::ResTex coinTex = resFile.GetResTex(lbl_90_data_2E4C);
-    nw4r::g3d::ResPltt coinPltt = resFile.GetResPltt(lbl_90_data_2E40);
+    nw4r::g3d::ResTex coinTex = resFile.GetResTex("coin40_120");
+    nw4r::g3d::ResPltt coinPltt = resFile.GetResPltt("coin40_120");
     crollInitTexObj(&m_coinTex, coinTex);
     crollInitTlutObj(&m_coinTlut, coinPltt);
 }
@@ -1111,7 +1105,75 @@ void SoraCharacterRoll::TargetCursor::onTarget(bool isOnTarget) {
 // The buttons that shoot: A, B, X, Y, Z, L, R of the pad (and the matching buttons of the other controllers).
 #define CROLL_SHOOT_MASK 0x670F70
 
-// Plays a motion of the cursor model once (loop == false) or for ever (loop == true), unless it plays already.
+// HYPOTHESIS: the three inline helpers below (names are placeholders); with them every stack slot of update matches.
+// The way along the ray through the cursor.
+inline nw4r::math::VEC3 SoraCharacterRoll::TargetCursor::getOffset(float distance) const {
+    nw4r::math::VEC3 offset;
+    offset = m_direction * distance;
+    return offset;
+}
+
+// The cursor model hangs 100 units in front of the camera, along the ray through the cursor.
+inline void SoraCharacterRoll::TargetCursor::updateCursorMatrix() {
+    gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
+    nw4r::math::VEC3 pos;
+    pos.x = camera->m_centerPos.m_x;
+    pos.y = camera->m_centerPos.m_y;
+    pos.z = camera->m_centerPos.m_z;
+    nw4r::math::VEC3 target = pos + getOffset(100.0f);
+    nw4r::math::QUAT quat;
+    getScreenQuat(quat);
+    Mtx rotation;
+    PSMTXQuat(rotation, reinterpret_cast<const Quaternion*>(&quat));
+    Mtx scale;
+    nw4r::math::VEC3 size(0.5f, 0.5f, 0.5f);
+    PSMTXIdentity(scale);
+    PSMTXScaleApply(scale, scale, size.x, size.y, size.z);
+    PSMTXConcat(rotation, scale, rotation);
+    PSMTXTransApply(rotation, rotation, target.x, target.y, target.z);
+    m_cursor->setMatrix(reinterpret_cast<Matrix*>(rotation), true);
+}
+
+// A beam goes from a corner at the bottom of the screen to the place the cursor aims at.
+inline void SoraCharacterRoll::TargetCursor::updateBeamMatrix() {
+    Mtx beamScale;
+    PSMTXIdentity(beamScale);
+    nw4r::math::VEC3 size(0.2f, 0.2f, 16.0f);
+    PSMTXScaleApply(beamScale, beamScale, size.x, size.y, size.z);
+    gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
+    nw4r::math::VEC3 pos;
+    pos.x = camera->m_centerPos.m_x;
+    pos.y = camera->m_centerPos.m_y;
+    pos.z = camera->m_centerPos.m_z;
+    nw4r::math::VEC3 end = pos + m_direction * 200.0f;
+    for (int i = 0; i < 2; i++) {
+        if ((m_flags & (Flag_BeamL << i)) != 0) {
+            float screenX;
+            if (i == 0) {
+                screenX = m_screenMin.x - 50.0f;
+            } else {
+                screenX = 50.0f + m_screenMax.x;
+            }
+            float screenY = 10.0f + m_screenMax.y;
+            union {
+                Vec3f m_vec;
+                nw4r::math::VEC3 m_pos;
+            } source;
+            gfCameraManager::getManager()->getCamera(0)->getScreenPosition2WorldVector(&source.m_vec, screenX, screenY);
+            source.m_pos = pos + source.m_pos * 2.0f;
+            nw4r::math::VEC3 along = end - source.m_pos;
+            nw4r::math::VEC3 front(0.0f, 0.0f, -1.0f);
+            nw4r::math::QUAT quat;
+            crollMakeVectorRotation(&quat, front, along);
+            Mtx rotation;
+            PSMTXQuat(rotation, reinterpret_cast<const Quaternion*>(&quat));
+            PSMTXConcat(rotation, beamScale, rotation);
+            PSMTXTransApply(rotation, rotation, source.m_pos.x, source.m_pos.y, source.m_pos.z);
+            (&m_beamL)[i]->setMatrix(reinterpret_cast<Matrix*>(rotation), true);
+        }
+    }
+}
+
 void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad) {
     if ((m_flags & Flag_On) == 0) {
         return;
@@ -1195,24 +1257,8 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
         playMotion(0, true);
     }
 
-    // The cursor model hangs 100 units in front of the camera, along the ray through the cursor.
     if ((m_flags & Flag_Motion) != 0) {
-        gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
-        nw4r::math::VEC3 pos(camera->m_centerPos.m_x, camera->m_centerPos.m_y, camera->m_centerPos.m_z);
-        nw4r::math::VEC3 offset;
-        offset = m_direction * 100.0f;
-        nw4r::math::VEC3 target = pos + offset;
-        nw4r::math::QUAT quat;
-        getScreenQuat(quat);
-        Mtx rotation;
-        PSMTXQuat(rotation, reinterpret_cast<const Quaternion*>(&quat));
-        Mtx scale;
-        nw4r::math::VEC3 size(0.5f, 0.5f, 0.5f);
-        PSMTXIdentity(scale);
-        PSMTXScaleApply(scale, scale, size.x, size.y, size.z);
-        PSMTXConcat(rotation, scale, rotation);
-        PSMTXTransApply(rotation, rotation, target.x, target.y, target.z);
-        m_cursor->setMatrix(reinterpret_cast<Matrix*>(rotation), true);
+        updateCursorMatrix();
     }
 
     // The two beams shoot one after the other.
@@ -1249,40 +1295,8 @@ void SoraCharacterRoll::TargetCursor::update(float deltaFrame, gfPadStatus& pad)
         }
     }
 
-    // A beam goes from a corner at the bottom of the screen to the place the cursor aims at.
     if ((m_flags & (Flag_BeamL | Flag_BeamR)) != 0) {
-        Mtx beamScale;
-        PSMTXIdentity(beamScale);
-        nw4r::math::VEC3 size(0.2f, 0.2f, 16.0f);
-        PSMTXScaleApply(beamScale, beamScale, size.x, size.y, size.z);
-        gfCamera* camera = gfCameraManager::getManager()->getCamera(0);
-        nw4r::math::VEC3 pos(camera->m_centerPos.m_x, camera->m_centerPos.m_y, camera->m_centerPos.m_z);
-        nw4r::math::VEC3 end = pos + m_direction * 200.0f;
-        for (int i = 0; i < 2; i++) {
-            if ((m_flags & (Flag_BeamL << i)) != 0) {
-                float screenX;
-                if (i == 0) {
-                    screenX = m_screenMin.x - 50.0f;
-                } else {
-                    screenX = 50.0f + m_screenMax.x;
-                }
-                float screenY = 10.0f + m_screenMax.y;
-                union {
-                    Vec3f m_vec;
-                    nw4r::math::VEC3 m_pos;
-                } source;
-                gfCameraManager::getManager()->getCamera(0)->getScreenPosition2WorldVector(&source.m_vec, screenX, screenY);
-                source.m_pos = pos + source.m_pos * 2.0f;
-                nw4r::math::VEC3 along = end - source.m_pos;
-                nw4r::math::QUAT quat;
-                crollMakeVectorRotation(&quat, nw4r::math::VEC3(0.0f, 0.0f, -1.0f), along);
-                Mtx rotation;
-                PSMTXQuat(rotation, reinterpret_cast<const Quaternion*>(&quat));
-                PSMTXConcat(rotation, beamScale, rotation);
-                PSMTXTransApply(rotation, rotation, source.m_pos.x, source.m_pos.y, source.m_pos.z);
-                (&m_beamL)[i]->setMatrix(reinterpret_cast<Matrix*>(rotation), true);
-            }
-        }
+        updateBeamMatrix();
     }
 }
 

@@ -30,8 +30,10 @@ inline void utList::init() {
 }
 
 // HYPOTHESIS: the list of the label objects that exist (the static of AutoList<IfCoinShooterLabelImpl>, built by the static
-// initializer of the unit).
+// initializer of the unit). Like utLoaderList (if_utility.h) it has one more word.
 struct IfCoinShooterLabelList : utList {
+    u32 m_unkC;
+
     IfCoinShooterLabelList() { init(); }
 };
 template <class T>

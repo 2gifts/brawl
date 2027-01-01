@@ -1,5 +1,3 @@
-#define GF_ARCHIVE_PATHS
-#include <string>
 #include <string.h>
 #include <cstring>
 #include <gf/gf_archive.h>
@@ -43,6 +41,9 @@ utArchiveManager::utArchiveManager(u32 taskCount) : m_database(nullptr), m_taskC
     }
 }
 
+// BYTES: this report precedes the request error even though releaseTask is inline.
+static char s_releaseMessage[] = "already release %d \n";
+
 // HYPOTHESIS: inline task release (no out-of-line copy exists); it unlinks the task, drops the
 // database reference and returns the task to the free list.
 inline void utArchiveManager::releaseTask(LoadTask* task) {
@@ -59,17 +60,25 @@ inline void utArchiveManager::releaseTask(LoadTask* task) {
         m_cancelList.remove(task);
     }
     if (task->m_archive->m_refCount <= 0) {
-        OSReport("already release %d \n", task->m_archive->m_archiveFilePath);
+        OSReport(s_releaseMessage, task->m_archive->m_archiveFilePath);
     }
     m_database->release(task->m_resourceId);
     task->clear();
     m_freeList.addTail(task);
 }
 
+// BYTES: passing the removal list node through this helper keeps the first task
+// in the original register while the archive database drops its reference.
+static inline void releaseRemovedTask(utArchiveManager* manager, utListNode* node) {
+    utArchiveManager::LoadTask* task = static_cast<utArchiveManager::LoadTask*>(node);
+    manager->releaseTask(task);
+}
+
 utArchiveManager::~utArchiveManager() {
     while (m_removeList.m_length != 0) {
-        releaseTask(static_cast<LoadTask*>(m_removeList.getNode(0)));
+        releaseRemovedTask(this, m_removeList.getNode(0));
     }
+    // BUG: the original checks the loading list but takes the node from the loaded list.
     while (m_loadingList.m_length != 0) {
         releaseTask(static_cast<LoadTask*>(m_loadedList.getNode(0)));
     }
@@ -85,17 +94,57 @@ utArchiveManager::~utArchiveManager() {
     m_database = nullptr;
 }
 
+// BYTES: getName and getPath return MSL strings in caller storage. The right
+// operand's long-string flag stays live across strcmp and its cleanup.
+// Calling c_str() on both temporaries reloads that flag after the comparison.
+struct ArchivePathPart {
+    u32 flags;
+    u32 length;
+    char* data;
+
+    bool isLong() const { return flags >> 31; }
+    const char* localData() const { return reinterpret_cast<const char*>(this) + 1; }
+};
+
+extern "C" void getName__9gfArchiveFPCc(ArchivePathPart*, const char*);
+extern "C" void getPath__9gfArchiveFPCc(ArchivePathPart*, const char*);
+
+static inline bool compareAndFree(ArchivePathPart& stored, ArchivePathPart& requested) {
+    bool longRequest = requested.isLong();
+    const char* rhs = !longRequest ? requested.localData() : requested.data;
+    const char* lhs = !stored.isLong() ? stored.localData() : stored.data;
+    bool equal = strcmp(lhs, rhs) == 0;
+    if (longRequest) {
+        ::operator delete(requested.data);
+    }
+    if (stored.isLong()) {
+        ::operator delete(stored.data);
+    }
+    return equal;
+}
+
+// BYTES: keep the path lookup out of line and both comparisons inside the loop.
+#pragma push
+#pragma opt_loop_invariants off
+#pragma auto_inline off
 utArchiveManager::LoadTask* utArchiveManager::isExist(utList* list, const char* path) {
-    for (LoadTask* task = static_cast<LoadTask*>(list->getNode(0)); task != nullptr;
-         task = static_cast<LoadTask*>(task->m_next)) {
-        if (strcmp(gfArchive::getName(task->m_archive->m_archiveFilePath).c_str(), gfArchive::getName(path).c_str()) == 0) {
-            if (strcmp(gfArchive::getPath(task->m_archive->m_archiveFilePath).c_str(), gfArchive::getPath(path).c_str()) == 0) {
+    for (utListNode* node = list->getNode(0); node; node = node->m_next) {
+        LoadTask* task = static_cast<LoadTask*>(node);
+        ArchivePathPart storedName, requestedName;
+        getName__9gfArchiveFPCc(&storedName, task->m_archive->m_archiveFilePath);
+        getName__9gfArchiveFPCc(&requestedName, path);
+        if (compareAndFree(storedName, requestedName)) {
+            ArchivePathPart storedPath, requestedPath;
+            getPath__9gfArchiveFPCc(&storedPath, task->m_archive->m_archiveFilePath);
+            getPath__9gfArchiveFPCc(&requestedPath, path);
+            if (compareAndFree(storedPath, requestedPath)) {
                 return task;
             }
         }
     }
     return nullptr;
 }
+#pragma pop
 
 u32 utArchiveManager::reqLoad(const char* path, Heaps::HeapType heap, u32 mode, int offset, int size, u32 id,
                               utArchiveEventObserver* observer, bool async) {
@@ -199,7 +248,7 @@ extern "C" u32 fn_800455E0(utArchiveManager* manager, gfArchive* archive) {
 }
 
 u32 utArchiveManager::addNoManageArchive(void* data, int size, Heaps::HeapType heap) {
-    LoadTask* task = static_cast<LoadTask*>(m_freeList.getNode(0));
+    LoadTask* task = utFree(this);
     if (task != nullptr) {
         m_freeList.remove(task);
         gfArchive* archive = new (heap) gfArchive();
@@ -245,6 +294,9 @@ inline void utArchiveManager::unloadTask(LoadTask* task) {
     }
 }
 
+// HYPOTHESIS: names; the result an observer is told: 1 when the read ended without an error, 2 otherwise.
+enum { Notify_Done = 1, Notify_Failed = 2 };
+
 void utArchiveManager::process() {
     {
     LoadTask* next;
@@ -253,13 +305,7 @@ void utArchiveManager::process() {
         next = getNextTask(task);
         if (task->m_archive->unk9 == true) {
             s32 status = task->m_archive->getReturnStatus();
-            utArchiveEventObserver* observer = task->m_observer;
-            u32 resourceId = task->m_resourceId;
-            s32 result = 2;
-            if (status == 0) {
-                result = 1;
-            }
-            observer->notifyComp(resourceId, result);
+            task->m_observer->notifyComp(task->m_resourceId, status == 0 ? Notify_Done : Notify_Failed);
             task->m_sourceId = 0xFFFF;
             m_loadingList.remove(task);
             m_loadedList.addTail(task);
@@ -326,14 +372,6 @@ s32 utArchiveManager::getLoadResult(u32 resourceId, s32* status) {
         }
     }
     return 0;
-}
-
-u32 utArchiveManager::isExistRemoveTask() {
-    return m_removeList.getLength() != 0;
-}
-
-u32 utArchiveManager::isExistCancelTask() {
-    return m_cancelList.getLength() != 0;
 }
 
 // HYPOTHESIS: inline lookup of a task slot by resource id.
@@ -430,190 +468,12 @@ bool utArchiveManager::isExistEffect(u32 resourceId) {
     return false;
 }
 
+u32 utArchiveManager::isExistRemoveTask() {
+    return m_removeList.getLength() != 0;
+}
+
+u32 utArchiveManager::isExistCancelTask() {
+    return m_cancelList.getLength() != 0;
+}
+
 utArchiveEventObserverNull lbl_805A00C0;
-
-// TODO: clean up, give variables real names
-namespace jj_8004570C {
-
-extern "C" void* __nw__FUlQ25Heaps8HeapType(unsigned long size, int heap);
-extern "C" gfArchive* __ct__9gfArchiveFv(gfArchive* self);
-
-struct ArchiveLoadNode {
-    char pad0[8];
-    s16 unk8;
-    char padA[2];
-    s32 unkC;
-    s32 unk10;
-    gfArchive* unk14;
-};
-
-struct ArchiveLoader {
-    char pad0[4];
-    gfArchiveDatabase* db;
-    char pad8[8];
-    utList freeList;
-    char pad1c[0xC];
-    utList usedList;
-};
-
-// TODO: clean up, give variables real names
-extern "C" s32 fn_8004570C(ArchiveLoader* self, void* data, s32 size, Heaps::HeapType heap) {
-    ArchiveLoadNode* node = (ArchiveLoadNode*)self->freeList.getNode(0);
-    if (node != nullptr) {
-        self->freeList.remove((utListNode*)node);
-        gfArchive* p = (gfArchive*)__nw__FUlQ25Heaps8HeapType(sizeof(gfArchive), heap);
-        gfArchive* arc = p;
-        if (p != nullptr) {
-            arc = __ct__9gfArchiveFv(p);
-        }
-        arc->setFileImage(data, size, heap);
-        node->unkC = 0xFFFF;
-        node->unk10 = 0xFFFF;
-        node->unk14 = nullptr;
-        node->unk8 = 1;
-        node->unkC = self->db->add(arc, false);
-        node->unk14 = arc;
-        self->usedList.addTail((utListNode*)node);
-        return node->unkC;
-    }
-    return 0xFFFF;
-}
-}
-
-namespace jj_80045240 {
-#pragma opt_loop_invariants off
-struct Str { unsigned int flags; unsigned int unused; char* ptr; };
-extern "C" void getName__9gfArchiveFPCc(Str*, void*);
-extern "C" void getPath__9gfArchiveFPCc(Str*, void*);
-extern "C" void __dl__FPv(void*);
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void* fn_80045240(void* self, utList* list, void* key) {
-    utListNode* node = list->getNode(0);
-    while (node) {
-        Str a, b;
-        getName__9gfArchiveFPCc(&a, *(char**)((char*)node + 0x14) + 0x28);
-        getName__9gfArchiveFPCc(&b, key);
-        unsigned int flag = b.flags >> 31;
-        const char* bp;
-        const char* ap;
-        if (flag == 0) bp = (char*)&b + 1; else bp = b.ptr;
-        if ((a.flags >> 31) == 0) ap = (char*)&a + 1; else ap = a.ptr;
-        bool equal = strcmp(ap, bp) == 0;
-        if (flag) __dl__FPv(b.ptr);
-        if (a.flags >> 31) __dl__FPv(a.ptr);
-        if (equal) {
-            Str c, d;
-            getPath__9gfArchiveFPCc(&c, *(char**)((char*)node + 0x14) + 0x28);
-            getPath__9gfArchiveFPCc(&d, key);
-            flag = d.flags >> 31;
-            if (flag == 0) bp = (char*)&d + 1; else bp = d.ptr;
-            if ((c.flags >> 31) == 0) ap = (char*)&c + 1; else ap = c.ptr;
-            equal = strcmp(ap, bp) == 0;
-            if (flag) __dl__FPv(d.ptr);
-            if (c.flags >> 31) __dl__FPv(c.ptr);
-            if (equal) return node;
-        }
-        node = node->m_next;
-    }
-    return 0;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_80044C3C {
-extern "C" {
-extern char lbl_8042B644[];
-extern char lbl_8042B600[];
-void* fn_80044BFC(void*, int);
-void fn_803F0D4C(void*, void* (*)(void*, int));
-void __dt__9gfArchiveFv(gfArchive*, int);
-void __dt__17gfArchiveDatabaseFv(gfArchiveDatabase*, int);
-void __dl__FPv(void*);
-}
-struct Node : utListNode { u16 value; u16 pad; u32 index; u32 other; gfArchive* archive; };
-struct DBView { u16 capacity; u16 size; gfArchiveDatabaseEntry* entries; };
-struct Manager { void* vtable; DBView* db; u32 count; void* nodes; utList freeList; utList list1; utList list2; utList list3; utList list4; };
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-inline void processNode(Manager* self, Node* node) {
-    if (self->list3.isExistNode(node) != -1) self->list3.remove(node);
-    if (self->list2.isExistNode(node) != -1) self->list2.remove(node);
-    if (self->list1.isExistNode(node) != -1) self->list1.remove(node);
-    if (self->list4.isExistNode(node) != -1) self->list4.remove(node);
-    if (node->archive->m_refCount <= 0) OSReport(lbl_8042B600, (char*)node->archive + 0x28);
-    DBView* db = self->db;
-    s32 index = node->index;
-    gfArchiveDatabaseEntry* entry = &db->entries[index];
-    if (--entry->m_archive->m_refCount == 0) {
-        if (entry->m_isOwner) __dt__9gfArchiveFv(entry->m_archive, 1);
-        entry->m_archive = 0;
-        entry->m_isActive = false;
-    }
-    if (!db->entries[index].m_isActive) --db->size;
-    node->index = 0xffff;
-    node->other = 0xffff;
-    node->value = 0;
-    node->archive = 0;
-    self->freeList.addTail(node);
-}
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-inline void processFirstNode(Manager* self, utListNode* listNode) {
-    Node* node = (Node*)listNode;
-    if (self->list3.isExistNode(node) != -1) self->list3.remove(node);
-    if (self->list2.isExistNode(node) != -1) self->list2.remove(node);
-    if (self->list1.isExistNode(node) != -1) self->list1.remove(node);
-    if (self->list4.isExistNode(node) != -1) self->list4.remove(node);
-    if (node->archive->m_refCount <= 0) OSReport(lbl_8042B600, (char*)node->archive + 0x28);
-    DBView* db = self->db;
-    s32 index = node->index;
-    gfArchiveDatabaseEntry* entry = &db->entries[index];
-    if (--entry->m_archive->m_refCount == 0) {
-        if (entry->m_isOwner) __dt__9gfArchiveFv(entry->m_archive, 1);
-        entry->m_archive = 0;
-        entry->m_isActive = false;
-    }
-    if (!db->entries[index].m_isActive) --db->size;
-    node->index = 0xffff;
-    node->other = 0xffff;
-    node->value = 0;
-    node->archive = 0;
-    self->freeList.addTail(node);
-}
-#define PROCESS(LIST) processNode(self, (Node*)LIST.getNode(0));
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void* fn_80044C3C(void* p, int flag) {
-    Manager* self = (Manager*)p;
-    if (self) {
-        self->vtable = lbl_8042B644;
-        while (*(u32*)((char*)&self->list3 + 8)) { processFirstNode(self, self->list3.getNode(0)); }
-        while (*(u32*)((char*)&self->list1 + 8)) { PROCESS(self->list2) }
-        while (*(u32*)((char*)&self->list2 + 8)) { PROCESS(self->list2) }
-        while (*(u32*)((char*)&self->list4 + 8)) { PROCESS(self->list4) }
-        fn_803F0D4C(self->nodes, fn_80044BFC);
-        self->nodes = 0;
-        __dt__17gfArchiveDatabaseFv((gfArchiveDatabase*)self->db, 1);
-        self->db = 0;
-        if (flag > 0) __dl__FPv(self);
-    }
-    return p;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800469E4 {
-// Release a runtime slot when requested, preserving its original pointer.
-extern "C" {
-void __dl__FPv(void*);
-
-// TODO: clean up, give variables real names
-void* fn_800469E4(void* slot, int destroy) {
-    if (slot != 0 && destroy > 0) {
-        __dl__FPv(slot);
-    }
-    return slot;
-}
-}
-}
-
-namespace jj_80046A24 {
-extern "C" void fn_80046A24(void) {}
-}

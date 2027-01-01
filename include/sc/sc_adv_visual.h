@@ -16,13 +16,18 @@ class scAdvVisual : public gfScene {
 public:
     // What the scene plays.
     struct Param {
-        int m_movieId;     // 0x00
-        int m_unk4;        // 0x04
-        int m_pad1;        // 0x08 the pad of the first player
-        int m_pad2;        // 0x0C the pad of the second player (-1: there is none)
-        int m_unk10;       // 0x10
-        int m_unk14;       // 0x14
-        int m_unk18;       // 0x18
+        // HYPOTHESIS: a struct of its own, as in sc_adv_visual.cpp, where the two flags follow it.
+        struct Movie {
+            int m_movieId; // 0x00
+            int m_unk4;    // 0x04
+            int m_pad1;    // 0x08 the pad of the first player
+            int m_pad2;    // 0x0C the pad of the second player (-1: there is none)
+            int m_unk10;   // 0x10
+            int m_unk14;   // 0x14
+            int m_unk18;   // 0x18
+        };
+
+        Movie m_movie;     // 0x00
         bool m_isNextStep; // 0x1C a step of the stages follows
         bool m_unk1D;      // 0x1D
     };
@@ -52,14 +57,6 @@ public:
     virtual void setModule();
 
     void setParam(const Param& param) {
-        m_param.m_movieId = param.m_movieId;
-        m_param.m_unk4 = param.m_unk4;
-        m_param.m_pad1 = param.m_pad1;
-        m_param.m_pad2 = param.m_pad2;
-        m_param.m_unk10 = param.m_unk10;
-        m_param.m_unk14 = param.m_unk14;
-        m_param.m_unk18 = param.m_unk18;
-        m_param.m_isNextStep = param.m_isNextStep;
-        m_param.m_unk1D = param.m_unk1D;
+        m_param = param;
     }
 };

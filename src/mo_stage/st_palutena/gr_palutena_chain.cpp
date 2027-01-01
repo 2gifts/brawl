@@ -1,3 +1,4 @@
+#define MT_VEC3F_CTOR_IN_UNIT // BYTES: the link array uses the out-of-line default constructor.
 #define MT_VEC3F_SUB_FRESH_REGS // MATCH-ONLY: the chain links subtract their positions in fresh registers
 #include <gr/gr_calc_world_callback.h>
 #include <math.h>
@@ -40,8 +41,7 @@ grPalutenaChain* grPalutenaChain::create(int mdlIndex, const char* tgtNodeName, 
 grPalutenaChain::grPalutenaChain(const char* taskName) : grPalutena(taskName) {
     m_pos = NULL;
     m_node = NULL;
-    // HYPOTHESIS: the links are allocated as nw4r VEC3, whose empty constructor the original passes to __construct_new_array.
-    m_pos = reinterpret_cast<Vec3f*>(new (Heaps::StageInstance) nw4r::math::VEC3[23]);
+    m_pos = new (Heaps::StageInstance) Vec3f[23];
     m_rot = new (Heaps::StageInstance) float[23];
     m_node = new (Heaps::StageInstance) u32[23];
     memset(m_pos, 0, sizeof(Vec3f) * 23);
@@ -59,6 +59,8 @@ grPalutenaChain::grPalutenaChain(const char* taskName) : grPalutena(taskName) {
         callback->m_nodeCallbackDatas[i].m_flags |= 2;
     }
 }
+
+inline Vec3f::Vec3f() {}
 
 grPalutenaChain::~grPalutenaChain() {
     if (m_pos != NULL) {
@@ -98,21 +100,9 @@ void grPalutenaChain::update(float deltaFrame) {
 
 // The first and the last link hang from the two points of the stage; the links between sag and are pulled together so that
 // the distance between two links does not get bigger than a given length. Then the angle of every link is made.
-// HYPOTHESIS: the rest length of a link by its place counted back from the end of the chain; the tests against the last
-// place and the two before it are three hoisted values in the original.
-static inline float chainRestLength(u32 link, u32 count, float rate) {
-    float distance;
-    if (link == --count) {
-        distance = 2.0f;
-    } else if (link == count - 1) {
-        distance = 1.9f + 0.1f * rate;
-    } else if (link == count - 2) {
-        distance = 1.85f + 0.15f * rate;
-    } else {
-        distance = 1.8f + 0.2f * rate;
-    }
-    return distance;
-}
+// HYPOTHESIS: an enum type (its name is made up): the compiler keeps 0, -1 and -2 in registers for the compares below, which it
+// does for arithmetic on an enum typed local but not for plain integer constants.
+enum ChainEndNum { ChainEndNum_1 = 1 };
 
 void grPalutenaChain::updatePos(float deltaFrame) {
     m_pos[0] = m_posGimmick[0];
@@ -120,9 +110,8 @@ void grPalutenaChain::updatePos(float deltaFrame) {
     m_pos[22].m_z = m_pos[0].m_z;
     Vec3f span;
     span = m_pos[22] - m_pos[0];
-    // HYPOTHESIS: the original reuses the register of the links' loop counter in the length table below, so its value is left
-    // over from the passes before (only the last case, 1, ever applies after the first pass).
     u32 i;
+    // BUG: the first pass tests link before assigning it. Later passes start with 1 from the reverse loop.
     u32 link;
     switch (m_chainState) {
     case 0: {
@@ -150,10 +139,20 @@ void grPalutenaChain::updatePos(float deltaFrame) {
             m_pos[i].m_y = m_pos[i].m_y - 0.5f * deltaFrame;
         }
         u32 passNum = 6;
+        ChainEndNum endNum = ChainEndNum_1;
         for (u32 pass = 0; pass < 6; pass++) {
             float rate = (float)pass / (float)passNum;
             rate = chainClamp(rate, 0.0f, 1.0f);
-            float distance = chainRestLength(link, 1, rate);
+            float distance;
+            if (link == endNum - 1) {
+                distance = 2.0f;
+            } else if (link == endNum - 2) {
+                distance = 1.9f + 0.1f * rate;
+            } else if (link == endNum - 3) {
+                distance = 1.85f + 0.15f * rate;
+            } else {
+                distance = 1.8f + 0.2f * rate;
+            }
             for (link = 0; link < 21; link++) {
                 updateChain(deltaFrame, distance, link, link + 1);
             }
@@ -234,9 +233,3 @@ void grPalutenaChain::updateCallBack(float deltaFrame) {
         }
     }
 }
-
-// TODO: clean up, give variables real names
-namespace jj_B444 {
-extern "C" void __ct__5Vec3fFfff(void) {}
-}
-

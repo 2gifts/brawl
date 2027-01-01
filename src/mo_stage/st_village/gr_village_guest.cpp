@@ -45,6 +45,15 @@ static inline bool villageNearZero(float v) {
     return result;
 }
 
+grVillageGuest* grVillageGuest::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
+    grVillageGuest* ground = new (Heaps::StageInstance) grVillageGuest(taskName);
+    if (ground != NULL) {
+        ground->setMdlIndex(mdlIndex);
+        ground->setTgtNode(tgtNodeName);
+    }
+    return ground;
+}
+
 grVillageGuest::grVillageGuest(const char* taskName) : grVillage(taskName) {
     m_eyeState = 0;
     m_eyeTimer = 0.0f;
@@ -84,15 +93,6 @@ grVillageGuest::grVillageGuest(const char* taskName) : grVillage(taskName) {
     callback->m_nodeCallbackDatas[0].m_flags |= 1;
     callback->m_nodeCallbackDatas[0].m_flags |= 2;
     callback->m_nodeCallbackDatas[1].m_flags |= 2;
-}
-
-grVillageGuest* grVillageGuest::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {
-    grVillageGuest* ground = new (Heaps::StageInstance) grVillageGuest(taskName);
-    if (ground != NULL) {
-        ground->setMdlIndex(mdlIndex);
-        ground->setTgtNode(tgtNodeName);
-    }
-    return ground;
 }
 
 grVillageGuest::~grVillageGuest() {
@@ -449,18 +449,18 @@ void grVillageGuest::updateCallBack(float deltaFrame) {
                 scnMdl->m_nodeIndex = calcWorldCallBack->m_nodeCallbackDatas[0].m_nodeIndex;
             }
             if (m_posWork != NULL) {
-                grNodeCallbackData* data = calcWorldCallBack->m_nodeCallbackDatas;
                 Vec3f pos = *m_posWork + m_offset;
-                data->m_pos.m_x = pos.m_x;
-                data->m_pos.m_y = pos.m_y;
-                data->m_pos.m_z = pos.m_z;
-                data = calcWorldCallBack->m_nodeCallbackDatas;
-                data->m_rot.m_x = m_rot.m_x;
-                data->m_rot.m_y = m_rot.m_y;
-                data->m_rot.m_z = m_rot.m_z;
+                Vec3f* nodePos = &calcWorldCallBack->m_nodeCallbackDatas->m_pos;
+                nodePos->m_x = pos.m_x;
+                nodePos->m_y = pos.m_y;
+                nodePos->m_z = pos.m_z;
+                Vec3f* nodeRot = &calcWorldCallBack->m_nodeCallbackDatas->m_rot;
+                nodeRot->m_x = m_rot.m_x;
+                nodeRot->m_y = m_rot.m_y;
+                nodeRot->m_z = m_rot.m_z;
                 if (isRotHead() == 1) {
                     calcWorldCallBack->m_numNodeCallbackData = 2;
-                    data = &calcWorldCallBack->m_nodeCallbackDatas[1];
+                    grNodeCallbackData* data = &calcWorldCallBack->m_nodeCallbackDatas[1];
                     bool near = false;
                     diff = m_rotHead - data->m_rot;
                     if (villageNearZero(diff.m_x) && villageNearZero(diff.m_y) && villageNearZero(diff.m_z)) {
@@ -816,7 +816,7 @@ void grVillageGuest::setResCommon(nw4r::g3d::ResFile* resFile) {
 }
 
 bool grVillageGuest::getPlayerPosition(int index, Vec3f* pos) {
-    return stMelee::getPlayerPosition(index, pos);
+    return stMelee::getPlayerHipPosition(index, pos);
 }
 
 bool grVillageGuest::isRotBody() {
@@ -1069,7 +1069,7 @@ void grVillageGuestAyasiNeko::updateFaceDetails(float deltaFrame) {
                     }
                     if (tex.IsValid()) {
                         mat.Release();
-                        mat.ForceBindTex(tex, "f.8");
+                        mat.ForceBindTex(tex, "face");
                         mat.DCStore(false);
                         m_eyeSet = 1;
                     }

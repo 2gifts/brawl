@@ -5,8 +5,11 @@
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #define MT_VEC3F_OPERATOR_SUB_FRESH_REGS // Vec3fSubOperator, for the direct subtract of muAdvSealWinList::leave.
 #define MT_VEC3F_ADD_FRESH_REGS
-#define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
+#define MT_VEC3F_ADD_FRESH_REGS_OPERAND_ORDER
 #define SQ_ADVENTURE_IMPL // the save data with its sticker lists and bit sets
+// BYTES: the range checks of the inlined bit set assume abort never returns (as in gf_3d_scene.cpp).
+extern "C" void abort() __attribute__((noreturn));
+
 #include <cm/cm_camera_controller.h>
 #include <ec/ec_mgr.h>
 #include <gf/gf_3d_scene.h>
@@ -2648,13 +2651,27 @@ static inline muAdvSealRecord* sealFindRecord(u32 id) {
     return NULL;
 }
 
-static inline void sealDefaultStands(gmAdvData* data) {
-    if (!data->unk48A0.any()) {
-        data->unk48A0.set(0);
-        for (int i = 1; i < 33; i++) {
-            data->unk48A0.set(i);
+// HYPOTHESIS: the name and the helper itself; the position temporary and the locals of `add` are on the stack in the order of an inlined call.
+static inline void addSeal(muSealFigureWork* figure, int id, const Vec2f& pos) {
+    muAdvSealRecord* rec = sealFindRecord(id);
+    int slot = figure->muSealFigureStatus::add(rec, pos);
+    if (slot >= 0) {
+        figure->m_slotFlags[slot] = rec->m_isReusable == 0;
+        figure->make_order();
+        figure->m_drawOrder[figure->m_num - 1] = slot;
+        figure->muSealFigureWork::calcEff();
+    }
+}
+
+// HYPOTHESIS: the name and the helper itself; the temporaries of the flag test are below all other locals on the stack and in reverse order.
+static inline int getSavedChara(int i) {
+    int chara = s_saveToChara[i];
+    if (chara == 3) {
+        if (!g_GameGlobal->m_advData->unk4898[chara]) {
+            chara = 4;
         }
     }
+    return chara;
 }
 
 void muAdvSealWinMount::init() {
@@ -2680,35 +2697,25 @@ void muAdvSealWinMount::init() {
         if (buffer != NULL) {
             g_GameGlobal->getAdventureSaveData(buffer);
             gmAdvData* data = static_cast<gmAdvData*>(static_cast<void*>(static_cast<u8*>(buffer) + static_cast<u32*>(buffer)[1]));
-            sealDefaultStands(data);
+            if (!data->unk48A0.any()) {
+                data->unk48A0.set(0);
+                for (int i = 1; i < 33; i++) {
+                    data->unk48A0.set(i);
+                }
+            }
             for (int i = 0; i < 35; i++) {
                 if (data->unk48A0[i]) {
                     __typeof__(data->unk6F8[0][0])* saved = data->unk6F8[i];
                     for (int j = 0; j < 40; j++, saved++) {
                         if (saved->unk0 > 0) {
-                            Vec2f pos(saved->m_x, saved->m_y);
-                            muSealFigureWork* figure = &m_figures[m_numFigures];
-                            muAdvSealRecord* rec = sealFindRecord(saved->unk0);
-                            int slot = figure->muSealFigureStatus::add(rec, pos);
-                            if (slot >= 0) {
-                                figure->m_slotFlags[slot] = rec->m_isReusable == 0;
-                                figure->make_order();
-                                figure->m_drawOrder[figure->m_num - 1] = slot;
-                                figure->muSealFigureWork::calcEff();
-                            }
+                            addSeal(&m_figures[m_numFigures], saved->unk0, Vec2f(saved->m_x, saved->m_y));
                         }
                     }
                     muSealFigureWork* figure = &m_figures[m_numFigures];
                     for (int j = 0; j < 96; j++) {
                         figure->m_savedEff[j] = figure->m_eff[j];
                     }
-                    int chara = s_saveToChara[i];
-                    if (chara == 3) {
-                        if (!g_GameGlobal->m_advData->unk4898[chara]) {
-                            chara = 4;
-                        }
-                    }
-                    m_figures[m_numFigures].m_chara = chara + 1;
+                    m_figures[m_numFigures].m_chara = getSavedChara(i) + 1;
                     m_numFigures++;
                 }
             }
@@ -2806,6 +2813,11 @@ static inline int findRow(muSealFigureWork* figure) {
 
 static inline s8 getOrder(const muSealFigureWork* figure, int cur) {
     return *(figure->m_orderY + cur - 2);
+}
+
+// HYPOTHESIS: the lookup is an inline that returns the s8 entry as an int.
+static inline int getSlotAt(const muSealFigureWork* figure, int index) {
+    return figure->m_orderY[index];
 }
 
 static inline void sealShowCorners(muAdvSealWinMount* mount) {
@@ -2958,12 +2970,8 @@ static inline void sealGetStandPos(Vec3f& base) {
 // HYPOTHESIS: the name and the helper itself; its own counter and vectors give the original registers and stack order.
 static inline void setOutlineTrans(const Vec3f& center) {
     __typeof__(s_outline) offsets = s_outline;
-    Vec3f trans;
-    Vec3f offset;
     for (int i = 0; i < 8; i++) {
-        offset.set(offsets.m_pos[i][0], offsets.m_pos[i][1], 0.0f);
-        Vec3fAdd(&trans, &offset, &center);
-        s_sealTask->m_modelPtr0[i]->setTrans(&trans);
+        s_sealTask->m_modelPtr0[i]->setTrans(&(Vec3f(offsets.m_pos[i][0], offsets.m_pos[i][1], 0.0f) + center));
     }
 }
 
@@ -2972,11 +2980,6 @@ void muAdvSealWinMount::change_cur(int cur, int dir, bool isNow) {
     Vec3f base;
     Vec3f from;
     Vec3f to;
-    Vec3f center;
-    Vec3f entryPos;
-    Vec3f scale;
-    Vec3f cursorPos;
-    Vec3f cursor;
     unk4 = 0;
     unk8 = 0;
     unk168F1 = 0;
@@ -3017,14 +3020,11 @@ void muAdvSealWinMount::change_cur(int cur, int dir, bool isNow) {
             for (int i = 0; i < 8; i++) {
                 setMuObjHidden(task->m_modelPtr0[i], 0);
             }
-            entryPos.set(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f);
-            Vec3fAdd(&center, &entryPos, &base);
-            setOutlineTrans(center);
+            setOutlineTrans(Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f) + base);
             unk167A8 = 0;
         }
         for (int i = 0; i < 8; i++) {
-            scale.set(rec->m_width / 10.0f, rec->m_height / 10.0f, 1.0f);
-            task->m_modelPtr0[i]->setObjScale(&scale);
+            task->m_modelPtr0[i]->setObjScale(&Vec3f(rec->m_width / 10.0f, rec->m_height / 10.0f, 1.0f));
         }
         if (unk16784 == 0) {
             task->unk6A6 = 1;
@@ -3036,9 +3036,7 @@ void muAdvSealWinMount::change_cur(int cur, int dir, bool isNow) {
                     setScnObjHidden(obj, hidden);
                 }
             }
-            cursor.set(unk16790.m_x, unk16790.m_y, 0.0f);
-            Vec3fAdd(&cursorPos, &cursor, &base);
-            task->m_modelPtr1[0]->setTrans(&cursorPos);
+            task->m_modelPtr1[0]->setTrans(&(Vec3f(unk16790.m_x, unk16790.m_y, 0.0f) + base));
             unk16798 = Vec2f(entry->m_pos.m_x, entry->m_pos.m_y + rec->m_centerY / 10.0f);
             if (unk16788 != 2) {
                 unk167A0 = unk16798 - unk16790;
@@ -3790,7 +3788,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
             case 1:
                 if (m_curIdx != 0) {
                     muSealFigureWork* figure = &m_figures[m_curFigure];
-                    int slot = figure->m_orderY[m_curIdx - 2];
+                    int slot = getSlotAt(figure, m_curIdx - 2);
                     muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
                     u32 isOver = 0;
                     int result = 0;
@@ -3974,7 +3972,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                             result = 3;
                             {
                                 muSealFigureWork* figure = &m_figures[m_curFigure];
-                                int slot = figure->m_orderY[m_curIdx - 2];
+                                int slot = getSlotAt(figure, m_curIdx - 2);
                                 figure->m_slotFlags[slot] &= 0x7F;
                                 figure->m_entries[slot].m_pos = s_sealTask->unk1B004;
                                 figure->calcEff();
@@ -3988,35 +3986,34 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                                     result = 1;
                                     {
                                         muSealFigureWork* figure = &m_figures[m_curFigure];
-                                        int slot = figure->m_orderY[m_curIdx - 2];
+                                        int slot = getSlotAt(figure, m_curIdx - 2);
                                         sealDrop(figure, slot);
                                     }
                                     {
                                         muSealFigureWork* figure = &m_figures[m_curFigure];
-                                        int idx = m_curIdx - 2;
-                                        muAdvSealTask::set_info_anm((figure->m_slotFlags[figure->m_orderY[idx]] & 0xF) == 0 ? 3 : 4);
+                                        muAdvSealTask::set_info_anm((figure->m_slotFlags[getSlotAt(figure, m_curIdx - 2)] & 0xF) == 0 ? 3 : 4);
                                     }
                                 }
                             } else if (trigger & 0x200) {
                                 result = 2;
                                 {
                                     muSealFigureWork* figure = &m_figures[m_curFigure];
-                                    int slot = figure->m_orderY[m_curIdx - 2];
+                                    int slot = getSlotAt(figure, m_curIdx - 2);
                                     figure->m_slotFlags[slot] &= 0x7F;
                                     figure->m_entries[slot].m_pos = s_sealTask->unk1B004;
                                     figure->calcEff();
                                 }
                                 {
                                     muSealFigureWork* figure = &m_figures[m_curFigure];
-                                    int idx = m_curIdx - 2;
-                                    muAdvSealTask::set_info_anm((figure->m_slotFlags[figure->m_orderY[idx]] & 0xF) == 0 ? 3 : 4);
+                                    muAdvSealTask::set_info_anm((figure->m_slotFlags[getSlotAt(figure, m_curIdx - 2)] & 0xF) == 0 ? 3 : 4);
                                 }
                                 g_sndSystem->playSE(static_cast<SndID>(2), -1, 0, 0, -1);
                             } else if ((trigger & s_buttonX) && unk16780 < 0) {
-                                muSealFigureWork* figure = &m_figures[m_curFigure];
                                 int idx = m_curIdx - 2;
-                                s8 slot = figure->m_orderY[idx];
-                                if ((figure->m_slotFlags[slot] & 0xF) == 0) {
+                                muSealFigureWork* figure = &m_figures[m_curFigure];
+                                if ((figure->m_slotFlags[getSlotAt(figure, idx)] & 0xF) == 0) {
+                                    muSealFigureWork* figure = &m_figures[m_curFigure];
+                                    int slot = getSlotAt(figure, idx);
                                     result = 3;
                                     figure->m_slotFlags[slot] &= 0x7F;
                                     figure->m_entries[slot].m_pos = s_sealTask->unk1B004;
@@ -4031,14 +4028,14 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                         result = 1;
                         {
                             muSealFigureWork* figure = &m_figures[m_curFigure];
-                            int slot = figure->m_orderY[m_curIdx - 2];
+                            int slot = getSlotAt(figure, m_curIdx - 2);
                             sealDrop(figure, slot);
                         }
                     } else if (unk16784 == 1) {
                         result = 2;
                         {
                             muSealFigureWork* figure = &m_figures[m_curFigure];
-                            int slot = figure->m_orderY[m_curIdx - 2];
+                            int slot = getSlotAt(figure, m_curIdx - 2);
                             figure->m_slotFlags[slot] &= 0x7F;
                             figure->m_entries[slot].m_pos = s_sealTask->unk1B004;
                             figure->calcEff();
@@ -4053,9 +4050,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                         Vec3f base;
                         sealGetStandPos(base);
                         base.m_z += 4.0f;
-                        Vec3f center;
-                        Vec3fAdd(&center, &Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f), &base);
-                        setOutlineTrans(center);
+                        setOutlineTrans(Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f) + base);
                     }
                     sealShowCorners(this);
                     if (result > 0) {
@@ -4069,7 +4064,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                         }
                         {
                             muSealFigureWork* figure = &m_figures[m_curFigure];
-                            ec->setMdlAnmIdx(m_sealEffect[slot], (figure->m_slotFlags[figure->m_orderY[m_curIdx - 2]] & 0xF) == 0 ? 0 : 2, 0x10);
+                            ec->setMdlAnmIdx(m_sealEffect[slot], (figure->m_slotFlags[getSlotAt(figure, m_curIdx - 2)] & 0xF) == 0 ? 0 : 2, 0x10);
                         }
                         unk0 = 0;
                         if (result == 1 || result == 3) {
@@ -4120,7 +4115,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                 break;
             default:
                 if (state == 1) {
-                    int next = delete_seal(m_figures[m_curFigure].m_orderY[m_curIdx - 2], 1, 1);
+                    int next = delete_seal(getSlotAt(&m_figures[m_curFigure], m_curIdx - 2), 1, 1);
                     task->unk6A4 = 1;
                     change_cur(next, 0, false);
                 } else if (state == -3) {
@@ -4215,7 +4210,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                                 isPicked = true;
                             } else if (trigger & s_buttonX) {
                                 muSealFigureWork* figure = &m_figures[m_curFigure];
-                                if ((figure->m_slotFlags[figure->m_orderY[m_curIdx - 2]] & 0xF) == 0) {
+                                if ((figure->m_slotFlags[getSlotAt(figure, m_curIdx - 2)] & 0xF) == 0) {
                                     task->unk6A4 = 1;
                                     cur = delete_seal(m_figures[m_curFigure].m_orderY[cur - 2], 1, 0);
                                     m_curIdx = cur - 1;
@@ -4241,15 +4236,13 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
                 unk167A8--;
             } else {
                 muSealFigureWork* figure = &m_figures[m_curFigure];
-                int slot = figure->m_orderY[m_curIdx - 2];
+                int slot = getSlotAt(figure, m_curIdx - 2);
                 muSealFigureStatus::Entry* entry = slot < 0 ? NULL : &figure->m_entries[slot];
                 {
                     Vec3f base;
                     sealGetStandPos(base);
                     base.m_z += 4.0f;
-                    Vec3f center;
-                    Vec3fAdd(&center, &Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f), &base);
-                    setOutlineTrans(center);
+                    setOutlineTrans(Vec3f(entry->m_pos.m_x, entry->m_pos.m_y, 0.0f) + base);
                 }
                 for (int i = 0; i < 8; i++) {
                     setMuObjHidden(task->m_modelPtr0[i], 0);
@@ -4358,7 +4351,7 @@ void muAdvSealWinMount::update(u32 held, u32 trigger, const gfPadStatus* pad, in
         }
     }
     if (unk168F1 != 0) {
-        s8 slot = m_figures[m_curFigure].m_orderY[m_curIdx - 2];
+        int slot = getSlotAt(&m_figures[m_curFigure], m_curIdx - 2);
         if (slot >= 0 && task->m_texMgr.isLoaded(m_texHandle[slot])) {
             for (int i = 0; i < 8; i++) {
                 task->m_modelPtr0[i]->changeMaterialTex("lambert164", 0, static_cast<nw4r::g3d::ResFile*>(static_cast<void*>(task->m_texMgr.getTex(m_texHandle[slot]))));

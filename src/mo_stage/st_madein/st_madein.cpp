@@ -106,16 +106,8 @@ static inline float madeinRand(float range) {
     return range * randf();
 }
 
-// False while the match is a timed one with less than ten seconds left (no new micro-game starts then).
-static inline bool madeinCanStart() {
-    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
-    if (melee->m_meleeInitData.m_gameRule != 1 && melee->m_meleeInitData.m_timeLimitFrames != 0) {
-        if ((u32)g_Stage->getFrameRuleTime() < 600) {
-            return false;
-        }
-    }
-    return true;
-}
+// BYTES: defining this helper after the update keeps Stage::getFrameRuleTime after the item drop query.
+static inline bool madeinCanStart();
 
 stMadein* stMadein::create() {
     return new (Heaps::StageInstance) stMadein;
@@ -136,7 +128,7 @@ stMadein::stMadein() : stMelee("stMadein", Stages::Madein) {
     memset(m_curveRot, 0, sizeof(m_curveRot));
     memset(m_curveScale, 0, sizeof(m_curveScale));
     m_curveT = 0.0f;
-    m_game = 0;
+    m_game = MadeinGame_Yokero;
     m_unk7F8 = 0;
     m_unk7F9 = 0;
     m_arrowNum = 0;
@@ -2158,28 +2150,28 @@ bool stMadein::updateMiniGame(float deltaFrame) {
             default:
                 updateYokero(deltaFrame);
                 break;
-            case 1:
+            case MadeinGame_Fumareruna:
                 updateFumareruna(deltaFrame);
                 break;
-            case 2:
+            case MadeinGame_Kawase:
                 updateKawase(deltaFrame);
                 break;
-            case 3:
+            case MadeinGame_Nureruna:
                 updateNureruna(deltaFrame);
                 break;
-            case 4:
+            case MadeinGame_Umakutobe:
                 updateUmakutobe(deltaFrame);
                 break;
-            case 6:
+            case MadeinGame_Narase:
                 updateNarase(deltaFrame);
                 break;
-            case 7:
+            case MadeinGame_Kudake:
                 updateKudake(deltaFrame);
                 break;
-            case 8:
+            case MadeinGame_Ugokuna:
                 updateUgokuna(deltaFrame);
                 break;
-            case 9:
+            case MadeinGame_Apirusiro:
                 updateApirusiro(deltaFrame);
                 break;
         }
@@ -2241,14 +2233,14 @@ void stMadein::update(float deltaFrame) {
                                 }
                                 do {
                                     u32 index = m_tableIndex;
-                                    m_game = m_table[index];
+                                    m_game = static_cast<stMadeinGame>(m_table[index]);
                                     index++;
                                     m_tableIndex = index;
                                     if (index >= 10) {
                                         shufuleTable();
                                         m_tableIndex = 0;
                                     }
-                                } while (m_game == 5);
+                                } while ((u32)m_game == MadeinGame_None);
                                 if ((u32)g_sndSystem->getBGMId() != 0x27A1) {
                                     m_unk9E2 = 1;
                                 }
@@ -2274,7 +2266,7 @@ void stMadein::update(float deltaFrame) {
                     if (!m_event6.isEvent()) {
                         m_event0.setPhase(3);
                         if (m_unk9E2 == 0) {
-                            setBgmChange(0.0f, true, m_game);
+                            changeGameBgm(m_game);
                         }
                         m_unk954[3] = 0;
                         m_unk954[2] = 0;
@@ -2443,7 +2435,7 @@ void stMadein::update(float deltaFrame) {
                     playSeBasic(static_cast<SndID>(snd_se_stage_Madein_bad_01 + r), 0.0f);
                 }
                 if (m_unk9E2 == 0) {
-                    setBgmChange(0.0f, true, 10);
+                    changeGameBgm(MadeinGame_Interval);
                 }
                 if (m_unk7F8 == 0) {
                     m_event0.end();
@@ -2479,14 +2471,25 @@ BOOL stMadein::getIteamDropStatus() {
     return m_unkA60;
 }
 
-void* stMadein::getMadeinAiData() {
+inline void* stMadein::getMadeinAiData() {
     return &m_ai;
 }
 
-int stMadein::getBgmID() {
+inline int stMadein::getBgmID() {
     return 0x16;
 }
 
-bool stMadein::isBamperVector() {
+inline bool stMadein::isBamperVector() {
+    return true;
+}
+
+// False while the match is a timed one with less than ten seconds left (no new micro-game starts then).
+static inline bool madeinCanStart() {
+    gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+    if (melee->m_meleeInitData.m_gameRule != 1 && melee->m_meleeInitData.m_timeLimitFrames != 0) {
+        if ((u32)g_Stage->getFrameRuleTime() < 600) {
+            return false;
+        }
+    }
     return true;
 }

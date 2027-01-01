@@ -1379,7 +1379,7 @@ void stEdit::createStageBlocks(u32 count, u32* blocks) {
         }
         u16 base = sCategoryModelBase[(desc >> 10) & 3];
         record->m_flags = flags;
-        int mdlIndex = ((desc >> 5) & 1) + ((desc >> 6) & 0xF) * 10 + themePart * 1000 + base;
+        int mdlIndex = themePart * 1000 + base + ((desc >> 6) & 0xF) * 10 + ((desc >> 5) & 1);
         bool created;
         switch (flags & 0xF) {
         case 0:

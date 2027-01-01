@@ -1,3 +1,4 @@
+#define MU_NOTICE_WND_SELECTED_BOOL // m_selected is a bool
 #include <types.h>
 
 #include <gf/gf_3d_scene.h>
@@ -389,20 +390,37 @@ void muVCTrialTask::update() {
     main();
 }
 
-// HYPOTHESIS: the numbers of the flags in the save data; the value after the last one stands for a title without a flag.
-enum PlayedFlag {
-    PlayedFlag_None = 17
+// The "played" flags of the titles, as numbers of the entries behind GameGlobal::getHideEtcAppFlag (two bits each).
+// HYPOTHESIS: the original names are not known; EtcAppFlag_Num also stands for "no flag".
+enum EtcAppFlag {
+    EtcAppFlag_PlayedTitle8 = 12,
+    EtcAppFlag_PlayedTitle14 = 13,
+    EtcAppFlag_PlayedTitle2 = 14,
+    EtcAppFlag_PlayedTitle6 = 15,
+    EtcAppFlag_PlayedTitle7 = 16,
+    EtcAppFlag_Num = 17
 };
+
+// HYPOTHESIS: inline helpers for a bit set that is kept in words.
+static inline bool isBitOn(u32* words, const int& bit) {
+    return (words[bit / 32] & (1 << (bit % 32))) != 0;
+}
+
+static inline void setBitOn(u32* words, const int& bit) {
+    words[bit / 32] |= 1 << (bit % 32);
+}
 
 // Sets the "played" flag of a title in the save data (the flags have two bits for each entry); false if it was set.
 // HYPOTHESIS: an inline helper of GameGlobal.
-static inline bool setPlayedFlag(int no) {
-    u32* flags = reinterpret_cast<u32*>(g_GameGlobal->getHideEtcAppFlag());
-    int bit = no * 2;
-    if (flags[bit / 32] & (1 << (bit % 32))) {
+static inline bool setPlayedFlag(const int& no, EtcAppFlag noFlag) {
+    if (no == noFlag) {
         return false;
     }
-    flags[bit / 32] |= 1 << (bit % 32);
+    u32* flags = reinterpret_cast<u32*>(g_GameGlobal->getHideEtcAppFlag());
+    if (isBitOn(flags, no * 2)) {
+        return false;
+    }
+    setBitOn(flags, no * 2);
     return true;
 }
 
@@ -523,19 +541,16 @@ void muVCTrialTask::main() {
         m_selected = getCurTitleNo();
         m_fade.reset(utility::FadeOutTask::create(Heaps::MenuInstance));
         // The flag in the save data that tells that a title was played.
-        // HYPOTHESIS: the "no flag" value is a local of an enum type in the original (the table in .data has 0 in its entries,
-        // the code stores it after copying the table and compares the flag with the register).
-        PlayedFlag noFlag = PlayedFlag_None;
-        int playedFlags[NumTitles] = { noFlag, noFlag, 14, noFlag, noFlag, noFlag, 15, 16,
-                                       12, noFlag, noFlag, noFlag, noFlag, noFlag, 13, noFlag };
-        int flag = playedFlags[getCurTitleNo()];
-        bool changed;
-        if (flag == noFlag) {
-            changed = false;
-        } else {
-            changed = setPlayedFlag(flag);
-        }
-        if (!changed) {
+        // HYPOTHESIS: the "no flag" value is a plain local in the original (the table in .data has 0 in its entries and
+        // the code stores it after copying the table).
+        EtcAppFlag noFlag = EtcAppFlag_Num;
+        EtcAppFlag playedFlags[NumTitles] = {
+            noFlag, noFlag, EtcAppFlag_PlayedTitle2, noFlag,
+            noFlag, noFlag, EtcAppFlag_PlayedTitle6, EtcAppFlag_PlayedTitle7,
+            EtcAppFlag_PlayedTitle8, noFlag, noFlag, noFlag,
+            noFlag, noFlag, EtcAppFlag_PlayedTitle14, noFlag
+        };
+        if (!setPlayedFlag(playedFlags[getCurTitleNo()], noFlag)) {
             goto fadeOut;
         }
         g_gfShutdownManager.unkD = false;
@@ -564,7 +579,7 @@ void muVCTrialTask::main() {
         if (m_fade->isEnd()) {
             goto end;
         }
-        break;
+        return;
     leave:
         m_state = State_Leave;
         break;

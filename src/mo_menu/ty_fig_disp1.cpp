@@ -796,4 +796,3 @@ extern "C" void arrangeRawCircleProc__14tyFigDisp1TaskFv(tyFigDisp1Task* self, t
     *width = size;
     *height = size;
 }
-

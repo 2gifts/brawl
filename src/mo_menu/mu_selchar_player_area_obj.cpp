@@ -108,7 +108,9 @@ void muSelCharPlayerArea::createCommonModel(nw4r::g3d::ResFile* resFile, int pri
         { "MenSelchrStar4Nm1_TopN", 12, 12, 6 },
         { "MenSelchrNocon_TopN", 14, 14, 10 },
     };
-    createObjResFile(sModels, 14, resFile, priority);
+    // HYPOTHESIS: the names of the constants of this file that stay at the end of .rodata (0x1E8-0x20C).
+    const int modelCount = 14;
+    createObjResFile(sModels, modelCount, resFile, priority);
     // HYPOTHESIS: a file of a model: its name, the first and the last object it is used for, and the priority of its drawing.
     static const struct {
         const char* m_name;
@@ -120,7 +122,8 @@ void muSelCharPlayerArea::createCommonModel(nw4r::g3d::ResFile* resFile, int pri
         { "MenSelchrWselname_TopN", 16, 25, 12 },
         { "MenSelchrWselentry_TopN", 25, 27, 12 },
     };
-    createObjResFile(sListModels, 3, resFile, listPriority);
+    const int listModelCount = 3;
+    createObjResFile(sListModels, listModelCount, resFile, listPriority);
 
     // HYPOTHESIS: the button shows the hit points in the modes with stamina, otherwise the handicap.
     static struct {
@@ -154,7 +157,8 @@ void muSelCharPlayerArea::createNameModel(nw4r::g3d::ResFile* resFile, int prior
         { "MenSelchrWcursor", 33, 33, 13 },
         { "MenSelchrWline", 34, 34, 14 },
     };
-    createObjResFile(sModels, 8, resFile, priority);
+    const int modelCount = 8;
+    createObjResFile(sModels, modelCount, resFile, priority);
 }
 
 void muSelCharPlayerArea::createSingleModel(nw4r::g3d::ResFile* resFile, int priority) {
@@ -167,7 +171,8 @@ void muSelCharPlayerArea::createSingleModel(nw4r::g3d::ResFile* resFile, int pri
     } sModels[] = {
         { "MenSelchrEntry_TopN", 35, 35, 0 },
     };
-    createObjResFile(sModels, 1, resFile, priority);
+    const int modelCount = 1;
+    createObjResFile(sModels, modelCount, resFile, priority);
 }
 
 void muSelCharPlayerArea::createWifiModel(nw4r::g3d::ResFile* resFile, int priority) {
@@ -182,7 +187,8 @@ void muSelCharPlayerArea::createWifiModel(nw4r::g3d::ResFile* resFile, int prior
         { "MenSelchrState0002_TopN", 38, 38, 8 },
         { "MenSelchrState0004_TopN", 39, 39, 8 },
     };
-    createObjResFile(sModels, 3, resFile, priority);
+    const int modelCount = 3;
+    createObjResFile(sModels, modelCount, resFile, priority);
     int playerNo = m_areaIdx;
     unk41C = new (Heaps::MenuInstance) IfWifiprPlayer(playerNo, 1);
     unk41C->createModel(resFile, priority);
@@ -208,7 +214,8 @@ void muSelCharPlayerArea::createObjResFile(const void* descriptors, int count, n
         for (instance = 0; instance < num; instance++) {
             MuObject* object = MuObject::create(resFile, model->unk0, model->unk6 + priority, NULL, Heaps::MenuInstance);
             m_objs[model->unk4 + instance] = object;
-            char animName[0x40];
+            const int nameSize = 0x40;
+            char animName[nameSize];
             strcpy(animName, model->unk0);
             strcat(animName, "__0");
             object->changeAnimN(animName);
@@ -482,7 +489,8 @@ void muSelCharPlayerArea::dispCpLevel(int level) {
 // HYPOTHESIS: what the number counts and the parameter names.
 void muSelCharPlayerArea::dispNumStar(int num, int playerKind) {
     static const int sStarObjs[] = { 11, 12, 13 };
-    for (int i = 0; i < 3; i++) {
+    const int starCount = 3;
+    for (int i = 0; i < starCount; i++) {
         // MATCH-ONLY: adding to zero keeps the load of the object ahead of the load of the group.
         int obj = 0;
         obj = obj + sStarObjs[i];
@@ -503,7 +511,7 @@ void muSelCharPlayerArea::dispNumStar(int num, int playerKind) {
             } else {
                 frame = 6.0f;
                 int rest = stars;
-                for (count = 0; count < 3 && rest > 0; count++) {
+                for (count = 0; count < starCount && rest > 0; count++) {
                     rest /= 10;
                 }
                 for (digit = count - 1; digit >= 0 && stars > 0; digit--) {
@@ -552,10 +560,11 @@ int muSelCharPlayerArea::getCollKind(Rect2D* rect, Vec2f* pos, int handAreaIdx) 
     int n;
     int enabled;
     int objNo;
+    const int collCount = 12;
     if (m_chrList.m_isOpen || m_nameEntry.m_isOpen) {
         return 0;
     }
-    for (n = 0, coll = sColls; n < 12; n++, coll++) {
+    for (n = 0, coll = sColls; n < collCount; n++, coll++) {
         objNo = (*coll)[1];
         object = m_objs[objNo];
         if (object) {
@@ -1556,7 +1565,8 @@ void muSelCharPlayerArea::setNameNo(int name) {
     m_nameId = name;
     muWifiInterfaceTask* wifi = g_muWifiInterfaceTask;
     if (wifi) {
-        wchar_t text[6];
+        const int nameLength = 6;
+        wchar_t text[nameLength];
         if (name >= 0 && muSelCharTask::getSelCharTypeGroup(m_selCharTask->getSelCharType()) == 2) {
             g_GameGlobal->getNameUTF16(name, text);
         } else {

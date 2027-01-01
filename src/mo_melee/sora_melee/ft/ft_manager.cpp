@@ -1263,10 +1263,10 @@ int ftManager::getBeatPointDiffFromTop(int entryId) const {
         int own;
         int top;
         int i;
-        int count;
         top = 0;
         own = 0;
-        count = getEntries(this).size();
+        // MATCH-ONLY: the entry count is bound by const reference so that it takes the later register (same as f82975db37)
+        const int& count = getEntries(this).size();
         for (i = 0; i < count; i++) {
             entry = getEntries(this).at(i);
             int stock = entry->m_owner->getStockCount();

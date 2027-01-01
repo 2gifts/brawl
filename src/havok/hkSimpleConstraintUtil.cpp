@@ -6,6 +6,7 @@
 //   0x80296340  1012  hkSimpleConstraintUtil_Collide
 
 #define HK_MATRIX3_MUL_BY_COLUMN // MATCH-ONLY: both inline matrix products in InitInfo.
+#define HK_ROTATED_DIR_BY_INDEX_X_FIRST // MATCH-ONLY: lane order in hkSimpleConstraintUtil_applyImpulse.
 #include <havok/hkSimpleConstraintUtil.h>
 #include <havok/hkJacobianRowUtil.h>
 
@@ -82,10 +83,10 @@ void hkSimpleConstraintUtil_applyImpulse(const hkSimpleConstraintInfo& info, con
     hkSetRotatedDirByIndex(worldImpulse, info.m_base, impulse);
     hkSimdReal invMassA = info.m_bodyInfo[0].m_invMass;
     bodyA.m_linear.addMul4(invMassA, worldImpulse);
-    hkVector4 angA;
-    hkSetRotatedDirByIndex(angA, info.m_bodyInfo[0].m_invIjac, impulse);
     hkSimdReal invMassB = info.m_bodyInfo[1].m_invMass;
     bodyB.m_linear.subMul4(invMassB, worldImpulse);
+    hkVector4 angA;
+    hkSetRotatedDirByIndex(angA, info.m_bodyInfo[0].m_invIjac, impulse);
     bodyA.m_angular.add4(angA);
     hkVector4 angB;
     hkSetRotatedDirByIndex(angB, info.m_bodyInfo[1].m_invIjac, impulse);
@@ -117,7 +118,7 @@ void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo& info,
 
 // Map name hkSimpleConstraintUtil_Collide: one collision response along the constraint frame's x axis (normal) with a
 // friction cone on y / z. Returns the normal impulse applied.
-hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, hkSimpleConstraintUtilCollideParams& params,
+hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, const hkSimpleConstraintUtilCollideParams& params,
                                       hkBodyVelocity& bodyA, hkBodyVelocity& bodyB) {
     hkVector4 vel;
     hkSimpleConstraintUtil_getPointVelocity(info, bodyA, bodyB, vel);
@@ -127,18 +128,18 @@ hkReal hkSimpleConstraintUtil_Collide(const hkSimpleConstraintInfo& info, hkSimp
             return 0.0f;
         }
     }
-    hkReal velX = -vel.x * (1.0f + params.m_restitution);
-    velX += params.m_extraSeparatingVelocity;
-    vel.set(velX, -vel.y, -vel.z, -vel.w);
+    vel.setNeg4(vel);
+    vel.x *= 1.0f + params.m_restitution;
+    vel.x += params.m_extraSeparatingVelocity;
 
-    hkReal friction = params.m_friction;
     hkVector4 impulse;
     impulse._setRotatedDir(*(const hkRotation*)&info.m_massMatrix, vel);
     hkVector4 sq;
     sq.setMul4(impulse, impulse);
-    hkReal tangentSq = sq.y + sq.z;
-    hkReal maxSq = friction * friction * sq.x;
-    if (tangentSq > maxSq) {
+    hkReal friction = params.m_friction;
+    hkReal friction2 = friction * friction;
+    hkReal maxSq = friction2 * sq.x;
+    if (sq.y + sq.z > maxSq) {
         hkReal velSq = vel.y * vel.y + vel.z * vel.z;
         impulse.setZero4();
         hkReal t = info.m_invMassMatrix.m_col0.w * vel.x;

@@ -49,7 +49,7 @@ static inline grCollisionLine* lineAt(grCollisionLine* lines, int index) {
 
 typedef nw4r::ut::LinkList<grCollStatus, 0> grCollStatusNodeList;
 extern grCollStatusNodeList lbl_8049E594;
-extern grCollisionManager* lbl_805A0360;
+grCollisionManager* lbl_805A0360;
 
 static inline bool hasTargetCategory(grCollisionLine* line) {
     return line->m_isTargetFighter || line->m_isTargetItem || line->m_isTargetOther;
@@ -466,7 +466,9 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
                 u32 freeB = ((lineB->m_unkC == -1) ? 1 : 0) | ((lineB->m_unkA == -1) ? 2 : 0);
                     u32 sameDir = (shared & 0xF) != 0 ? 3 : 0;
                 if (shared & 0x70) {
-                    mask = sameDir | freeA | freeB;
+                    // MATCH-ONLY: the partial mask is bound by const reference for the register order (same as f82975db37)
+                    const u32& maskA = sameDir | freeA;
+                    mask = maskA | freeB;
                     if (mask != 0) {
                         maskB = freeB | sameDir;
                         grCollSegmentEx segmentExB;
@@ -477,7 +479,7 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
                                 diff.m_x = segmentA.m_p0Pos.m_x - segmentExB.m_segment.m_p1Pos.m_x;
                                 diff.m_y = segmentA.m_p0Pos.m_y - segmentExB.m_segment.m_p1Pos.m_y;
                                 if (diff.m_x * diff.m_x + diff.m_y * diff.m_y < 1.0f) {
-                                    if ((sameDir | freeA) & 1) {
+                                    if (maskA & 1) {
                                         lineA->m_unk8 = collisionB;
                                         lineA->m_unkA = lineIdB;
                                     }
@@ -493,7 +495,7 @@ int grCollision::updateLinkVirtual2(grCollisionJoint* jointA, grCollisionJoint* 
                                 diff.m_x = segmentA.m_p1Pos.m_x - segmentExB.m_segment.m_p0Pos.m_x;
                                 diff.m_y = segmentA.m_p1Pos.m_y - segmentExB.m_segment.m_p0Pos.m_y;
                                 if (diff.m_x * diff.m_x + diff.m_y * diff.m_y < 1.0f) {
-                                    if ((sameDir | freeA) & 2) {
+                                    if (maskA & 2) {
                                         lineA->m_unk9 = collisionB;
                                         lineA->m_unkC = lineIdB;
                                     }

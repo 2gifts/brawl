@@ -63,6 +63,22 @@ void hkBoxMotion::setInertiaInvLocal(const hkMatrix3& in) {
     m_inertiaAndMassInv.z = z;
 }
 
+// Inverse inertia in world space: R * diag(invInertia) * R^T, with the diagonal scaling folded into R's columns.
+void hkBoxMotion::getInertiaInvWorld(hkMatrix3& out) const {
+    hkVector4 a;
+    a.setAll(m_inertiaAndMassInv.x);
+    hkVector4 b;
+    b.setAll(m_inertiaAndMassInv.y);
+    hkVector4 c;
+    c.setAll(m_inertiaAndMassInv.z);
+    const hkRotation& r = getTransform().m_rotation;
+    hkMatrix3 m;
+    m.m_col0.setMul4(a, r.m_col0);
+    m.m_col1.setMul4(b, r.m_col1);
+    m.m_col2.setMul4(c, r.m_col2);
+    out.setMulInverse(m, r);
+}
+
 // Inertia in world space: local diagonal inertia rotated by the body basis.
 #pragma push
 #pragma opt_propagation off
@@ -74,6 +90,37 @@ void hkBoxMotion::getInertiaWorld(hkMatrix3& out) const {
 
 void hkBoxMotion::setMass(hkReal mass) {
     setMassInv(1.0f / mass);
+}
+
+// Linear part: impulse times the inverse mass. Angular part: (point - center of mass) x impulse, applied like
+// applyAngularImpulse.
+void hkBoxMotion::applyPointImpulse(const hkVector4& impulse, const hkVector4& point) {
+    // BYTES: the accessors at each use (the instructions they cost decide where CodeWarrior splits this block).
+    hkSimdReal massInv = getInertiaAndMassInv()(3);
+    m_linearVelocity.addMul4(massInv, impulse);
+    hkVector4 relPos;
+    relPos.setSub4(point, m_motionState.m_sweptTransform.m_centerOfMass1);
+    hkVector4 angImpulse;
+    hkSetCrossByIndex(angImpulse, relPos, impulse);
+    hkVector4 impulseLocal;
+    hkSetRotatedInverseDirByIndex(impulseLocal, getTransform().getRotation(), angImpulse);
+    hkVector4 dAngVelLocal;
+    dAngVelLocal.setMul4(getInertiaAndMassInv(), impulseLocal);
+    hkVector4 dAngVel;
+    hkSetRotatedDirByIndex(dAngVel, getTransform().getRotation(), dAngVelLocal);
+    m_angularVelocity.add4(dAngVel);
+}
+
+// The impulse is taken to the body's local frame, scaled by the inverse inertia diagonal and rotated back.
+void hkBoxMotion::applyAngularImpulse(const hkVector4& impulse) {
+    const hkRotation& r = getTransform().m_rotation;
+    hkVector4 impulseLocal;
+    impulseLocal._setRotatedInverseDir(r, impulse);
+    hkVector4 dAngVelLocal;
+    dAngVelLocal.setMul4(m_inertiaAndMassInv, impulseLocal);
+    hkVector4 dAngVel;
+    dAngVel._setRotatedDir(r, dAngVelLocal);
+    m_angularVelocity.add4(dAngVel);
 }
 
 void hkBoxMotion::applyForce(hkReal timestep, const hkVector4& force) {
@@ -92,56 +139,8 @@ void hkBoxMotion::applyForce(hkReal timestep, const hkVector4& force, const hkVe
     applyPointImpulse(impulse, point);
 }
 
-// Inverse inertia in world space: R * diag(invInertia) * R^T, with the diagonal scaling folded into R's columns.
-void hkBoxMotion::getInertiaInvWorld(hkMatrix3& out) const {
-    hkVector4 a;
-    a.setAll(m_inertiaAndMassInv.x);
-    hkVector4 b;
-    b.setAll(m_inertiaAndMassInv.y);
-    hkVector4 c;
-    c.setAll(m_inertiaAndMassInv.z);
-    const hkRotation& r = getTransform().m_rotation;
-    hkMatrix3 m;
-    m.m_col0.setMul4(a, r.m_col0);
-    m.m_col1.setMul4(b, r.m_col1);
-    m.m_col2.setMul4(c, r.m_col2);
-    out.setMulInverse(m, r);
-}
-
 void hkBoxMotion::applyTorque(hkReal timestep, const hkVector4& torque) {
     hkVector4 impulse;
     impulse.setMul4(timestep, torque);
     applyAngularImpulse(impulse);
-}
-
-
-// The impulse is taken to the body's local frame, scaled by the inverse inertia diagonal and rotated back.
-void hkBoxMotion::applyAngularImpulse(const hkVector4& impulse) {
-    const hkRotation& r = getTransform().m_rotation;
-    hkVector4 impulseLocal;
-    impulseLocal._setRotatedInverseDir(r, impulse);
-    hkVector4 dAngVelLocal;
-    dAngVelLocal.setMul4(m_inertiaAndMassInv, impulseLocal);
-    hkVector4 dAngVel;
-    dAngVel._setRotatedDir(r, dAngVelLocal);
-    m_angularVelocity.add4(dAngVel);
-}
-
-// Linear part: impulse times the inverse mass. Angular part: (point - center of mass) x impulse, applied like
-// applyAngularImpulse.
-void hkBoxMotion::applyPointImpulse(const hkVector4& impulse, const hkVector4& point) {
-    hkSimdReal massInv = m_inertiaAndMassInv.w;
-    m_linearVelocity.addMul4(massInv, impulse);
-    hkVector4 relPos;
-    relPos.setSub4(point, m_motionState.m_sweptTransform.m_centerOfMass1);
-    hkVector4 angImpulse;
-    hkSetCrossByIndex(angImpulse, relPos, impulse);
-    const hkRotation& r = getTransform().m_rotation;
-    hkVector4 impulseLocal;
-    hkSetRotatedInverseDirByIndex(impulseLocal, r, angImpulse);
-    hkVector4 dAngVelLocal;
-    dAngVelLocal.setMul4(m_inertiaAndMassInv, impulseLocal);
-    hkVector4 dAngVel;
-    hkSetRotatedDirByIndex(dAngVel, r, dAngVelLocal);
-    m_angularVelocity.add4(dAngVel);
 }

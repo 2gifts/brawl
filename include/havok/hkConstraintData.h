@@ -63,7 +63,7 @@ struct hkConstraintInfoWithAtoms : hkConstraintInfo {
 // Base constraint description. Reflection layout: hkConstraintDataClass.cpp (size 0xC, userData at 0x8).
 // Virtual slot numbers follow the target vtable: slot 2 dtor, slot 3 calcStatistics (hkReferencedObject),
 // slot 4 isValid and slot 5 getType (the derived data vtables), slots 6..8 getRuntimeInfo / getSolverResults /
-// addInstance (hkSimpleContactConstraintData overrides 6 and 7; the base 7 and 8 are weak copies in its unit), slot 9
+// addInstance (hkSimpleContactConstraintData overrides 6 and 7; the base implementations are in hkConstraintData.cpp), slot 9
 // is buildJacobian (checked against the bridge atom call thunk). Slot 10 is getConstraintInfo (declared by the
 // derived classes for now: their non-virtual getConstraintInfo symbols use other signatures).
 // HYPOTHESIS: the parameter types of slots 6..8.
@@ -77,14 +77,8 @@ struct hkConstraintData : hkReferencedObject {
     virtual hkBool isValid() const;
     virtual int getType() const; // 11 = the contact constraint (hkConstrainedSystemFilter skips those)
     virtual void getRuntimeInfo(hkBool wantRuntime, hkConstraintRuntimeInfo& infoOut) const;
-    virtual hkSolverResults* getSolverResults(hkConstraintRuntime* runtime) const {
-        return (hkSolverResults*)runtime;
-    }
-    virtual void addInstance(hkConstraintInstance* constraint, hkConstraintRuntime* runtime, int sizeOfRuntime) const {
-        if (runtime) {
-            hkString::memSet(runtime, 0, sizeOfRuntime);
-        }
-    }
+    virtual hkSolverResults* getSolverResults(hkConstraintRuntime* runtime) const;
+    virtual void addInstance(hkConstraintInstance* constraint, hkConstraintRuntime* runtime, int sizeOfRuntime) const;
     virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
 
     // getConstraintInfo record: the summary plus the atoms it was computed from.
@@ -92,6 +86,6 @@ struct hkConstraintData : hkReferencedObject {
         const hkConstraintAtom* m_atoms; // 0x10
         u32 m_sizeOfAllAtoms;            // 0x14
     };
-    // Sums the solver sizes of a constraint's atoms (weak copy in hkSimpleContactConstraintData.o).
+    // Sums the solver sizes of a constraint's atoms.
     static void getConstraintInfoUtil(const hkConstraintAtom* atoms, int sizeOfAllAtoms, ConstraintInfo& infoOut);
 };
