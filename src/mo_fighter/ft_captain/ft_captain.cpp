@@ -334,9 +334,9 @@ bool ftCaptain::activeArticle1(wnCaptainFinalBg* weapon, soModuleAccesser* acc) 
 void ftCaptain::analyzeSeal(void* seal) {
     ftOwnerSeal* record = static_cast<ftOwnerSeal*>(seal);
     if (record->m_kind == 0x3e) {
-        int add = (int)(record->m_value / 2.0f);
+        int add = (int)(record->m_values[0] / 2.0f);
         static_cast<soGlowModule*>(m_moduleAccesser->m_enumerationStart->m_glowModule)->setGlowAttackStatus(0x112, add);
-        add = (int)(record->m_value / 2.0f);
+        add = (int)(record->m_values[0] / 2.0f);
         static_cast<soGlowModule*>(m_moduleAccesser->m_enumerationStart->m_glowModule)->setGlowAttackStatus(0x117, add);
     }
 }

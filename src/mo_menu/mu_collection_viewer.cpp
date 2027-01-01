@@ -644,8 +644,7 @@ void muCollectionViewer::updateNotice(int media) {
     bool noContribute = true;
     if (id >= 0) {
         muCollectionFileName name = getFileHandle(id);
-        const char* const& str = name.m_name;
-        SummaryMap::Iterator it = m_work->m_summaries.find(str);
+        SummaryMap::Iterator it = m_work->m_summaries.find(name.m_name);
         if (!isEnd(&m_work->m_summaries, it)) {
             if (it->m_isLoaded) {
                 if (it->m_info.get() != 0) {

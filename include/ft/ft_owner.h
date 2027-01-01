@@ -16,11 +16,11 @@ struct ftOwnerCollectionItem {
     u16 m_variation;
 };
 
-// HYPOTHESIS: one seal (sticker) record read by getSeal and lotSealItem: kind, power, one unknown word.
+// HYPOTHESIS: one seal (sticker) record: the kind and the two floats of addSeal (0 is the power).
+// BYTES: getSeal copies the floats as one 8-byte aggregate, so they are an array.
 struct ftOwnerSeal {
     s32 m_kind;
-    float m_value;
-    u32 unk8;
+    float m_values[2];
 };
 
 // HYPOTHESIS: field names from the ftOwner accessors (map names) that read and write them.

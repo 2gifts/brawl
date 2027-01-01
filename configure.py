@@ -2976,7 +2976,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_owner.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_owner.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_change_succeed_work.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_null.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_data_provider.cpp"),
