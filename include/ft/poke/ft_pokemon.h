@@ -60,7 +60,6 @@ static_assert(sizeof(ftPokemonEventManageModule) == 0x1C, "Pokemon event manage 
 
 // HYPOTHESIS: parameter types of the sora_melee Pokemon helpers (unnamed there; the trailing names are the module map's).
 extern "C" {
-float fn_27_112BEC(ftOwner* owner);                                                                   // ftOwner::getStaminaMaxAdd
 void fn_27_368988(ftPokemonStaminaModule* stamina, float staminaMaxAdd);                              // ftPokemonStaminaModule::activate
 void fn_27_3689A4(ftPokemonStaminaModule* stamina);                                                   // ftPokemonStaminaModule::initStamina
 void fn_27_368AAC(ftPokemonStaminaModule* stamina);                                                   // ftPokemonStaminaModule::decStaminaAttack
