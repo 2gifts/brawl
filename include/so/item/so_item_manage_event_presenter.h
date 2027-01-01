@@ -21,6 +21,21 @@ public:
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
+#ifdef SO_ITEM_MANAGE_MODULE_IMPL_CTOR
+    // BYTES: the item manage module emits the weak default bodies, each after the function that calls it; they fill the vtable of this class.
+    // HYPOTHESIS: the last bool of notifyVisibilityItem is the real type (the module forwards it without narrowing);
+    // the observers' overrides still build with the u8 form.
+    virtual bool notifyHaveItemPreCheck(BaseItem* item, bool*) { return true; }
+    virtual void notifyHaveItem(itParam::SizeKind, BaseItem* item, u32 nodeIndex, u32 index, bool) { }
+    virtual void notifyAttachItem(BaseItem* item, u32 nodeIndex, u32 attachNodeIndex, bool, bool) { }
+    virtual bool notifyUseItem(BaseItem* item, u32 nodeIndex, int*) { return true; }
+    virtual void notifyThrowItem(BaseItem* item, u32 nodeIndex, int*) { }
+    virtual void notifyDropItem(BaseItem*) { }
+    virtual void notifyShootBulletItem(BaseItem* item) { }
+    virtual void notifyEjectItem(BaseItem* item, u32 index, bool) { }
+    virtual void notifyEjectAttachItem(BaseItem* item, u32 index, bool) { }
+    virtual void notifyVisibilityItem(BaseItem* item, int, bool, bool) { }
+#else
     virtual bool notifyHaveItemPreCheck(BaseItem* item, bool*);
     virtual void notifyHaveItem(itParam::SizeKind, BaseItem* item, u32 nodeIndex, u32 index, bool);
     virtual void notifyAttachItem(BaseItem* item, u32 nodeIndex, u32 attachNodeIndex, bool, bool);
@@ -30,11 +45,6 @@ public:
     virtual void notifyShootBulletItem(BaseItem* item);
     virtual void notifyEjectItem(BaseItem* item, u32 index, bool);
     virtual void notifyEjectAttachItem(BaseItem* item, u32 index, bool);
-#ifdef SO_ITEM_MANAGE_MODULE_IMPL_CTOR
-    // BYTES: the item manage module forwards its bool visibility without narrowing it.
-    // HYPOTHESIS: this is the real type; the observers' overrides still build with the u8 form.
-    virtual void notifyVisibilityItem(BaseItem* item, int, bool, bool);
-#else
     virtual void notifyVisibilityItem(BaseItem* item, int, bool, u8);
 #endif
 };

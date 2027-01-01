@@ -32,7 +32,7 @@ bool ftDededeWaddledeePickTransactorImpl::check(soItemSearch* search, soItemInfo
         info->m_size = (itParam::SizeKind)0;
         info->m_isVisible = true;
         info->m_isHoldAnim = false;
-        info->m_attachGroup = 0xfe;
+        info->m_attachGroup = itParam::Attach_Group_None;
         return true;
     }
     return soItemPickTransactorImpl::check(search, info, moduleAccesser);

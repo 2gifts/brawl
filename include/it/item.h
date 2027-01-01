@@ -585,7 +585,12 @@ public:
 
     virtual void updatePosture(bool);
     virtual soKind soGetKind();
+#ifdef SO_ITEM_MANAGE_MODULE_IMPL_CTOR
+    // BYTES: the item manage module unit emits the weak body (sora_melee 0xB90F4) that fills the vtable slot.
+    virtual int soGetSubKind() { return m_kind; }
+#else
     virtual int soGetSubKind();
+#endif
     virtual void updateNodeSRT();
     virtual bool isTreadPassive() const;
     virtual bool isObserv(char unk1);

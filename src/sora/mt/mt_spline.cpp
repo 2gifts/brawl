@@ -1,7 +1,6 @@
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_SCALE_FRESH_REGS
-#define MT_VEC3F_SCALE_Z_FIRST
 #include <mt/mt_spline.h>
 #include <mt/mt_vector.h>
 #include <types.h>
@@ -28,7 +27,11 @@ mtSplineMatrix g_mtBezierBasis __attribute__((aligned(8))) = {{
 
 // out = v * m (a row vector times the matrix). The original is hand-scheduled paired-single code, which MWCC only makes
 // from asm.
-static inline void mtSplineMul(register mtSplineVec4* out, register const mtSplineVec4* v, register const mtSplineMatrix* m) {
+// BYTES: a real function (the automatic limit is raised to inline it below). MWCC allocates the first function of a file
+// that computes something differently, and mtBezierCurve only matches as a later one; the linker drops this unused copy.
+#pragma push
+#pragma inline_max_auto_size(32)
+void mtSplineMul(register mtSplineVec4* out, register const mtSplineVec4* v, register const mtSplineMatrix* m) {
     register f32 evenXY, evenZW, vXY, outXY, outZW, oddXY, oddZW, vZW;
     // clang-format off
     asm {
@@ -55,11 +58,12 @@ static inline void mtSplineMul(register mtSplineVec4* out, register const mtSpli
     }
     // clang-format on
 }
+#pragma pop
 
 void mtBezierCurve(float t, Vec3f points[4], Vec3f* outPoint) {
     mtSplineVec4 powers;
     mtSplineVec4 weights;
-    powers.m_x = t * (t * t);
+    powers.m_x = t * t * t;
     powers.m_y = t * t;
     powers.m_z = t;
     powers.m_w = 1.0f;
