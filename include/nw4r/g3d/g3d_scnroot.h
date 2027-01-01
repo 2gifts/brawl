@@ -78,9 +78,11 @@ public:
     Fog GetFog(int index);
     void SetCurrentCamera(int index);
     void SetAnmScn(AnmScn* anmScn);
+    void RemoveAnmScn();
     void UpdateFrame();
     void CalcWorld();
     void CalcMaterial();
+    void CalcVtx();
     void CalcView();
     void GatherDrawScnObj();
     void ZSort();

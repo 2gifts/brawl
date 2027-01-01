@@ -62,7 +62,7 @@ modules:
   hash: 468b91c4db3ff2c4de13e599549545f1e634f20d
   splits: config/RSBE01_02/rels/sora_menu_main/splits.txt
   symbols: config/RSBE01_02/rels/sora_menu_main/symbols.txt
-  force_active: [HomeBtnIcon, exitScene__10muMenuMainFi, g_muSoftListDataUnused]
+  force_active: [HomeBtnIcon, exitScene__10muMenuMainFi, g_muSoftListDataUnused, clearObj__18tyFigDisp1RootTaskFi]
 - object: files/module/sora_menu_tour.rel
   hash: f43a1e3a1d3e9f1d2595843b58014571b929f6a1
   splits: config/RSBE01_02/rels/sora_menu_tour/splits.txt
