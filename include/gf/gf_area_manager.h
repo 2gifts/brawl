@@ -55,7 +55,7 @@ public:
     u8 m_unk74;
     u8 m_unk75;
 
-    gfAreaManager() : gfTask("AreaManager", Category_None, 2, 6, true), m_root(-1.0f, 1.0f, -1.0f, 1.0f, NULL), m_unk74(0), m_unk75(0) { }
+    gfAreaManager();
     virtual void processFixPosition();
     virtual void renderDebug();
     virtual ~gfAreaManager();

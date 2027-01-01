@@ -87,11 +87,10 @@ public:
 class Loader : public AutoList<Loader>::Node {
 public:
     virtual bool loading() = 0;
-    // Pure in the original: the slot in the vtable is 0, and every derived destructor expands the body.
-    virtual ~Loader() = 0;
+    // Not virtual: the vtable of AutoResFile (0x1C) has only the slot of loading for its Loader part.
+    ~Loader() { }
     static bool isLoadFinish();
 };
-inline Loader::~Loader() { }
 
 // A file that is read in the background.
 class AutoFile : public Loader {
@@ -120,12 +119,12 @@ public:
     bool m_isInit;                  // 0x2C the resource file was set up
 
     AutoResFile() : m_isInit(false) { m_file.unlink(); }
-    virtual bool loading();
     virtual ~AutoResFile() {
         m_file.clear();
         static_cast<nw4r::g3d::ResFile&>(*this) = nw4r::g3d::ResFile();
         m_isInit = false;
     }
+    virtual bool loading();
     // Drops the file and starts to read another one.
     void request(const char* path, Heaps::HeapType heap, int unk) {
         m_file.clear();
@@ -184,27 +183,6 @@ public:
     virtual ~StandardMenu() { }
 };
 
-// A task that fades the screen out; it is done when the fade is.
-// The middle class of FadeOutTask's RTTI (bases gfTask and utility::WipeTask).
-class WipeTask : public gfTask {
-public:
-    WipeTask(const char* name, Category category, int a, int b, bool c) : gfTask(name, category, a, b, c) { unk2C_b1 = false; }
-    virtual bool isEnd() = 0;
-};
-
-class FadeOutTask : public WipeTask {
-public:
-    int unk40;
-    // The handle of the screen fill (a byte; efScreen::requestFill returns it in the top byte).
-    efScreenHandle m_fillHandle;
-    // HYPOTHESIS: the names of create and isEnd.
-    FadeOutTask();
-    static FadeOutTask* create(Heaps::HeapType heap);
-    virtual void processDefault();
-    virtual ~FadeOutTask();
-    virtual bool isEnd();
-};
-
 class DepthScaler : public nw4r::g3d::IScnObjCallback {
 public:
     float unk4;
@@ -216,6 +194,27 @@ public:
     virtual void ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing, nw4r::g3d::ScnObj*, u32, void*);
     virtual void ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing, nw4r::g3d::ScnObj*, u32, void*);
     virtual void setZScaleOffset(nw4r::g3d::ScnObj::Timing) const;
+};
+
+// A task that fades the screen out; it is done when the fade is.
+// The middle class of FadeOutTask's RTTI (bases gfTask and utility::WipeTask).
+class WipeTask : public gfTask {
+public:
+    WipeTask(const char* name, Category category, int a, int b, bool c) : gfTask(name, category, a, b, c) { unk2C_b1 = false; }
+    virtual bool isFinish() const = 0;
+};
+
+class FadeOutTask : public WipeTask {
+public:
+    int unk40;
+    // The handle of the screen fill (a byte; efScreen::requestFill returns it in the top byte).
+    efScreenHandle m_fillHandle;
+    // HYPOTHESIS: the name of create.
+    FadeOutTask();
+    static FadeOutTask* create(Heaps::HeapType heap);
+    virtual void processDefault();
+    virtual ~FadeOutTask();
+    virtual bool isFinish() const;
 };
 
 class DepthClearer {

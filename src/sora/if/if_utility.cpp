@@ -1,4 +1,5 @@
 #define SC_MELEE_FULL
+#define IF_UTILITY_UNIT
 #include <gf/gf_file_io_handle.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_keep_fb.h>
@@ -52,83 +53,6 @@ bool utility::Loader::isLoadFinish() {
     return true;
 }
 
-// inline in the class declaration; this is the only copy.
-inline bool utility::AutoFile::loading() {
-    return m_handle.isReady();
-}
-
-bool utility::AutoResFile::loading() {
-    if (!m_file.m_handle.isReady()) return false;
-    if (!m_isInit && m_file.m_handle.getReturnStatus() == 0) {
-        static_cast<nw4r::g3d::ResFile&>(*this) = nw4r::g3d::ResFile(m_file.m_handle.getBuffer());
-        nw4r::g3d::ResFile::Init(this);
-        m_isInit = true;
-    }
-    return true;
-}
-
-
-
-
-void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* object, u32 flag);
-void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* object, u32 timing);
-
-utility::DepthScaler::DepthScaler(MuObject& object, float first, float second)
-    : unk4(first), unk8(second) {
-    nw4r::g3d::ScnObj* model = object.m_sceneModel;
-    model->m_callback = this;
-    ScnObj_EnableCallbackExecOp(model, 1);
-    ScnObj_EnableCallbackExecOp(model, 4);
-    ScnObj_EnableCallbackTiming(model, 0x10);
-    ScnObj_EnableCallbackTiming(model, 0x20);
-}
-
-void utility::DepthScaler::setZScaleOffset(nw4r::g3d::ScnObj::Timing timing) const {
-    switch (timing) {
-    case nw4r::g3d::ScnObj::CALLBACK_TIMING_A:
-        GXSetZScaleOffset(unk4, 1.0f - unk4);
-        GXSetZMode(true, GX_LEQUAL, true);
-        break;
-    case nw4r::g3d::ScnObj::CALLBACK_TIMING_C:
-        GXSetZScaleOffset(1.0f, 0.0f);
-        GXSetZMode(false, GX_LEQUAL, false);
-        break;
-    case 3:
-        break;
-    }
-}
-
-void utility::DepthScaler::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj*, u32, void*) {
-    setZScaleOffset(timing);
-}
-
-void utility::DepthScaler::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj*, u32, void*) {
-    setZScaleOffset(timing);
-}
-
-
-utility::DepthClearer::DepthClearer(gfSceneRoot::LayerType layer) : unk0(layer) {
-    g_gfSceneRoot->setClearDepthBufferState(layer, true);
-}
-
-utility::DepthClearer::~DepthClearer() {
-    g_gfSceneRoot->setClearDepthBufferState(unk0, false);
-}
-
-inline utility::FadeOutTask::FadeOutTask()
-    : WipeTask("FadeOutTask", Category_Menu, 0x10, 0xD, true), unk40(0x20) {
-    GXColor black = { 0, 0, 0, 255 };
-    m_fillHandle = g_efScreen->requestFill(30.0f, 8, 0, &black);
-}
-
-utility::FadeOutTask* utility::FadeOutTask::create(Heaps::HeapType heap) {
-    return new (heap) FadeOutTask;
-}
-
-void utility::FadeOutTask::processDefault() {
-    --unk40;
-}
-
 void utility::AutoFile::clear() {
     if (m_isRequested) {
         if (m_handle.isReady()) {
@@ -147,219 +71,20 @@ void utility::AutoFile::request(const char* path, Heaps::HeapType heap, int unk)
     m_handle.readRequest(path, heap, unk, 0);
 }
 
-utility::StandardTask::StandardTask(const char* name, Heaps::HeapType resHeap)
-    : gfTask(name, Category_Menu, 0xF, 8, true), m_unk40(0), m_unk42_7(true), m_unk42_6(false), m_unk42_5(false),
-      m_resHeap(resHeap) {
-    m_cameraPath.m_str[0] = 0;
-    strcat(m_cameraPath.m_str, "/menu/defaultcamera/CharacterSelect");
+// inline in the class declaration; this is the only copy.
+inline bool utility::AutoFile::loading() {
+    return m_handle.isReady();
 }
 
-utility::StandardMenu::StandardMenu(const char* name, int pads, Heaps::HeapType resHeap) : StandardTask(name, resHeap) {
-    fn_800B96E8(&m_controller, pads);
-}
-
-utility::StandardTask::~StandardTask() {
-    if (m_unk42_5) {
-        g_gfApplication->unkD0.startKeepScreen();
+bool utility::AutoResFile::loading() {
+    if (!m_file.m_handle.isReady()) return false;
+    if (!m_isInit && m_file.m_handle.getReturnStatus() == 0) {
+        static_cast<nw4r::g3d::ResFile&>(*this) = nw4r::g3d::ResFile(m_file.m_handle.getBuffer());
+        nw4r::g3d::ResFile::Init(this);
+        m_isInit = true;
     }
-    g_gfSceneRoot->removeInfoCamResAnm();
-}
-
-utility::DepthScaler::~DepthScaler() { }
-
-// The defaults of the steps of the task that a menu can replace.
-bool utility::StandardTask::preLoad() {
     return true;
 }
-
-bool utility::StandardTask::checkLoadFinish() const {
-    return true;
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800FB828 {
-extern "C" unsigned int fn_800FB828(const unsigned int *object)
-{
-    return object[0x10] >> 31;
-}
-}
-
-namespace jj_800FB554 {
-extern "C" void fn_800B9984(void*);
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-extern "C" void processDefault__Q27utility12StandardMenuFv(unsigned char* self)
-{
-    fn_800B9984(self + 0x100);
-    *(int*)(self + 0x1a8) = utility::getMenuKey(reinterpret_cast<muMenuController*>(self + 0x100));
-    reinterpret_cast<utility::StandardTask*>(self)->utility::StandardTask::processDefault();
-}
-}
-
-void utility::StandardTask::setupScene() {
-    if (m_cameraRes.ptr() != NULL) {
-        nw4r::g3d::ResAnmScn camera = m_cameraRes.GetResAnmScn(0);
-        camera.Bind();
-        g_gfSceneRoot->setInfoCamResAnm(&camera);
-    }
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800FB834 {
-extern "C" void __dt__6gfTaskFv(void*, int);
-extern "C" void __dl__FPv(void*);
-extern "C" void cancelFill__8efScreenFP14efScreenHandlef(void*, const unsigned char*, float);
-extern "C" void* g_efScreen;
-extern "C" char lbl_8045C278[];
-extern "C" const float lbl_805A26D0;
-
-struct Task {
-    char pad[0x3C];
-    void* vtable;
-    char pad40[4];
-    unsigned char effect;
-};
-
-// TODO: clean up, give variables real names
-extern "C" void* fn_800FB834(Task* self, int flags) {
-    unsigned char effect;
-
-    if (self != 0) {
-        unsigned char b = self->effect;
-        self->vtable = lbl_8045C278;
-        float f = lbl_805A26D0;
-        effect = b;
-        cancelFill__8efScreenFP14efScreenHandlef(g_efScreen, &effect, f);
-
-        if (self != 0) {
-            __dt__6gfTaskFv(self, 0);
-        }
-
-        if (flags > 0) {
-            __dl__FPv(self);
-        }
-    }
-
-    return self;
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_800FB8BC {
-
-extern "C" {
-
-void startKeepScreen__17gfKeepFrameBufferFv(void*);
-void removeInfoCamResAnm__11gfSceneRootFv(void*);
-int isReady__14gfFileIOHandleCFv(const void*);
-void* getBuffer__14gfFileIOHandleCFv(const void*);
-void free__13gfHeapManagerFPv(void*);
-void cancelRequest__14gfFileIOHandleFv(void*);
-void release__14gfFileIOHandleFv(void*);
-void __dt__14gfFileIOHandleFv(void*, int);
-void __dt__6gfTaskFv(void*, int);
-void __dl__FPv(void*);
-void removeExist__6utListFP10utListNode(void*, void*);
-
-extern char lbl_8045C41C[];
-extern char __vt__Q27utility11AutoResFile[];
-extern char __vt__Q27utility8AutoFile[];
-extern char* g_gfApplication;
-extern char* g_gfSceneRoot;
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void* fn_800FB8BC(void* self, int arg1) {
-    char* s = (char*)self;
-
-    if (self != 0) {
-        if (self != 0) {
-            *(void**)(s + 0x3C) = lbl_8045C41C;
-            if (((*(unsigned char*)(s + 0x42) >> 5) & 1) != 0) {
-                startKeepScreen__17gfKeepFrameBufferFv(g_gfApplication + 0xD0);
-            }
-
-            removeInfoCamResAnm__11gfSceneRootFv(g_gfSceneRoot);
-
-            if ((void*)(s + 0x48) != 0) {
-                *(void**)(s + 0x78) = __vt__Q27utility11AutoResFile;
-                *(char**)(s + 0x58) = __vt__Q27utility11AutoResFile + 8;
-
-                if (*(unsigned char*)(s + 0x70) != 0) {
-                    if (isReady__14gfFileIOHandleCFv(s + 0x6C)) {
-                        void* buf = getBuffer__14gfFileIOHandleCFv(s + 0x6C);
-                        free__13gfHeapManagerFPv(buf);
-                    } else {
-                        cancelRequest__14gfFileIOHandleFv(s + 0x6C);
-                    }
-                    release__14gfFileIOHandleFv(s + 0x6C);
-                    *(unsigned char*)(s + 0x70) = 0;
-                }
-
-                *(int*)(s + 0x48) = 0;
-                *(signed char*)(s + 0x74) = 0;
-
-                if ((void*)(s + 0x5C) != 0) {
-                    *(void**)(s + 0x68) = __vt__Q27utility8AutoFile;
-
-                    if (*(unsigned char*)(s + 0x70) != 0) {
-                        if (isReady__14gfFileIOHandleCFv(s + 0x6C)) {
-                            void* buf = getBuffer__14gfFileIOHandleCFv(s + 0x6C);
-                            free__13gfHeapManagerFPv(buf);
-                        } else {
-                            cancelRequest__14gfFileIOHandleFv(s + 0x6C);
-                        }
-                        release__14gfFileIOHandleFv(s + 0x6C);
-                        *(unsigned char*)(s + 0x70) = 0;
-                    }
-
-                    release__14gfFileIOHandleFv(s + 0x6C);
-                    __dt__14gfFileIOHandleFv(s + 0x6C, -1);
-
-                    if ((void*)(s + 0x5C) != 0) {
-                        if ((void*)(s + 0x5C) != 0) {
-                            removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x5C);
-                            *(void**)(s + 0x64) = 0;
-
-                            if ((void*)(s + 0x5C) != 0) {
-                                if (*(void**)(s + 0x64) != 0) {
-                                    removeExist__6utListFP10utListNode(0, s + 0x5C);
-                                    *(void**)(s + 0x64) = 0;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if ((void*)(s + 0x4C) != 0) {
-                    if ((void*)(s + 0x4C) != 0) {
-                        removeExist__6utListFP10utListNode(&utility::AutoList<utility::Loader>::s_list, s + 0x4C);
-                        *(void**)(s + 0x54) = 0;
-
-                        if ((void*)(s + 0x4C) != 0) {
-                            if (*(void**)(s + 0x54) != 0) {
-                                removeExist__6utListFP10utListNode(0, s + 0x4C);
-                                *(void**)(s + 0x54) = 0;
-                            }
-                        }
-                    }
-                }
-            }
-
-            __dt__6gfTaskFv(s, 0);
-        }
-
-        if (arg1 > 0) {
-            __dl__FPv(s);
-        }
-    }
-
-    return self;
-}
-
-}
-}
-
-
 
 // HYPOTHESIS: one menu key: the three combinations (GameCube pad, Wii Remote, Nunchuk) that press it, and whether the
 // key looks at the repeating press instead of the plain press. A combination is the set of buttons that must be
@@ -429,10 +154,21 @@ u32 utility::getMenuKey(muMenuController* controller) {
     return keys;
 }
 
+utility::StandardTask::~StandardTask() {
+    if (m_unk42_5) {
+        g_gfApplication->unkD0.startKeepScreen();
+    }
+    g_gfSceneRoot->removeInfoCamResAnm();
+}
+
+// ".brres" and "Wide.brres": strings of an inline function; the linker keeps the copies of if_simple_result_task.cpp.
+extern "C" const char lbl_8059E33C[7];
+extern "C" const char lbl_8045B5BC[0xB];
+
 // The state is the upper half of the word at 0x40: 0x147 loads the resources, 0x14f waits for them and builds the
 // menu, 0x166 runs it.
 // MATCH-ONLY: builds the resource name through the buffer pointer, as the target does.
-static inline const char* appendResSuffix(utility::Path& p, u8 wide) { char* dst = p.m_str; const char* suffix = ".brres"; if (wide) suffix = "Wide.brres"; strcat(dst, suffix); return p.m_str; }
+static inline const char* appendResSuffix(utility::Path& p, u8 wide) { char* dst = p.m_str; const char* suffix = lbl_8059E33C; if (wide) suffix = lbl_8045B5BC; strcat(dst, suffix); return p.m_str; }
 void utility::StandardTask::processDefault() {
     switch (m_unk40) {
     case 0:
@@ -472,3 +208,109 @@ void utility::StandardTask::processDefault() {
         g_gfSceneRoot->layerUpdateFrame(8);
     }
 }
+
+// The defaults of the steps of the task that a menu can replace.
+bool utility::StandardTask::preLoad() {
+    return true;
+}
+
+bool utility::StandardTask::checkLoadFinish() const {
+    return true;
+}
+
+void utility::StandardTask::setupScene() {
+    if (m_cameraRes.ptr() != NULL) {
+        nw4r::g3d::ResAnmScn camera = m_cameraRes.GetResAnmScn(0);
+        camera.Bind();
+        g_gfSceneRoot->setInfoCamResAnm(&camera);
+    }
+}
+
+utility::StandardTask::StandardTask(const char* name, Heaps::HeapType resHeap)
+    : gfTask(name, Category_Menu, 0xF, 8, true), m_unk40(0), m_unk42_7(true), m_unk42_6(false), m_unk42_5(false),
+      m_resHeap(resHeap) {
+    m_cameraPath.m_str[0] = 0;
+    strcat(m_cameraPath.m_str, "/menu/defaultcamera/CharacterSelect");
+}
+
+utility::StandardMenu::StandardMenu(const char* name, int pads, Heaps::HeapType resHeap) : StandardTask(name, resHeap) {
+    fn_800B96E8(&m_controller, pads);
+}
+
+void utility::StandardMenu::processDefault() {
+    fn_800B9984(&m_controller);
+    m_input = getMenuKey(&m_controller);
+    StandardTask::processDefault();
+}
+
+inline utility::FadeOutTask::FadeOutTask()
+    : WipeTask("FadeOutTask", Category_Menu, 0x10, 0xD, true), unk40(0x20) {
+    GXColor black = { 0, 0, 0, 255 };
+    // MATCH-ONLY: MWCC loads the priority before the layer only from a local of enum type. HYPOTHESIS: an enum with this
+    // value exists in the original; its name is unknown.
+    enum { Priority_0 } priority = Priority_0;
+    m_fillHandle = g_efScreen->requestFill(30.0f, 8, priority, &black);
+}
+
+utility::FadeOutTask* utility::FadeOutTask::create(Heaps::HeapType heap) {
+    return new (heap) FadeOutTask;
+}
+
+void ScnObj_EnableCallbackExecOp(nw4r::g3d::ScnObj* object, u32 flag);
+void ScnObj_EnableCallbackTiming(nw4r::g3d::ScnObj* object, u32 timing);
+
+utility::DepthScaler::DepthScaler(MuObject& object, float first, float second)
+    : unk4(first), unk8(second) {
+    nw4r::g3d::ScnObj* model = object.m_sceneModel;
+    model->m_callback = this;
+    ScnObj_EnableCallbackExecOp(model, 1);
+    ScnObj_EnableCallbackExecOp(model, 4);
+    ScnObj_EnableCallbackTiming(model, 0x10);
+    ScnObj_EnableCallbackTiming(model, 0x20);
+}
+
+void utility::DepthScaler::setZScaleOffset(nw4r::g3d::ScnObj::Timing timing) const {
+    switch (timing) {
+    case nw4r::g3d::ScnObj::CALLBACK_TIMING_A:
+        GXSetZScaleOffset(unk4, 1.0f - unk4);
+        GXSetZMode(true, GX_LEQUAL, true);
+        break;
+    case nw4r::g3d::ScnObj::CALLBACK_TIMING_C:
+        GXSetZScaleOffset(1.0f, 0.0f);
+        GXSetZMode(false, GX_LEQUAL, false);
+        break;
+    case 3:
+        break;
+    }
+}
+
+void utility::DepthScaler::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj*, u32, void*) {
+    setZScaleOffset(timing);
+}
+
+void utility::DepthScaler::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj*, u32, void*) {
+    setZScaleOffset(timing);
+}
+
+utility::DepthClearer::DepthClearer(gfSceneRoot::LayerType layer) : unk0(layer) {
+    g_gfSceneRoot->setClearDepthBufferState(layer, true);
+}
+
+utility::DepthClearer::~DepthClearer() {
+    g_gfSceneRoot->setClearDepthBufferState(unk0, false);
+}
+
+void utility::FadeOutTask::processDefault() {
+    --unk40;
+}
+
+bool utility::FadeOutTask::isFinish() const {
+    return unk40 < 0;
+}
+
+utility::FadeOutTask::~FadeOutTask() {
+    efScreenHandle handle = m_fillHandle;
+    g_efScreen->cancelFill(&handle, 1.0f);
+}
+
+inline utility::DepthScaler::~DepthScaler() { }
