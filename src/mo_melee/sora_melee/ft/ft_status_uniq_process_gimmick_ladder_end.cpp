@@ -18,13 +18,8 @@ void ftStatusUniqProcessGimmickLadder::initLadderEnd(soModuleAccesser* moduleAcc
     moduleAccesser->getWorkManageModule().setFloat(pos.m_y, 0x21000009);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_177E80 {
-extern "C" void adjustLadderMovement__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserff(void*, void*, float, float);
-
-extern "C" void execLadderEnd__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserP24soGimmickLadderEventArgs(void* a, void* b, float* c) {
-    adjustLadderMovement__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserff(a, b, c[2], c[3]);
-}
+void ftStatusUniqProcessGimmickLadder::execLadderEnd(soModuleAccesser* moduleAccesser, soGimmickLadderEventArgs* info) {
+    adjustLadderMovement(moduleAccesser, info->m_upperNodePos.m_x, info->m_upperNodePos.m_y);
 }
 
 void ftStatusUniqProcessGimmickLadder::fixPosLadderEnd(soModuleAccesser* moduleAccesser, soGimmickLadderEventArgs* info) {
@@ -45,7 +40,4 @@ void ftStatusUniqProcessGimmickLadder::fixPosLadderEnd(soModuleAccesser* moduleA
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_178030 {
-extern "C" void exitLadderEnd__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesser(void) {}
-}
+void ftStatusUniqProcessGimmickLadder::exitLadderEnd(soModuleAccesser* moduleAccesser) { }
