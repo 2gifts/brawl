@@ -1,6 +1,7 @@
 #pragma once
 
 #include <StaticAssert.h>
+#include <mt/mt_vector.h>
 #include <nw4r/g3d/g3d_anmscn.h>
 #include <nw4r/g3d/g3d_scnobjcallback.h>
 #include <types.h>
@@ -18,8 +19,8 @@ class stDifLightParamSet {
 public:
     u32 m_flags;   // 0x0, 1: color, 2: position, 4: direction
     float m_color[4];
-    float m_pos[3];
-    float m_dir[3];
+    Vec3f m_pos;
+    Vec3f m_dir;
 
     stDifLightParamSet();
 };
@@ -27,7 +28,9 @@ static_assert(sizeof(stDifLightParamSet) == 0x2C, "Class is wrong size!");
 
 class stSpecLightParamSet {
 public:
-    u8 m_data[0x20];
+    u8 m_data[0x14];
+    // HYPOTHESIS: a vector member; the constructor is a real function because a member has one.
+    Vec3f m_dir;      // 0x14
 
     stSpecLightParamSet();
 };

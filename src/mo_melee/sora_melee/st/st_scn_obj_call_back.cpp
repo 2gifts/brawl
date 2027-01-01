@@ -53,6 +53,12 @@ stScnObjCallBack::~stScnObjCallBack() {
     m_fogNum = 0;
 }
 
+stDifLightParamSet::stDifLightParamSet() {
+}
+
+stSpecLightParamSet::stSpecLightParamSet() {
+}
+
 void stScnObjCallBack::initialize(nw4r::g3d::ResAnmScn* scn) {
     u32 fogNum, difLightNum, specLightNum, ambLightNum;
     fogNum = scn->GetResAnmFogNumEntries();
@@ -76,61 +82,6 @@ void stScnObjCallBack::initialize(nw4r::g3d::ResAnmScn* scn) {
 void stScnObjCallBack::SetCallBackCondition(nw4r::g3d::ScnObj* obj) {
     ScnObj_EnableCallbackTiming(obj, 1);
     ScnObj_EnableCallbackExecOp(obj, 1);
-}
-
-void stScnObjCallBack::setFogType(int index, int type) {
-    if (type == m_fogs[index].m_type) {
-        return;
-    }
-    m_fogs[index].m_flags |= 1;
-    m_fogs[index].m_type = type;
-}
-
-void stScnObjCallBack::setFogStartEnd(int index, float start, float end) {
-    if ((start != m_fogs[index].m_start) | (end != m_fogs[index].m_end)) {
-        m_fogs[index].m_flags |= 2;
-        m_fogs[index].m_start = start;
-        m_fogs[index].m_end = end;
-    }
-}
-
-// HYPOTHESIS: an inline inequality of the color (the result goes through a bool).
-static inline bool stFogColorDiffers(const stFogColor& a, stFogColor b) {
-    return (a.m_c[0] != b.m_c[0]) | (a.m_c[1] != b.m_c[1]) | (a.m_c[2] != b.m_c[2]) | (a.m_c[3] != b.m_c[3]);
-}
-
-void stScnObjCallBack::setFogColor(int index, stFogColor* color) {
-    if (stFogColorDiffers(m_fogs[index].m_color, *color)) {
-        m_fogs[index].m_flags |= 8;
-        m_fogs[index].m_color = *color;
-    }
-}
-
-
-static inline bool stIsFogColorDelta(stFogColor& c) {
-    float r = c.m_c[0];
-    float g = c.m_c[1];
-    float b = c.m_c[2];
-    float a = c.m_c[3];
-    return (stFogAbs(r) > 0.0001f) | (stFogAbs(g) > 0.0001f) | (stFogAbs(b) > 0.0001f) | (stFogAbs(a) > 0.0001f);
-}
-void stScnObjCallBack::addFog(stFogParamSet* fogs) {
-    for (int i = 0; i < m_fogNum; i++) {
-        m_fogs[i].m_flags = 0;
-        m_fogs[i].m_fogIndex = fogs[i].m_fogIndex;
-        addFogType(i, fogs[i].m_type);
-        addFogStartEnd(i, fogs[i].m_start, fogs[i].m_end);
-        addFogNearFar(i, fogs[i].unk14, fogs[i].unk18);
-        if (stIsFogColorDelta(fogs[i].m_color)) {
-            m_fogs[i].m_flags |= 8;
-            stFogColor add = fogs[i].m_color;
-            stFogParamSet* fog = &m_fogs[i];
-            fog->m_color.m_c[0] += add.m_c[0];
-            fog->m_color.m_c[1] += add.m_c[1];
-            fog->m_color.m_c[2] += add.m_c[2];
-            fog->m_color.m_c[3] += add.m_c[3];
-        }
-    }
 }
 
 void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing, nw4r::g3d::ScnObj* obj, u32 param, void* arg) {
@@ -162,10 +113,10 @@ void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                     lightObj.InitLightColor(color);
                 }
                 if (m_difLights[i].m_flags & 2) {
-                    lightObj.InitLightPos(m_difLights[i].m_pos[0], m_difLights[i].m_pos[1], m_difLights[i].m_pos[2]);
+                    lightObj.InitLightPos(m_difLights[i].m_pos.m_x, m_difLights[i].m_pos.m_y, m_difLights[i].m_pos.m_z);
                 }
                 if (m_difLights[i].m_flags & 4) {
-                    lightObj.InitLightDir(m_difLights[i].m_dir[0], m_difLights[i].m_dir[1], m_difLights[i].m_dir[2]);
+                    lightObj.InitLightDir(m_difLights[i].m_dir.m_x, m_difLights[i].m_dir.m_y, m_difLights[i].m_dir.m_z);
                 }
                 m_difLights[i].m_flags = 0;
             }
@@ -193,13 +144,65 @@ void stScnObjCallBack::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
     }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_238310 {
-extern "C" void __ct__18stDifLightParamSetFv(void) {}
+void stScnObjCallBack::setFogType(int index, int type) {
+    if (type == m_fogs[index].m_type) {
+        return;
+    }
+    m_fogs[index].m_flags |= 1;
+    m_fogs[index].m_type = type;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_238314 {
-extern "C" void __ct__19stSpecLightParamSetFv(void) {}
+void stScnObjCallBack::setFogStartEnd(int index, float start, float end) {
+    if ((start != m_fogs[index].m_start) | (end != m_fogs[index].m_end)) {
+        m_fogs[index].m_flags |= 2;
+        m_fogs[index].m_start = start;
+        m_fogs[index].m_end = end;
+    }
 }
 
+// HYPOTHESIS: an inline inequality of the color (the result goes through a bool).
+static inline bool stFogColorDiffers(const stFogColor& a, stFogColor b) {
+    return (a.m_c[0] != b.m_c[0]) | (a.m_c[1] != b.m_c[1]) | (a.m_c[2] != b.m_c[2]) | (a.m_c[3] != b.m_c[3]);
+}
+
+void stScnObjCallBack::setFogColor(int index, stFogColor* color) {
+    if (stFogColorDiffers(m_fogs[index].m_color, *color)) {
+        m_fogs[index].m_flags |= 8;
+        m_fogs[index].m_color = *color;
+    }
+}
+
+
+// MSL's float fabs shape: the double result is its own value, then narrowed.
+static inline double stFogColorAbsDouble(double x) {
+    return __fabs(x);
+}
+static inline float stFogColorAbs(float x) {
+    return stFogColorAbsDouble(x);
+}
+
+static inline bool stIsFogColorDelta(stFogColor& c) {
+    float g = c.m_c[1];
+    float r = c.m_c[0];
+    float b = c.m_c[2];
+    float a = c.m_c[3];
+    return (stFogColorAbs(r) > 0.0001f) | (stFogColorAbs(g) > 0.0001f) | (stFogColorAbs(b) > 0.0001f) | (stFogColorAbs(a) > 0.0001f);
+}
+void stScnObjCallBack::addFog(stFogParamSet* fogs) {
+    for (int i = 0; i < m_fogNum; i++) {
+        m_fogs[i].m_flags = 0;
+        m_fogs[i].m_fogIndex = fogs[i].m_fogIndex;
+        addFogType(i, fogs[i].m_type);
+        addFogStartEnd(i, fogs[i].m_start, fogs[i].m_end);
+        addFogNearFar(i, fogs[i].unk14, fogs[i].unk18);
+        if (stIsFogColorDelta(fogs[i].m_color)) {
+            m_fogs[i].m_flags |= 8;
+            stFogColor add = fogs[i].m_color;
+            stFogParamSet* fog = &m_fogs[i];
+            fog->m_color.m_c[0] += add.m_c[0];
+            fog->m_color.m_c[1] += add.m_c[1];
+            fog->m_color.m_c[2] += add.m_c[2];
+            fog->m_color.m_c[3] += add.m_c[3];
+        }
+    }
+}
