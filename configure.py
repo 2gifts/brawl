@@ -1461,7 +1461,7 @@ config.libs = [
             Object(Matching, "sora/if/if_snap_save.cpp"),
             Object(Matching, "sora/if/if_smash_appear_task.cpp"),
             Object(Matching, "sora/if/if_reward_list_task.cpp"),
-            Object(NonMatching, "sora/if/if_utility.cpp"),
+            Object(Matching, "sora/if/if_utility.cpp"),
             Object(Matching, "sora/ip/ip_replay.cpp"),
             Object(NonMatching, "sora/gm/gm_global.cpp"),
             Object(Matching, "sora/gm/gm_common.cpp"),

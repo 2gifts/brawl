@@ -183,20 +183,6 @@ public:
     virtual ~StandardMenu() { }
 };
 
-class DepthScaler : public nw4r::g3d::IScnObjCallback {
-public:
-    float unk4;
-    float unk8;
-    DepthScaler(MuObject& object, float first, float second);
-    virtual ~DepthScaler();
-    virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing, nw4r::g3d::ScnObj*, u32, void*);
-    virtual void ExecCallback_CALC_VIEW(nw4r::g3d::ScnObj::Timing, nw4r::g3d::ScnObj*, u32, void*);
-    virtual void ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing, nw4r::g3d::ScnObj*, u32, void*);
-    virtual void ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing, nw4r::g3d::ScnObj*, u32, void*);
-    virtual void setZScaleOffset(nw4r::g3d::ScnObj::Timing) const;
-};
-
-// A task that fades the screen out; it is done when the fade is.
 // The middle class of FadeOutTask's RTTI (bases gfTask and utility::WipeTask).
 class WipeTask : public gfTask {
 public:
@@ -204,6 +190,17 @@ public:
     virtual bool isFinish() const = 0;
 };
 
+class DepthScaler : public nw4r::g3d::IScnObjCallback {
+public:
+    float unk4;
+    float unk8;
+    DepthScaler(MuObject& object, float first, float second);
+    virtual void ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing, nw4r::g3d::ScnObj*, u32, void*);
+    virtual void ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing, nw4r::g3d::ScnObj*, u32, void*);
+    virtual void setZScaleOffset(nw4r::g3d::ScnObj::Timing) const;
+};
+
+// A task that fades the screen out; it is done when the fade is.
 class FadeOutTask : public WipeTask {
 public:
     int unk40;
