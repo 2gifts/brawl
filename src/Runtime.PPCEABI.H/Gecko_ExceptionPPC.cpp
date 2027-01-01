@@ -781,6 +781,7 @@ static inline int ExPPC_IsInSpecification(char* extype, ex_specification* spec) 
 static inline void ExPPC_HandleUnexpected(ThrowContext* context, MWExceptionInfo* info, ex_specification* unexp) {
     CatchInfo* catchinfo;
 
+#pragma exception_terminate
     ExPPC_UnwindStack(context, info, unexp);
 
     catchinfo = (CatchInfo*)(context->FP + unexp->cinfo_ref);

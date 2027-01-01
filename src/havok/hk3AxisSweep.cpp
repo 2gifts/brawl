@@ -529,9 +529,17 @@ void hk3AxisSweep::updateAabbs(hkBroadPhaseHandle** objects, const hkAabb* aabbs
     }
 }
 
+// HYPOTHESIS: one-use inline: v / divisor as a product with the reciprocal.
+static inline void setDividedBy(hkVector4& out, hkReal divisor, const hkVector4& v) {
+    hkReal inverse = 1.0f / divisor;
+    out.x = inverse * v.x;
+    out.y = inverse * v.y;
+    out.z = inverse * v.z;
+    out.w = inverse * v.w;
+}
+
 // Node 0 spans the whole world; every check marker gets a node of its own that covers a point on the X axis.
 // HYPOTHESIS: unkAC is the correction for the rounding of a dequantized key.
-// TODO: not exact yet: only the instruction order of the scale and offset computation differs.
 hk3AxisSweep::hk3AxisSweep(const hkVector4& worldMin, const hkVector4& worldMax, int numMarkers)
     : m_aabb(worldMin, worldMax) {
     if (numMarkers == 0) {
@@ -620,23 +628,24 @@ hk3AxisSweep::hk3AxisSweep(const hkVector4& worldMin, const hkVector4& worldMax,
             hi = mid;
         }
     }
-    hkReal mid = 0.5f * (lo + hi);
-    unkAC = mid - 11.0f;
+    unkAC = 0.5f * (lo + hi) - 11.0f;
     extent.setSub4(worldMax, worldMin);
-    rounding.setMul4(extent, 1.0f / 65532.0f);
-    m_offsetLow.setNeg4(worldMin);
-    m_offsetHigh.setAdd4(m_offsetLow, rounding);
-    m_offsetHigh.w = 0.0f;
     inverse.set(1.0f / extent.x, 1.0f / extent.y, 1.0f / extent.z, 0.0f);
-    m_scale.setMul4(65532.0f, inverse);
-    m_offsetLow.w = 0.0f;
+    m_scale.setAll(65532.0f);
+    m_scale.setMul4(m_scale, inverse);
+    m_offsetLow.setNeg4(worldMin);
+    setDividedBy(rounding, 65532.0f, extent);
+    m_offsetHigh.setAdd4(m_offsetLow, rounding);
     m_scale.w = 0.0f;
+    m_offsetLow.w = 0.0f;
+    m_offsetHigh.w = 0.0f;
     if (m_nodes.m_size == m_nodes.getCapacity()) {
         hkArrayUtil::_reserveMore(&m_nodes, sizeof(hkBpNode));
     }
     hkBpNode& node = m_nodes.begin()[m_nodes.m_size++];
     node.m_index[4] = node.m_index[0] = node.m_index[1] = 0;
-    m_axes[0].reserveSmart(512 + ((1 << markerBits) - 1) * 2);
+    int numCheckMarkers = (1 << markerBits) - 1;
+    m_axes[0].reserveSmart(512 + numCheckMarkers * 2);
     m_axes[1].reserveSmart(512);
     m_axes[2].reserveSmart(512);
     {
@@ -700,6 +709,9 @@ hk3AxisSweep::~hk3AxisSweep() {
     hkMemory::getInstance().deallocate(m_markers);
 }
 
+// HYPOTHESIS: a small helper drops an object's id from a marker's list.
+static inline void fnRemove(hkArray<u16>& list, u32 id) { list.removeAt(list.indexOf((u16)id)); }
+
 // Map name hk3AxisSweep::queryBatchAabbSub: walks the X axis and reports the pairs with at least one object of the
 // bit field (markers add the object to their list, or drop it).
 // TODO: not exact yet: registers and the order of the test's loads differ.
@@ -742,7 +754,7 @@ void hk3AxisSweep::fn_8030D7C8(u32* bits, hkArray<hkBroadPhaseHandlePair>& pairs
                     if (add) {
                         marker.m_list.pushBack((u16)index);
                     } else {
-                        marker.m_list.removeAt(marker.m_list.indexOf((u16)index));
+                        fnRemove(marker.m_list, index);
                     }
                 }
             }
@@ -771,7 +783,7 @@ void hk3AxisSweep::fn_8030D7C8(u32* bits, hkArray<hkBroadPhaseHandlePair>& pairs
                         if (add) {
                             marker.m_list.pushBack((u16)index);
                         } else {
-                            marker.m_list.removeAt(marker.m_list.indexOf((u16)index));
+                            fnRemove(marker.m_list, index);
                         }
                     }
                 }
@@ -825,7 +837,8 @@ void hk3AxisSweep::querySingleAabb(const hkAabb& aabb, hkArray<hkBroadPhaseHandl
     u32* bits;
     int numNodes = m_nodes.getSize();
     object = NULL;
-    bits = (u32*)hkThreadMemory::s_instance->allocateStack(((numNodes >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((numNodes >> 5) + 8) * sizeof(u32);
+    bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     struct { u32 min[4]; u32 max[4]; } keys __attribute__((aligned(16)));
     union { u16 k[8]; s16 s[8]; } lowKeys __attribute__((aligned(16)));
     union { u16 k[8]; s16 s[8]; } highKeys __attribute__((aligned(16)));
@@ -1123,7 +1136,8 @@ void hk3AxisSweep::calcAabbCache(const hkAabb& aabb, void* aabbCacheOut) const {
     u32* bits;
     int numNodes = m_nodes.getSize();
     object = NULL;
-    bits = (u32*)hkThreadMemory::s_instance->allocateStack(((numNodes >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((numNodes >> 5) + 8) * sizeof(u32);
+    bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     struct { u32 min[4]; u32 max[4]; } keys __attribute__((aligned(16)));
     union { u16 k[8]; s16 s[8]; } lowKeys __attribute__((aligned(16)));
     union { u16 k[8]; s16 s[8]; } highKeys __attribute__((aligned(16)));
@@ -1458,26 +1472,23 @@ void hk3AxisSweep::getAllAabbs(hkArray<hkAabb>& aabbs) const {
 }
 
 #pragma auto_inline off
+// The node's end point keys turned back into world units: key / scale - offset, per lane.
 void hk3AxisSweep::getAabbFromNode(const hkBpNode* node, hkAabb& aabb) const {
-    const hkBpEndPoint* xEnds = (const hkBpEndPoint*)m_axes[0].m_data;
-    const hkBpEndPoint* yEnds = (const hkBpEndPoint*)m_axes[1].m_data;
-    const hkBpEndPoint* zEnds = (const hkBpEndPoint*)m_axes[2].m_data;
-    float invX = 1.0f / m_scale.x;
-    float invY = 1.0f / m_scale.y;
-    float invZ = 1.0f / m_scale.z;
-    const hkVector4& offset = m_offsetLow;
     hkVector4 lo;
     hkVector4 hi;
-    lo.x = (float)xEnds[node->m_index[4]].m_value * invX;
-    hi.x = (float)xEnds[node->m_index[5]].m_value * invX;
-    lo.y = (float)yEnds[node->m_index[0]].m_value * invY;
-    hi.y = (float)yEnds[node->m_index[2]].m_value * invY;
-    lo.z = (float)zEnds[node->m_index[1]].m_value * invZ;
-    hi.z = (float)zEnds[node->m_index[3]].m_value * invZ;
-    lo.w = 0.0f;
-    hi.w = 0.0f;
-    lo.sub4(offset);
-    hi.sub4(offset);
+    hkReal minX = (hkReal)m_axes[0][node->m_index[4]].m_value;
+    hkReal maxX = (hkReal)m_axes[0][node->m_index[5]].m_value;
+    hkReal minY = (hkReal)m_axes[1][node->m_index[0]].m_value;
+    hkReal maxY = (hkReal)m_axes[1][node->m_index[2]].m_value;
+    hkReal minZ = (hkReal)m_axes[2][node->m_index[1]].m_value;
+    hkReal maxZ = (hkReal)m_axes[2][node->m_index[3]].m_value;
+    hkSimdReal invX = 1.0f / m_scale.x;
+    hkSimdReal invY = 1.0f / m_scale.y;
+    hkSimdReal invZ = 1.0f / m_scale.z;
+    lo.set(minX * invX, minY * invY, minZ * invZ, 0.0f);
+    lo.sub4(m_offsetLow);
+    hi.set(maxX * invX, maxY * invY, maxZ * invZ, 0.0f);
+    hi.sub4(m_offsetLow);
     aabb.m_min = lo;
     aabb.m_max = hi;
 }
@@ -1658,7 +1669,8 @@ void hk3AxisSweep::reQuerySingleObject(const hkBroadPhaseHandle* handle,
     const hkBpNode* block;
     const u32* end;
     int count = m_nodes.m_size;
-    bits = (u32*)hkThreadMemory::s_instance->allocateStack(((count >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((count >> 5) + 8) * sizeof(u32);
+    bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     word = bits;
     query = &m_nodes.begin()[handle->m_id];
     setBitsBasedOnXInterval(count, m_axes[0][query->m_index[4]].m_value,
@@ -1815,9 +1827,12 @@ void hk3AxisSweep::addObject(hkBroadPhaseHandle* object, const hkAabb& aabb,
     }
 }
 
+// Havok's debug assertion. BYTES: compiled out here; removeObject keeps the record-form compare of the test
+// around its marker assertions (the official PC SDK 6.6.0 debug library has the test and both assertions there).
+#define HK_ASSERT(condition)
+
 // The pairs the object was in are reported (a marker drops the object from its list instead), its endpoints are
 // removed from the axes, and the last node moves into its slot (taking over its id).
-static inline void fnRemove(hkArray<u16>& list, u32 id) { list.removeAt(list.indexOf((u16)id)); }
 void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhaseHandlePair>& pairsOut) {
     // TODO: clean up: the locals are declared up front in the order of the target's register allocation.
     u32* word;
@@ -1830,10 +1845,11 @@ void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhase
     hkBpNode& node = m_nodes[id];
     {
         hkLocalBuffer<u32> bits(((u32)numNodes >> 5) + 8);
-        word = bits.m_data;
-        setBitsBasedOnXInterval(numNodes, m_axes[0][node.m_index[4]].m_value, node, (u16)id, word);
+        u32* data = bits.m_data;
+        setBitsBasedOnXInterval(numNodes, m_axes[0][node.m_index[4]].m_value, node, (u16)id, data);
         hkBroadPhaseHandlePair pair;
         pair.m_a = (hkTypedBroadPhaseHandle*)object;
+        word = data;
         end = word + (m_nodes.getSize() >> 5) + 1;
         block = m_nodes.begin();
         for (; word < end; block += 32, ++word) {
@@ -1895,10 +1911,15 @@ void hk3AxisSweep::removeObject(hkBroadPhaseHandle* object, hkArray<hkBroadPhase
                 }
             }
             int maxMarker = (m_axes[0][node.m_index[5]].m_value >> (16 - m_markerBits)) - 1;
+            if (maxMarker >= 0) {
+                HK_ASSERT(m_nodes[m_markers[maxMarker].m_nodeId].m_index[4] >= node.m_index[5]);
+                if (maxMarker < m_numMarkers - 1) {
+                    HK_ASSERT(m_nodes[m_markers[maxMarker + 1].m_nodeId].m_index[4] <= node.m_index[5]);
+                }
+            }
             for (int i = minMarker; i <= maxMarker; i++) {
                 hkArray<u16>& list = m_markers[i].m_list;
-                u32 old = numNodes - 1;
-                list[list.indexOf((u16)old)] = id;
+                list[list.indexOf((u16)(numNodes - 1))] = id;
             }
         }
     }
@@ -2037,7 +2058,8 @@ void hk3AxisSweep::addObjectBatch(hkArray<hkBroadPhaseHandle*>& addObjectList, h
     }
     int numNodes = m_nodes.getSize();
     int numBytes = numNodes >> 3;
-    u32* bits = (u32*)hkThreadMemory::s_instance->allocateStack(((numNodes >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((numNodes >> 5) + 8) * sizeof(u32);
+    u32* bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     {
         hkVector4 zero;
         zero.setZero4();
@@ -2070,7 +2092,8 @@ void hk3AxisSweep::removeObjectBatch(hkArray<hkBroadPhaseHandle*>& removeObjectL
     int numRemove = removeObjectList.getSize();
     int numNodes = m_nodes.getSize();
     int numBytes = numNodes >> 3;
-    u32* bits = (u32*)hkThreadMemory::s_instance->allocateStack(((numNodes >> 5) + 8) * sizeof(u32));
+    int bitsSize = ((numNodes >> 5) + 8) * sizeof(u32);
+    u32* bits = (u32*)hkThreadMemory::s_instance->allocateStack(bitsSize);
     {
         // The bit field is cleared in whole 128-bit vectors.
         hkVector4 zero;

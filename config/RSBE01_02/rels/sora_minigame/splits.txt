@@ -21,6 +21,8 @@ mo_minigame/sora_minigame/cs_module.cpp:
 
 mo_minigame/sora_minigame/cs_world.cpp:
 	.text       start:0x00000930 end:0x00002CF4
+	.rodata     start:0x00000000 end:0x00000050
+	.data       start:0x00000098 end:0x00000118
 
 mo_minigame/sora_minigame/cs_article.cpp:
 	.text       start:0x00002CF4 end:0x00002EF8

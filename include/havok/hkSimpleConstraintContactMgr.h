@@ -58,17 +58,11 @@ struct hkSimpleConstraintContactMgr : hkDynamicsContactMgr {
     }
     virtual void toiCollisionResponseBeginCallback(const hkContactPoint& cp, hkSimpleConstraintInfoInitInput& inA,
                                                    hkBodyVelocity& velA, hkSimpleConstraintInfoInitInput& inB,
-                                                   hkBodyVelocity& velB) {
-        m_contactConstraintData.collisionResponseBeginCallback(cp, inA, velA, inB, velB);
-    }
+                                                   hkBodyVelocity& velB);
     virtual void toiCollisionResponseEndCallback(const hkContactPoint& cp, hkReal impulseApplied, hkSimpleConstraintInfoInitInput& inA,
                                                  hkBodyVelocity& velA, hkSimpleConstraintInfoInitInput& inB,
-                                                 hkBodyVelocity& velB) {
-        m_contactConstraintData.collisionResponseEndCallback(cp, impulseApplied, inA, velA, inB, velB);
-    }
-    virtual hkConstraintInstance* getConstraintInstance() {
-        return &m_constraint;
-    }
+                                                 hkBodyVelocity& velB);
+    virtual hkConstraintInstance* getConstraintInstance();
 
     // Factory registered with the collision dispatcher (0x0C bytes, vtable lbl_80487914).
     struct Factory : hkContactMgrFactory {

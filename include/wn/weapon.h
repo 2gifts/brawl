@@ -46,7 +46,7 @@ public:
     // HYPOTHESIS: parameter names; the stores establish their destinations.
     Weapon(const char* name, s32 subKind, const void* data, s32 articleId, const void* kindInfo,
            soModuleAccesser* moduleAccesser, int unkA4Bits);
-    void activate(wnActivateDesc* desc);
+    void activate(const wnActivateDesc* desc);
     // Map-named helper; -1 is the sentinel for each unresolved constraint argument.
     void constraint(int taskId, int unk1, int unk2);
     void setHitStop(float power, bool allowSdi, float minFrame);
@@ -75,11 +75,18 @@ public:
 
     virtual void processUpdate();
     virtual void processFixPosition();
+    // BYTES: opt-in (the enemy weapon unit). The this-adjusting thunks of a derived class come out in the reverse of
+    // this declaration order, and the enemy weapon has the thunk of updatePosture after the one of processHit.
+#ifdef WN_WEAPON_UPDATE_POSTURE_FIRST
+    virtual void updatePosture(bool);
+#endif
     virtual void processHit();
     virtual void processFixCamera();
     virtual ~Weapon();
 
+#ifndef WN_WEAPON_UPDATE_POSTURE_FIRST
     virtual void updatePosture(bool);
+#endif
     virtual soKind soGetKind() { return StageObject_Weapon; }
     virtual int soGetSubKind() { return m_subKind; }
     virtual bool isObserv(char unk1) { return unk1 == 12; }
@@ -118,7 +125,7 @@ public:
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData*, u32 index, int, soModuleAccesser* moduleAccesser, soCollisionLog*);
-    virtual void notifyEventCollisionHit2nd(soCollisionAttackModule*, soCollisionLog*, u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool);
+    virtual void notifyEventCollisionHit2nd(soCollisionAttackModule*, const soCollisionLog*, u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool);
     virtual int getOwnerDeactiveTreatType();
     virtual void initialize();
     virtual void onDeactivate() { }

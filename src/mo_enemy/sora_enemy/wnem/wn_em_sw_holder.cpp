@@ -6,6 +6,8 @@
 #define WN_ARTICLE_ANIMCMD_INT
 #define SO_ARTICLE_DTOR_INLINE // the holder emits the article base destructor as a weak copy
 #define WN_WEAPON_BUILDER
+// The holder unit owns soArticle's empty action and intrudeLogAttackInfo; wnemSimple's vtable points at the same copies.
+#define SO_ARTICLE_EMPTY_ACTION_OUT_OF_LINE
 #define FT_MODULE_BUILDER
 #define WN_EM_SIMPLE_UNIT
 #define FT_REL_LINK_EXTERN
@@ -83,7 +85,7 @@ float wnemSwHolder::getActiveGlobalFrame() {
     return -1.0f;
 }
 
-void wnemSwHolder::intrudeLogAttackInfo() { }
+void soArticle::intrudeLogAttackInfo() { }
 
 void wnemSwHolder::updateLogAttackInfo() { }
 
@@ -105,7 +107,7 @@ void wnemSwHolder::deactivateDescendantForce() { }
 
 void wnemSwHolder::setSituationKind(SituationKind) { }
 
-void wnemSwHolder::action(int, float) { }
+void soArticle::action(int, float) { }
 
 void wnemSwHolder::set2nd(u8) { }
 

@@ -60,8 +60,7 @@ stPictchat::stPictchat() : stMelee("stPictchat", Stages::PictChat) {
 
 stPictchat::~stPictchat() {
     if (m_hashigoData != NULL) {
-        // MATCH-ONLY: the data of the ladders is raw storage (no cookie, no constructors)
-        delete[] reinterpret_cast<u8*>(m_hashigoData);
+        operator delete[](m_hashigoData);
     }
     if (m_springData != NULL) {
         delete[] m_springData;
@@ -634,8 +633,7 @@ void grPictchatAttack007::setIndex(u8 index) {
         data->m_areaData.m_range.m_y = rangeY;                              \
     }
 void stPictchat::createObjHashigo() {
-    // TODO: clean up: MATCH-ONLY raw storage (no cookie, no element constructor), as in stDonkey
-    m_hashigoData = reinterpret_cast<grGimmickLadderData*>(new (Heaps::StageResource) u8[2 * sizeof(grGimmickLadderData)]);
+    m_hashigoData = static_cast<grGimmickLadderData*>(operator new[](2 * sizeof(grGimmickLadderData), Heaps::StageResource));
     if (m_hashigoData != NULL) {
         PICTCHAT_INIT_LADDER(0, 0xE4, 0xDC, "ladderL", 27.0f, 10.0f, 54.0f);
         createObjHashigo1(0x23);

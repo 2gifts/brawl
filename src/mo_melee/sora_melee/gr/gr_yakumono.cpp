@@ -1,4 +1,9 @@
+#define FT_FIGHTER_ANIMCMD_LONG // StageObject takes the long command index, so one function serves its slot and the observer's (stageobject.h)
 #define GR_YAKUMONO_UNIT
+#define YK_DAMAGE_NULL_TRANSACTOR_MODULE
+#define SO_ARRAY_VECTOR_NATIVE
+#define SO_STAGE_OBJECT_GET_INPUT_INLINE // the null input is the first static object of the unit
+#define SO_INPUT_NULL_CTOR
 #define SO_COLLISION_ATTACK_DATA_SETOFF_BITS
 #define SO_DAMAGE_USER_DTOR
 #define YK_STAGE_INLINE
@@ -14,10 +19,8 @@
 #include <so/so_module_accesser.h>
 #include <yk/yk_normal.h>
 
-// MATCH-ONLY: reserves the first 0xC-byte DestructorChain slot in .bss so ykAreaNormal ctor 3 matches original .bss offsets
-template soArray<soCollisionAttackAbsolute>& getNullArray<soCollisionAttackAbsolute>();
-
-template <s32 NumInstances, s32 NumLogs, typename Checker, typename T>
+// The type-information strings of the original spell this out as <1, 8, ..., soAreaModuleImpl, 0, -1>.
+template <s32 NumInstances, s32 NumLogs, typename Checker, typename T, s32 NumWinds, s32 WindAreaOffset>
 class soAreaModuleBuildConfig {
 public:
     typedef T ModuleType;
@@ -27,8 +30,8 @@ public:
 template <typename BC>
 class soAreaModuleBuilder;
 
-template <s32 NumInstances, s32 NumLogs, typename Checker, typename T>
-class soAreaModuleBuilder<soAreaModuleBuildConfig<NumInstances, NumLogs, Checker, T> > {
+template <s32 NumInstances, s32 NumLogs, typename Checker, typename T, s32 NumWinds, s32 WindAreaOffset>
+class soAreaModuleBuilder<soAreaModuleBuildConfig<NumInstances, NumLogs, Checker, T, NumWinds, WindAreaOffset> > {
     u32 m_unused;
     T m_module;
     Checker m_checker;
@@ -37,7 +40,7 @@ class soAreaModuleBuilder<soAreaModuleBuildConfig<NumInstances, NumLogs, Checker
 
 public:
     soAreaModuleBuilder(soModuleAccesser* acc, u8 areaCategory, soEventObserverRegistrationDesc* regDesc)
-        : m_module(acc, areaCategory, &m_instances, &m_contactLogs, &m_checker, &getNullArray<soAreaWind>(), regDesc, -1),
+        : m_module(acc, areaCategory, &m_instances, &m_contactLogs, &m_checker, &getNullArray<soAreaWind>(), regDesc, WindAreaOffset),
           m_checker(), m_contactLogs(), m_instances() { }
     T* getModule() { return &m_module; }
 };
@@ -99,14 +102,11 @@ class ykDamageModuleBuilder<0> {
 
 public:
     ykDamageModuleBuilder(soModuleAccesser* moduleAccesser, void* unk, soEventObserverRegistrationDesc* registrationDesc)
-        : m_damageModule(moduleAccesser, &getNullArray<soDamage>(), unk, getNullTransactor(), registrationDesc) { }
+        : m_damageModule(moduleAccesser, soSingletonHolder<soArrayNull<soDamage> >::getInstance(), unk, getNullTransactor(), registrationDesc) { }
     ykDamageModuleImpl* getModule() { return &m_damageModule; }
 
 private:
-    static soDamageTransactor* getNullTransactor() {
-        static soDamageTransactorNull sNull;
-        return &sNull;
-    }
+    static soDamageTransactor* getNullTransactor() { return g_soDamageModuleNull.getTransactor(); }
 };
 
 template <class TAttackConfig, class THitConfig, class TAreaConfig>
@@ -136,9 +136,7 @@ public:
 
 
 template <class TAttackConfig, class THitConfig, class TAreaConfig>
-#ifndef GR_YAKUMONO_THUNKS
 inline
-#endif
 ykAreaNormal<TAttackConfig, THitConfig, TAreaConfig>::ykAreaNormal(ykInitInfo* info)
     : Yakumono(info, "ykAreaNormal", ykAttackStorage<TAttackConfig>::getModule(m_attackConfig),
                ykHitStorage<THitConfig>::getModule(m_hitConfig), m_damageBuilder.getModule(),
@@ -159,7 +157,6 @@ ykAreaNormal<TAttackConfig, THitConfig, TAreaConfig>::ykAreaNormal(ykInitInfo* i
     activate(info->m_pos, -1.0f, 0.0f);
 }
 
-#ifndef GR_YAKUMONO_THUNKS
 grYakumono::grYakumono(const char* taskName) : grGimmick(taskName), m_yakumono(NULL) { }
 
 grYakumono::~grYakumono() { }
@@ -203,10 +200,6 @@ void grYakumono::onInflictEach(soCollisionLog* collisionLog, float power) { }
 
 void grYakumono::onGimmickEvent(soGimmickEventArgs* eventInfo, int* taskId) { }
 
-void grYakumono::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
-    grGimmick::startup(data, unk1, layerType);
-}
-
 s8 grYakumono::getPlayerNumber(const int* unk1) {
     int taskId = *unk1;
     ftManager* manager = ftManager::getInstance();
@@ -248,6 +241,10 @@ int grYakumono::getPlayerNumber(grCollStatus* __restrict collStatus) {
         result = playerNo;
     }
     return result;
+}
+
+void grYakumono::startup(gfArchive* data, u32 unk1, gfSceneRoot::LayerType layerType) {
+    grGimmick::startup(data, unk1, layerType);
 }
 
 void grYakumono::setValid(u32 unk1) {
@@ -417,7 +414,7 @@ void grYakumono::setAreaGimmick(soAreaData* areaData, soSet<soAreaData>* areaIni
         AttackConfig;
     typedef soCollisionHitModuleBuildConfig<soCollision::Category_Gimmick, 1, 1, soCollisionHitModuleImpl, 0x3FF, true>
         HitConfig;
-    typedef soAreaModuleBuildConfig<1, 8, soAreaEnviromentElementCheckerImpl, soAreaModuleImpl> AreaConfig;
+    typedef soAreaModuleBuildConfig<1, 8, soAreaEnviromentElementCheckerImpl, soAreaModuleImpl, 0, -1> AreaConfig;
 
     Yakumono* yakumono;
     if (data->m_dataGroupNum == 0 && !isAttack) {
@@ -493,14 +490,6 @@ void grYakumono::setSoCollisionAttackData(soCollisionAttackData* attackData, Att
     }
 }
 
-void grYakumono::setAttackSize(int index, float size) {
-    m_yakumono->setAttackSize(index, size);
-}
-
-void grYakumono::setAttackTargetCategory(int index, soCollision::CategoryMask categoryMask) {
-    m_yakumono->setAttackTargetCategory(index, categoryMask);
-}
-
 extern "C" void setAttackGimmickDetails__10grYakumonoFP21soCollisionAttackDataiP5Vec3ffiiiifffUlUlUlbUlQ221soCollisionAttackData9AttributeQ221soCollisionAttackData10SoundLevelQ221soCollisionAttackData14SoundAttributebbbbbbUlUlbbbQ221soCollisionAttackData7LrCheckbbbbbQ221soCollisionAttackData6Regionb(grYakumono* self, soCollisionAttackData* attackData, int power, Vec3f* offsetPos,
                                           float size, int vector, int reactionEffect, int reactionFix,
                                           int reactionAdd, float tripRate, float hitstopMultiplier, float sdiMultiplier,
@@ -554,6 +543,14 @@ extern "C" void setAttackGimmickDetails__10grYakumonoFP21soCollisionAttackDataiP
         attackData->m_region = region;
         attackData->m_shapeType = isShapeCapsule;
     }
+}
+
+void grYakumono::setAttackSize(int index, float size) {
+    m_yakumono->setAttackSize(index, size);
+}
+
+void grYakumono::setAttackTargetCategory(int index, soCollision::CategoryMask categoryMask) {
+    m_yakumono->setAttackTargetCategory(index, categoryMask);
 }
 
 #pragma push
@@ -630,4 +627,3 @@ void grYakumono::preExit() {
 void grYakumono::setSituationODD() {
     m_yakumono->setSituationKind(Situation_ODD);
 }
-#endif

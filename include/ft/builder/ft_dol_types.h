@@ -19,7 +19,16 @@ class soEventObserverRegistrationDesc;
         u8 m_opaque[Size];                                                                     \
     }
 
+#ifdef FT_POKETRAINER_MOTION
+// The trainer unit has its own null arrays of these two, whose element is constructed and destroyed.
+struct soPartialAnim {
+    u32 m_opaque[0x48 / 4];
+    soPartialAnim();
+    ~soPartialAnim();
+};
+#else
 FT_OPAQUE_STRUCT(soPartialAnim, 0x48);
+#endif
 #ifdef SO_OTHER_ANIM_CTOR
 class soOtherAnim {
     u8 m_opaque[0x28];
@@ -57,7 +66,15 @@ FT_OPAQUE_STRUCT(soShakeTerm, 0x1C);
 #endif
 #ifndef SO_CONTROLLER_CLATTER_DEFINED
 #define SO_CONTROLLER_CLATTER_DEFINED
+#ifdef FT_POKETRAINER_MOTION
+struct soControllerClatter {
+    u32 m_opaque[0x14 / 4];
+    soControllerClatter();
+    ~soControllerClatter();
+};
+#else
 FT_OPAQUE_STRUCT(soControllerClatter, 0x14);
+#endif
 #endif
 #ifdef SO_EFFECT_CONTINUAL_CTOR
 class soEffectContinual {
@@ -133,6 +150,9 @@ struct soMotionAnimObjCacheUnit {
         m_kind = -1;
         m_size = -1;
     }
+#endif
+#ifdef SO_MOTION_ANIM_OBJ_CACHE_MODULE_BASE
+    static int compare(const soMotionAnimObjCacheUnit& unit, const soMotionAnimObjCacheUnit& other);
 #endif
 };
 static_assert(sizeof(soMotionAnimObjCacheUnit<void*>) == 8, "Class is wrong size!");
@@ -267,4 +287,7 @@ public:
     virtual void setEnableOwnerEvent(bool);
 };
 
+// FT_DOL_TYPES_AREA_LATE (opt-in, the Enemy): the unit defines the area module classes after the kinetic ones.
+#ifndef FT_DOL_TYPES_AREA_LATE
 #include <ft/ft_area_module_impl.h>
+#endif

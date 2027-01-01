@@ -1,4 +1,3 @@
-#define MT_VEC2F_MEMBER_COPY // MATCH-ONLY: see mt_vector.h.
 #define SO_STATUS_UNIQ_PROCESS_OUT_OF_LINE
 #define MT_VEC3F_ASSIGN_NOINLINE
 #include <ft/fighter.h>
@@ -144,7 +143,8 @@ inline void wnPikachuVortexFollowOwner(soModuleAccesser* moduleAccesser) {
     workManage.setFloat(speed.m_x, 0x11000001);
     workManage.setFloat(speed.m_y, 0x11000002);
     soKineticEnergyNormal& energy = dynamic_cast<soKineticEnergyNormal&>(*moduleAccesser->getKineticModule().getEnergy(0));
-    Vec2f scaledSpeed = speed;
+    Vec2f scaledSpeed;
+    scaledSpeed = speed;
     scaledSpeed.m_y = scaledSpeed.m_y * soValueAccesser::getConstantFloat(moduleAccesser, 0xFA7, 0);
     energy.m_speed = scaledSpeed;
     soWorkManageModule& workManage2 = moduleAccesser->getWorkManageModule();

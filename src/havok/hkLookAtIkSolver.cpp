@@ -2,6 +2,7 @@
 // Functions in address order:
 //   0x8032DA40  1784  hkLookAtIkSolver::solve
 
+#define HK_QUATERNION_SETMUL_REAL_REFS
 #include <havok/hkQsTransform.h>
 #include <havok/hkQuaternion.h>
 #include <havok/hkMath.h>
@@ -21,15 +22,15 @@ struct hkLookAtIkSolver {
 
 // The inlined clamped arc cosine (hkMath::acos is out of line elsewhere).
 static inline hkReal hkLookAtIkSolver_acos(hkReal r) {
-    if ((hkReal)fabs(r) >= 1.0f) {
+    if (hkAbsLane(r) >= 1.0f) {
         hkReal angle = r > 0.0f ? 0.0f : 3.14159265f;
         return angle;
     }
     return (hkReal)::acos(r);
 }
 
-// The inlined normalize3 of this unit compares the squared length against the zero that becomes the result
-// (`lenSq != inv`, not the header's `0.0f != lenSq`). TODO: clean up: one shared header form.
+// The clamp axis is normalized by a form that compares the squared length against the zero that becomes the result and
+// rounds the estimate at once; the other two vectors use the header's normalize3. TODO: clean up: one shared header form.
 static inline void hkLookAtIkSolver_normalize3(hkVector4& v) {
     hkReal lenSq = v.lengthSquared3();
     hkReal inv = 0.0f;
@@ -42,7 +43,7 @@ static inline void hkLookAtIkSolver_normalize3(hkVector4& v) {
 hkBool hkLookAtIkSolver::solve(const Setup& setup, const hkVector4& targetMS, hkReal gain, hkQsTransform& boneModelSpace) {
     hkVector4 targetDir;
     targetDir.setSub4(targetMS, boneModelSpace.m_translation);
-    hkLookAtIkSolver_normalize3(targetDir);
+    targetDir.normalize3();
 
     hkBool withinLimits = true;
     const hkReal cosLimit = (hkReal)cos(setup.m_limitAngle);
@@ -61,7 +62,7 @@ hkBool hkLookAtIkSolver::solve(const Setup& setup, const hkVector4& targetMS, hk
     fwdMS._setRotatedDir(boneModelSpace.m_rotation, setup.m_fwdLS);
     hkVector4 rotationAxis;
     rotationAxis.setCross(fwdMS, targetDir);
-    hkLookAtIkSolver_normalize3(rotationAxis);
+    rotationAxis.normalize3();
     const hkReal angle = hkLookAtIkSolver_acos(targetDir.dot3(fwdMS));
 
     hkQuaternion deltaRotation;

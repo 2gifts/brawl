@@ -694,8 +694,8 @@ void soDamageModuleImpl::notifyEventChangeStatus(int statusKind, int prevStatusK
     m_noReactionModule.resetModeStatus();
 }
 
-void soDamageModuleImpl::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, soCollisionLog* __restrict collisionLog, u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool unk) {
-    u8 damageIndex;
+void soDamageModuleImpl::notifyEventCollisionHit2nd(soCollisionAttackModule* attackModule, const soCollisionLog* collisionLog, u32 groupIndex, float posX, float collisionLr, soModuleAccesser* moduleAccesser, bool unk) {
+    int damageIndex;
     u8 collisionIndex = collisionLog->m_collsionIndex;
     soCollisionAttackData* attackData = attackModule->getData(collisionIndex, collisionLog->m_isAbsolute);
     if (unk == 1) {
@@ -753,7 +753,7 @@ void soDamageModuleImpl::notifyEventCollisionHit2nd(soCollisionAttackModule* att
         damage->m_lr = lr;
     }
     if (attackData->m_noEffect == 0) {
-        m_effector->reqCommonEffect(m_moduleAccesser, tmp, kb, lr, attackData, collisionLog);
+        m_effector->reqCommonEffect(m_moduleAccesser, tmp, kb, lr, attackData, const_cast<soCollisionLog*>(collisionLog));
     }
 }
 

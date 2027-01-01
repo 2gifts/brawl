@@ -12,6 +12,7 @@
 
 class soModuleAccesser;
 class emTargetSearchUnit;
+struct UnkTargetSearchUnit;
 
 // The target search module of the enemies (soModuleAccesser slot targetSearchModule): its target search units, their
 // parameters and the ray-check cache. The layout is the one the constructor and the members use.
@@ -31,13 +32,29 @@ public:
     virtual void rayCheckCacheInit();
     virtual bool rayCheckCacheCheck(const Vec3f* start, const Vec3f* end, Vec3f* hitPos, Vec3f* hitNormal, u8 kind,
                                     bool isHit);
-    virtual void rayCheckCacheSet(const Vec3f* start, const Vec3f* end, const Vec3f* hitPos, const Vec3f* hitNormal,
+    virtual void rayCheckCacheSet(const Vec3f* start, const Vec3f* end, Vec3f* hitPos, Vec3f* hitNormal,
                                   u8 kind, bool isHit);
+    virtual bool isObserv(char group);
+    virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
+    virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
+                                         soModuleAccesser* moduleAccesser);
+
+    // HYPOTHESIS: name. The unit index of the interval members: ALL_UNITS stands for every unit.
+    enum { ALL_UNITS = -2 };
+    bool isInvalidUnitIndex(int index) const {
+        if (index == ALL_UNITS) {
+            return false;
+        }
+        if (index < 0) {
+            return true;
+        }
+        return m_unitNum <= index;
+    }
 
     u8 m_resetIntervalRequest;                               // 0x1E
     soModuleAccesser* m_moduleAccesser;                      // 0x20
     emTargetSearchUnit* m_units;                             // 0x24
-    void* m_params;                                          // 0x28
+    UnkTargetSearchUnit* m_params;                           // 0x28
     int m_unitNum;                                           // 0x2C
     soArray<soTargetSearchRayCheckCache>* m_rayCheckCacheArray; // 0x30
 };

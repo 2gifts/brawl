@@ -12,6 +12,7 @@
 #define MT_VEC3F_OPERATOR_MUL_FRESH_REGS
 #define MT_VEC3F_SCALE_XY_IN_PLACE
 #define MT_VEC3F_SUB_FRESH_REGS
+#define IT_CLAMP_POINT_Z_FIRST
 // BaseItem: the base class of every item (food, bombs, capsules, trophies' stand-ins, Pokeballs, ...). It is a
 // StageObject that carries its own module set inline and asks an itCustomizer (one per item kind) for the behavior that
 // differs between kinds: most of the small members below just forward to a module that is embedded in the item or to
@@ -22,7 +23,6 @@
 
 #define IT_GEN_SHEET_KIND_INLINE_CTOR // the item sheets are built inline here
 #define SO_JOSTLE_MODULE_SET_PRIORITY_ARG
-#define SO_RESOURCE_ID_INDEX_ARG_U32
 #define IT_RESOURCE_MODULE_REF_BASE // the item resource module refers to another module when the item borrows one
 #define IT_CUSTOMIZER_BOOL_HOOKS // the default hooks below return values, see it/item.h
 #define MT_VEC3F_MUL_INLINE // paired-single Vec3f scale, as in the original code
@@ -124,8 +124,8 @@ public:
     itGenArchive* preloadItemGenArchive(itGenSheetKind sheet, int unk);
     bool isCompItemKindArchiveFromGenArchive(itGenSheetKind sheet);
     bool preloadItemKindArchiveFromGenArchive(itGenSheetKind sheet, int archiveType);
-    int safeLotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* safePos, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
-    int safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* safePos, Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
+    int safeLotCreateItem(itGenSheetKind sheet, itGenId genId, Vec3f* safePos, const Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
+    int safeLotCreateItem(soArray<BaseItem*>* items, itGenSheetKind sheet, itGenId genId, Vec3f* safePos, const Vec3f* pos, int createOwnerTaskId, int ownerTaskId, itKind kind);
     u32 getItemNum(itKind kind, int variation, int taskId, int);
     bool removeItemOld(int kind, int variation, u32 createOwnerTaskId, u32 genId);
     BaseItem* createBaseItem(Vec3f* safePos, Vec3f* pos, float lr, itKind kind, u32 variation, int createOwnerTaskId, int ownerTaskId, soResourceModule*, u8 groupNo, int brresId, int texResIndex, int texResId, int teamNo);
@@ -1780,7 +1780,7 @@ int BaseItem::enumFighter(StageObject** out, u32 flags) {
     StageObject* fighters[2];
     int entryIds[12];
     // HYPOTHESIS: the argument of enumEntryId is really the array that receives the entry ids.
-    int entryCount = manager->enumEntryId(reinterpret_cast<int>(entryIds));
+    int entryCount = manager->enumEntryId(entryIds);
     int added = 0;
     for (int i = 0; i < entryCount; i++) {
         int entryId = entryIds[i];
@@ -1802,6 +1802,16 @@ int BaseItem::enumFighter(StageObject** out, u32 flags) {
     return added;
 }
 
+// HYPOTHESIS: helper name. The squared distance between two points.
+static inline float itDistanceSq(Vec3f& a, Vec3f& b) {
+    return (a - b).lengthSq();
+}
+
+// HYPOTHESIS: helper name.
+static inline float itApplyScale(float scale, float size) {
+    return scale * size;
+}
+
 // Searches the target the type asks for (see Target::Type): fills in its position and, when it is an object, its task.
 bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
     *taskId = -1;
@@ -1811,6 +1821,7 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
     if (m_customizer->onSearchTarget(this, taskId, pos, type)) {
         return true;
     }
+    float size; // the scaled size, shared by the two cases outside the camera
     switch (type) {
     case Target::None:
         pos->m_x = pos->m_y = pos->m_z = 0.0f;
@@ -1835,7 +1846,7 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         for (int i = 0; i < num; i++) {
             Fighter* fighter = static_cast<Fighter*>(fighters[i]);
             Vec3f fighterPos = ftExternalValueAccesser::getHipPos(fighter);
-            float distance = (itemPos - fighterPos).lengthSq();
+            float distance = itDistanceSq(itemPos, fighterPos);
             if (distance < nearest) {
                 nearest = distance;
                 found = i;
@@ -1850,11 +1861,11 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
     }
     case Target::Random_Fighter: {
         float total = 0.0f;
-        StageObject* fighters[9];
         float rates[9];
+        StageObject* fighters[9];
         int num = enumFighter(fighters, 1);
         for (int i = 0; i < num; i++) {
-            float rate = 1.0f + static_cast<Fighter*>(fighters[i])->getOwner()->getAutoHandi() * 0.25f;
+            float rate = 1.0f + static_cast<Fighter*>(fighters[i])->getOwner()->getAutoHandi() / 4.0f;
             rates[i] = rate;
             total += rate;
         }
@@ -1885,19 +1896,20 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         if (controller == NULL) {
             return false;
         }
-        float size = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD5E, 0);
+        size = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD5E, 0);
         size *= m_modelModule.getScale();
-        size = m_postureModule.getScale() * size;
+        size = itApplyScale(m_postureModule.getScale(), size);
         float offsetY = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD5F, 0);
         const Rect2D& range = controller->unk16C;
+        float radiusX = size + 2.0f * (range.m_right - range.m_left);
+        float radiusY = offsetY + (size + 2.0f * (range.m_down - range.m_up));
         float marginX = 15.0f + size;
         float marginY = marginX + offsetY;
-        float radiusY = offsetY + (size + 2.0f * (range.m_down - range.m_up));
-        float radiusX = size + 2.0f * (range.m_right - range.m_left);
         float angle = 0.0174532924f * randi(360);
         Vec3f p(radiusX * mtSinf(angle), radiusY * mtCosf(angle), 0.0f);
         itClampPoint(pos, &p, &Vec3f(range.m_left - marginX, range.m_down - marginY, 0.0f),
                      &Vec3f(range.m_right + marginX, range.m_up + marginY, 0.0f));
+        pos->m_z = 0.0f;
         break;
     }
     case Target::Random_Out_Of_Camera_Lr: {
@@ -1905,9 +1917,9 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         if (controller == NULL) {
             return false;
         }
-        float size = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD5E, 0);
+        size = itValueAccesserGlobal.getFloat(&moduleAccesser, 0xD5E, 0);
         size *= m_modelModule.getScale();
-        float margin = 15.0f + m_postureModule.getScale() * size;
+        float margin = 15.0f + itApplyScale(m_postureModule.getScale(), size);
         const Rect2D& range = controller->unk16C;
         pos->m_x = randi(2) != 0 ? range.m_left - margin : range.m_right + margin;
         pos->m_y = 0.5f * (range.m_down + range.m_up) + 0.8f * (range.m_down - range.m_up) * randaf();
@@ -1993,30 +2005,29 @@ bool BaseItem::searchTarget(int* taskId, Vec3f* pos, int type) {
         Vec3f ray(0.0f, -1000.0f, 0.0f);
         Vec3f normal(0.0f, 1.0f, 0.0f);
         itemPos.m_z = 0.0f;
-        moduleAccesser.getGroundModule().rayCheck(&itemPos, &ray, pos, &normal, true);
-        break;
+        return moduleAccesser.getGroundModule().rayCheck(&itemPos, &ray, pos, &normal, true);
     }
     case Target::Under_Ground_2: {
         Vec3f itemPos = m_postureModule.getPos();
         Vec3f ray(0.0f, -1000.0f, 0.0f);
         Vec3f normal(0.0f, 1.0f, 0.0f);
         itemPos.m_z = 0.0f;
-        moduleAccesser.getGroundModule().rayCheck(&itemPos, &ray, pos, &normal, false);
-        break;
+        return moduleAccesser.getGroundModule().rayCheck(&itemPos, &ray, pos, &normal, false);
     }
     case Target::Near_Food: {
         Vec3f itemPos = m_postureModule.getPos();
         float nearest = 1.0e10f;
         BaseItem* item;
+        int i;
         bool found = false;
-        for (int i = 0; i < itManager::getInstance()->m_itemArrayList.size(); i++) {
+        for (i = 0; i < itManager::getInstance()->m_itemArrayList.size(); i++) {
             item = itManager::getInstance()->getItemFromIndex(i);
             if (item != this && item->isEatable() && item->isActiveArticle()) {
                 Vec3f foodPos;
                 foodPos = item->m_postureModule.getPos();
                 if (!(foodPos.m_y - itemPos.m_y > 20.0f)) {
                     foodPos.m_y = 10.0f * (itemPos.m_y - foodPos.m_y);
-                    float distance = (itemPos - foodPos).lengthSq();
+                    float distance = itDistanceSq(itemPos, foodPos);
                     if (distance < nearest) {
                         nearest = distance;
                         *pos = item->m_postureModule.getPos();

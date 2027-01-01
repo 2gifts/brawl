@@ -30,8 +30,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_mansion/gr_mansion_pillar.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -61,8 +62,6 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 
 #include <yk/yk_normal.h>
 #include <cm/cm_quake.h>
@@ -174,11 +173,6 @@ void grMansionPillar::updateYakumono(float deltaFrame) {
     }
 }
 
-// MATCH-ONLY: the angle is multiplied at run time (degrees to radians)
-static inline float mansionDegToRad(float deg) {
-    return deg * 0.017453292f;
-}
-
 // While the pillar shakes (after a hit) the model is moved a bit every third frame, in a direction that is drawn at random.
 void grMansionPillar::updateShake(float deltaFrame) {
     unk170 -= deltaFrame;
@@ -191,10 +185,8 @@ void grMansionPillar::updateShake(float deltaFrame) {
         if (rem == 0.0f) {
             float sin;
             float cos;
-            float toRad;
             float deg = 90.0f;
-            toRad = 0.017453292f;
-            mtSinCosf(toRad * deg, &sin, &cos);
+            mtSinCosf(0.017453292f * deg, &sin, &cos);
             float amount = 0.5f + randf() * 0.8f;
             unk174 = amount * cos;
             unk178 = amount * sin;

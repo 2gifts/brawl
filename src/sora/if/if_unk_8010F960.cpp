@@ -437,7 +437,7 @@ void buttonConfigInit__FP14ipButtonConfig(void*);
 void* getButtonConfig__10GameGlobalFi(void*, int);
 void reset__11ipPadConfigFv(void*);
 void* getInstance__11ipPadConfigFv();
-void setButtonConfig__11ipPadConfigFiUlPC14ipButtonConfig(void*, int, unsigned int, void*);
+void setButtonConfig__11ipPadConfigFiUlP14ipButtonConfig(void*, int, unsigned int, void*);
 void createPadNo2PlayerNoTable__11ipPadConfigFv(void*);
 extern "C" void* g_GameGlobal;
 
@@ -479,7 +479,7 @@ void stSetBottonConfig__FP17gmGlobalModeMelee(void* arg0) {
             src = sp8;
         }
 
-        setButtonConfig__11ipPadConfigFiUlPC14ipButtonConfig(getInstance__11ipPadConfigFv(), i, (unsigned int)val, src);
+        setButtonConfig__11ipPadConfigFiUlP14ipButtonConfig(getInstance__11ipPadConfigFv(), i, (unsigned int)val, src);
         p++;
     }
 

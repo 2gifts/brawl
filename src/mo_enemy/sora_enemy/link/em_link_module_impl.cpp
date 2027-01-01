@@ -2,6 +2,8 @@
 #define FT_MODULE_BUILDER
 // This unit has its own weak copies of the soLinkModuleImpl accessors its vtable keeps.
 #define SO_LINK_MODULE_IMPL_INLINE_VIRTUALS
+// The vtable names the sora_melee getAnmFile/getParentAnmFile, which take an int index.
+#define SO_LINK_ANM_FILE_INT_INDEX
 // soLinkModuleImpl declares its anim cmd handler with an int index; the observer base must take the same one for the
 // thunk of the observer vtable to be the module's.
 #define WN_ARTICLE_ANIMCMD_INT
@@ -51,7 +53,7 @@ void emLinkModuleImpl::setConstraintOffsetMtx(int node) {
     inverseMtx.mul(&constraintMtx, &m_constraintOffsetMtx);
 }
 
-void emLinkModuleImpl::getModelConstraintTargetNodeWorldMtx(Matrix* mtx, bool unk2) {
+void emLinkModuleImpl::getModelConstraintTargetNodeWorldMtx(Matrix* mtx, bool unk2) const {
     soLinkModuleImpl::getModelConstraintTargetNodeWorldMtx(mtx, unk2);
     mtx->mul(&m_constraintOffsetMtx, mtx);
 }
@@ -73,9 +75,9 @@ Vec3f emLinkModuleImpl::getModelConstraintTargetNodeRotation() {
     return rot;
 }
 
-// MATCH-ONLY: anim cmd 'n' 2 sends its event through this helper. The original created that event's temporary after the
-// ones of types 3 and 4 (its frame slot is below theirs, while every other temporary of the function is laid out in
-// source order); the temporary of an inlined call is created at inlining time, which reproduces it. Types 3 and 4
+// HYPOTHESIS: name. Anim cmd 'n' 2 sends its event through this inline helper: the original created that event's
+// temporary after the ones of types 3 and 4 (its frame slot is below theirs, while every other temporary of the function
+// is laid out in source order), as the temporary of an inlined call is created at inlining time. Types 3 and 4
 // construct theirs in place.
 static inline void sendExecAnmCmdEvent(emLinkModuleImpl* link, int eventKind, int id, void* cmdAddress) {
     link->sendEventNodes(3, wnemLinkEvent_ExecAnmCmd(eventKind, id, cmdAddress), 0);

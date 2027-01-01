@@ -12,7 +12,7 @@
 #include <st_metalgear/gr_metalgear.h>
 
 // ftManager::enumIncludeEntryId (sora_melee): lists the fighters in an area. BrawlHeaders declares another form of the symbol.
-extern "C" int enumIncludeEntryId__9ftManagerCFi(ftManager* manager, Rect2D* area, int* entryIds, int unk, int count);
+extern "C" int enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(ftManager* manager, Rect2D* area, int* entryIds, int unk, int count);
 
 // sndSystem::stopSE (main, unnamed): stops a sound over the given frames
 
@@ -68,7 +68,7 @@ void grMetalgearSearch::updateArea(float deltaFrame) {
                 area.m_right = x + half;
                 area.m_up = y + half;
                 area.m_down = y - half;
-                int count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, 0, 1);
+                int count = enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(g_ftManager, &area, entryIds, 0, 1);
                 if (0 < count) {
                     int pick = (int)((float)count * randf());
                     pick = pick > 0 ? pick : 0;

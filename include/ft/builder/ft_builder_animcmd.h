@@ -48,7 +48,13 @@ class soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 11> : public soI
     bool m_unk1;
 public:
     soInstanceManagerFullPropertyVector(bool p1);
+#ifdef FT_ANIMCMD_VECTOR_DTOR_DECLARED
+    // Opt-in per unit (the Enemy, which does not build this vector): the destructor body is not in the unit, so the base
+    // destructors' weak copies come out in the order the anim cmd control unit manager asks for them.
+    ~soInstanceManagerFullPropertyVector();
+#else
     ~soInstanceManagerFullPropertyVector() { }
+#endif
     virtual soAnimCmdControlUnit& at(s32 id);
     virtual soAnimCmdControlUnit& atIndex(s32 idx);
     virtual s32 getId(s32 idx);
@@ -68,35 +74,11 @@ public:
 };
 static_assert(sizeof(soInstanceManagerFullPropertyVector<soAnimCmdControlUnit, 11>) == 0xD0, "Class is wrong size!");
 
-#ifdef SO_ARRAY_CONTRACTIBLE_TABLE_ASSIGN_EXTERN
-// BYTES: a unit whose original calls sora_melee's copy of the table assignment and emits none of its own (the Pikmin
-// article, Dedede follower's activate).
-#define FT_DOL_CONTRACTIBLE_TABLE_ASSIGN(T) soArrayContractibleTable& operator=(const soArrayContractibleTable& other);
-#else
-#define FT_DOL_CONTRACTIBLE_TABLE_ASSIGN(T)
-#endif
-// MATCH-ONLY: soArrayContractibleTable<T> instances whose constructor and destructor are in sora_melee.
-#define FT_DOL_CONTRACTIBLE_TABLE(T)                                                           \
-    template <>                                                                                \
-    class soArrayContractibleTable<T> : public soArrayContractible<T>,                         \
-                                        public soConnectable<soArrayContractibleTable<T> > {   \
-        T* m_elements;                                                                         \
-        s32 m_size;                                                                            \
-    public:                                                                                    \
-        soArrayContractibleTable();                                                                    soArrayContractibleTable(T* elements, s32 size);                                       \
-        FT_DOL_CONTRACTIBLE_TABLE_ASSIGN(T)                                                    \
-        virtual ~soArrayContractibleTable();                                                   \
-        virtual T& at(s32 index);                                                              \
-        virtual const T& at(s32 index) const;                                                  \
-        virtual void shift();                                                                  \
-        virtual void pop();                                                                    \
-        virtual void clear();                                                                  \
-        virtual s32 size() const;                                                              \
-        virtual bool isNull() const;                                                           \
-    };                                                                                         \
-    static_assert(sizeof(soArrayContractibleTable<T>) == 0x10, "Class is wrong size!")
+#include <ft/builder/ft_dol_contractible_table.h>
 
+#ifndef FT_CLASS_ORDER_ANIM_CMD_TABLE // defined by ft_class_order.h then
 FT_DOL_CONTRACTIBLE_TABLE(acAnimCmdConvPtr);
+#endif
 
 // MATCH-ONLY: the null array (constructor, destructor in sora_melee) behind the REL-local singleton below.
 template <>
@@ -145,7 +127,7 @@ inline soArrayNull<T>* soGetArrayNull() {
 class soArrayUtility {
 public:
     template <typename T>
-#ifdef FT_LINK_ORDER
+#if defined(FT_LINK_ORDER) && !defined(FT_POKETRAINER_DISGUISE_PUSH_RANGE) // the trainer's unit expands it in the disguise builder
     static void pushRange(soArray<T>* array, const T* src, s32 count) __attribute__((never_inline));
 #else
     static void pushRange(soArray<T>* array, const T* src, s32 count);
@@ -191,6 +173,7 @@ public:
     template <class P>
     soAnimCmdFirstMember(P elements, s32 size) : m_member(elements, size) { }
     soAnimCmdFirstMember(s32 size) : m_member(size) { }
+    soAnimCmdFirstMember() : m_member() { }
     ~soAnimCmdFirstMember() { }
 };
 
@@ -444,7 +427,14 @@ class soAnimCmdControlUnitBuilderDisguise {
     soAnimCmdInterpreter m_interpreter;                                                                      // +0x9EC
 public:
 #ifdef FT_POKETRAINER_DISGUISE_PUSH_RANGE
-    void pushRange(int index, const acAnimCmdConv* const* commands, s32 count) __attribute__((never_inline));
+    void pushRange(int index, const acAnimCmdConv* const* commands, s32 count) __attribute__((never_inline)) {
+        soArray<const acAnimCmdConv*>* entries = getEntryList(index);
+        if (commands != NULL && count > 0) {
+            for (s32 i = 0; i < count; ++commands, ++i) {
+                entries->push(*commands);
+            }
+        }
+    }
 #endif
     soArray<const acAnimCmdConv*>* getEntryList(int index) {
         switch (index) {
@@ -497,7 +487,7 @@ public:
     // The Pokemon Trainer's unit builds every thread through a call with the three command tables and the playback rate.
     soAnimCmdControlUnitBuilderDisguise(soModuleAccesser* acc, const acAnimCmdConv* const* data0, const acAnimCmdConv* const* data1,
                                         const acAnimCmdConv* const* data2, float step = 1.0f) __attribute__((never_inline)) :
-        m_list0(0),
+        m_list0(),
         m_list1(),
         m_stack(),
         m_pack(&m_list0.m_member, &m_list1.m_array, soAnimCmdNullArrayHolder::getInstance()),
@@ -544,17 +534,6 @@ public:
 // ftAnimCmdModuleSubBuilder
 ////////////////////////////////////////
 
-#ifdef FT_POKETRAINER_DISGUISE_PUSH_RANGE
-template <class BC>
-void soAnimCmdControlUnitBuilderDisguise<BC>::pushRange(int index, const acAnimCmdConv* const* commands, s32 count) {
-    soArray<const acAnimCmdConv*>* entries = getEntryList(index);
-    if (commands != NULL && count > 0) {
-        for (s32 i = 0; i < count; ++commands, ++i) {
-            entries->push(*commands);
-        }
-    }
-}
-#endif
 
 template <u32 NodeNum, u32 CmdNum>
 class ftAnimCmdModuleSubBuildConfig {

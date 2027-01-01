@@ -98,6 +98,22 @@ void grPalutenaChain::update(float deltaFrame) {
 
 // The first and the last link hang from the two points of the stage; the links between sag and are pulled together so that
 // the distance between two links does not get bigger than a given length. Then the angle of every link is made.
+// HYPOTHESIS: the rest length of a link by its place counted back from the end of the chain; the tests against the last
+// place and the two before it are three hoisted values in the original.
+static inline float chainRestLength(u32 link, u32 count, float rate) {
+    float distance;
+    if (link == --count) {
+        distance = 2.0f;
+    } else if (link == count - 1) {
+        distance = 1.9f + 0.1f * rate;
+    } else if (link == count - 2) {
+        distance = 1.85f + 0.15f * rate;
+    } else {
+        distance = 1.8f + 0.2f * rate;
+    }
+    return distance;
+}
+
 void grPalutenaChain::updatePos(float deltaFrame) {
     m_pos[0] = m_posGimmick[0];
     m_pos[22] = m_posGimmick[1];
@@ -106,6 +122,7 @@ void grPalutenaChain::updatePos(float deltaFrame) {
     span = m_pos[22] - m_pos[0];
     // HYPOTHESIS: the original reuses the register of the links' loop counter in the length table below, so its value is left
     // over from the passes before (only the last case, 1, ever applies after the first pass).
+    u32 i;
     u32 link;
     switch (m_chainState) {
     case 0: {
@@ -134,17 +151,9 @@ void grPalutenaChain::updatePos(float deltaFrame) {
         }
         u32 passNum = 6;
         for (u32 pass = 0; pass < 6; pass++) {
-            float rate = chainClamp((float)pass / (float)passNum, 0.0f, 1.0f);
-            float distance;
-            if (link == 0) {
-                distance = 2.0f;
-            } else if (link == (u32)-1) {
-                distance = 1.9f + 0.1f * rate;
-            } else if (link == (u32)-2) {
-                distance = 1.85f + 0.15f * rate;
-            } else {
-                distance = 1.8f + 0.2f * rate;
-            }
+            float rate = (float)pass / (float)passNum;
+            rate = chainClamp(rate, 0.0f, 1.0f);
+            float distance = chainRestLength(link, 1, rate);
             for (link = 0; link < 21; link++) {
                 updateChain(deltaFrame, distance, link, link + 1);
             }
@@ -155,7 +164,7 @@ void grPalutenaChain::updatePos(float deltaFrame) {
         break;
     }
     }
-    for (u32 i = 0; i < 23; i++) {
+    for (i = 0; i < 23; i++) {
         Vec3f tangent;
         if (i == 0) {
             tangent = m_pos[i + 1] - m_pos[i];
@@ -166,7 +175,7 @@ void grPalutenaChain::updatePos(float deltaFrame) {
         }
         float angle = 57.29578f * nw4r::math::Atan2Rad(tangent.m_y, tangent.m_x);
         if (angle < 0.0f) {
-            angle = angle + 360.0f;
+            angle += 360.0f;
         }
         m_rot[i] = angle - 90.0f;
     }

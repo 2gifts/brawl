@@ -3400,10 +3400,10 @@ extern "C" void fn_800CFA64(muWifiInterfaceTask* self) {
     own->unk58_b4 = 0;
     own->unk5A = 0;
     own->unk54 = lbl_805A0434->calcWinningPercentage();
-    self->m_aidInfos[0].unk78_b6 = 0;
-    self->m_aidInfos[1].unk78_b6 = 0;
-    self->m_aidInfos[2].unk78_b6 = 0;
-    self->m_aidInfos[3].unk78_b6 = 0;
+    for (int i = 0; i < 4; i++) {
+        self->m_aidInfos[i].unk78_b6_hi = 0;
+        self->m_aidInfos[i].unk78_b5 = 0;
+    }
     for (int i = 0; i < 4; i++) {
         if (self->m_playerAreas[i].unk5_b7) {
             muWifiClearPlayerArea(&self->m_playerAreas[i]);
@@ -6836,9 +6836,8 @@ extern "C" void fn_800D9558(muWifiInterfaceTask* self) {
     u8 masterAid = muWifiGetMyAIDClamped();
     for (int i = 0; i < 4; i++) {
         if (getAssignedPlayerKindAt(self, i) == 0) {
-            u8 rank = self->unkFDF[i];
-            if (bestRank < rank) {
-                bestRank = rank;
+            if (bestRank < self->unkFDF[i]) {
+                bestRank = self->unkFDF[i];
                 masterAid = getAssignedPlayerAid(self, i);
             }
         }
@@ -6860,15 +6859,15 @@ extern "C" void fn_800D9558(muWifiInterfaceTask* self) {
         muWifiSendAIDInfo(self, false, 0xFE);
     }
     if (self->unk6CData == 5 || self->unk6CData == 7) {
-        UnkFriendInfo* played = ntFriendInfo::getInstance()->unk0;
-        UnkFriendInfo* won = ntFriendInfo::getInstance()->unk0;
+        u32& playCount = ntFriendInfo::getInstance()->unk0->unk8;
+        u32& winCount = ntFriendInfo::getInstance()->unk0->unkC;
         for (int i = 0; i < 4; i++) {
             if (getAssignedPlayerKindAt(self, i) == 0) {
                 if (getAssignedPlayerAid(self, i) == muWifiGetMyAIDClamped()) {
-                    if (played->unk8 < 0xFFFFFFFF) {
-                        played->unk8++;
-                        if (self->unkFDF[i] == 0 && won->unkC < 0xFFFFFFFF) {
-                            won->unkC++;
+                    if (playCount < 0xFFFFFFFF) {
+                        playCount++;
+                        if (self->unkFDF[i] == 0 && winCount < 0xFFFFFFFF) {
+                            winCount++;
                         }
                     }
                     ntFriendInfo::getInstance()->setDirtyFlag(true);

@@ -298,7 +298,7 @@ void ftWarioCommon::setupChangeSucceedWork(soModuleAccesser* acc, void* changeSu
     ((ftChangeSucceedWork*)changeSucceedWork)->activateDummyFighter(&posture.getPos(), posture.getScale(), posture.getLr(), speed, (float*)zeroA, (float*)zeroB, flags);
 }
 
-void ftWarioCommon::changeSucceedCore(soModuleAccesser* acc, void* changeSucceedWork, int unk2) {
+void ftWarioCommon::changeSucceedCore(soModuleAccesser* acc, const void* changeSucceedWork, int unk2) {
     soWorkManageModule& work = acc->getWorkManageModule();
     ftChangeSucceedWork* succeedWork = (ftChangeSucceedWork*)changeSucceedWork;
     work.setInt(succeedWork->m_waftCharge, Work_Int_WaftCharge);

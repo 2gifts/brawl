@@ -294,7 +294,10 @@ wnFoxLandMaster::wnFoxLandMaster(s32 articleId, const wnArticleBuildInfo& info, 
                                   &m_paramAccesser, 0, 0, data->unk4C, 0, 0, data->unk44, data->unk48)),
     soDamageEventObserver(static_cast<soEventManager&>(m_moduleAccesser->getEventManageModule()).getManageId(), -1),
     m_param(data->m_param), m_paramAccesser(data->m_param) {
-    soStatusUniqProcess* uniqProcs[10] = { };
+    soStatusUniqProcess* uniqProcs[10];
+    for (int i = 0; i < 10; i++) {
+        uniqProcs[i] = NULL;
+    }
     for (int i = 0; i < 9; i++) {
         uniqProcs[i] = &g_wnFoxLandMasterStatusUniqProcessCommon;
     }

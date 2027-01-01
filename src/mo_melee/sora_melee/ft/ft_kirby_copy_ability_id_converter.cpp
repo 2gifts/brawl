@@ -4,8 +4,8 @@
 #include <ft/ft_entry.h>
 #include <ft/kirby/ft_kirby_copy_ability_id_converter.h>
 
-ftKirbyCopyAbilityIdConverter g_ftKirbyCopyAbilityIdConverter;
 const ftKirbyCopyAbilityIdConverter::IdPair* ftKirbyCopyAbilityIdConverter::s_tables[ftKirbyCopyAbilityIdConverter::Convert_Num][55];
+ftKirbyCopyAbilityIdConverter g_ftKirbyCopyAbilityIdConverter;
 
 // The ids of a copied fighter and the ids Kirby has for the same move. HYPOTHESIS: the lists of Purin, Diddy and Dedede
 // have no terminator in the image; the search runs on into the next list.
@@ -234,6 +234,9 @@ const ftKirbyCopyAbilityIdConverter::IdPair s_warioStatusIds[] = {
 
 ftKirbyCopyAbilityIdConverter::ftKirbyCopyAbilityIdConverter() {
     s_tables[Convert_Param][Fighter_MetaKnight] = s_metaKnightParamIds;
+    // The original starts its second code block one statement earlier than these stores alone do, so it holds one
+    // more statement here that leaves no instruction. HYPOTHESIS: a repeated line; which line is repeated is unknown.
+    s_tables[Convert_Param][Fighter_MetaKnight] = s_metaKnightParamIds;
     s_tables[Convert_Param][Fighter_Captain] = s_captainParamIds;
     s_tables[Convert_Param][Fighter_Pikachu] = s_pikachuParamIds;
     s_tables[Convert_Param][Fighter_Sonic] = s_sonicParamIds;
@@ -257,7 +260,6 @@ ftKirbyCopyAbilityIdConverter::ftKirbyCopyAbilityIdConverter() {
     s_tables[Convert_Status][Fighter_PokeFushigisou] = s_pokeFushigisouStatusIds;
     s_tables[Convert_Param][Fighter_PokeZenigame] = s_pokeZenigameParamIds;
     s_tables[Convert_Status][Fighter_PokeZenigame] = s_pokeZenigameStatusIds;
-    s_tables[Convert_Param][Fighter_Link] = s_linkParamIds;
     s_tables[Convert_Param][Fighter_Wario] = s_warioParamIds;
     s_tables[Convert_Status][Fighter_Wario] = s_warioStatusIds;
     s_tables[Convert_Param][Fighter_WarioMan] = s_warioParamIds;
@@ -284,8 +286,9 @@ ftKirbyCopyAbilityIdConverter::ftKirbyCopyAbilityIdConverter() {
     s_tables[Convert_Param][Fighter_Dedede] = s_dededeParamIds;
     s_tables[Convert_Status][Fighter_Dedede] = s_dededeStatusIds;
     s_tables[Convert_Param][Fighter_Ganon] = s_ganonParamIds;
-    s_tables[Convert_Param][Fighter_Lucario] = s_lucarioParamIds;
+    s_tables[Convert_Param][Fighter_Link] = s_linkParamIds;
     s_tables[Convert_Param][Fighter_ToonLink] = s_toonLinkParamIds;
+    s_tables[Convert_Param][Fighter_Lucario] = s_lucarioParamIds;
     s_tables[Convert_Status][Fighter_Lucario] = s_lucarioStatusIds;
     s_tables[Convert_Param][Fighter_Samus] = s_samusParamIds;
     s_tables[Convert_Status][Fighter_Samus] = s_samusStatusIds;
@@ -294,6 +297,26 @@ ftKirbyCopyAbilityIdConverter::ftKirbyCopyAbilityIdConverter() {
     s_tables[Convert_Param][Fighter_GameWatch] = s_gameWatchParamIds;
     s_tables[Convert_Param][Fighter_SZeroSuit] = s_sZeroSuitParamIds;
     s_tables[Convert_Param][Fighter_Pit] = s_pitParamIds;
+}
+
+ftKirbyCopyAbilityIdConverter::~ftKirbyCopyAbilityIdConverter() { }
+
+int ftKirbyCopyAbilityIdConverter::convOrigToCorrectId(int unk, int statusKind, soModuleAccesser* moduleAccesser, bool unk2)
+{
+    if (moduleAccesser->getStageObject().soGetSubKind() == 5) {
+        int value = moduleAccesser->getWorkManageModule().getInt(0x10000048);
+        return convertId(unk, statusKind, value, false, unk2);
+    }
+    return statusKind;
+}
+
+int ftKirbyCopyAbilityIdConverter::convCorrectToOrigId(int unk, int statusKind, soModuleAccesser* moduleAccesser, bool unk2)
+{
+    if (moduleAccesser->getStageObject().soGetSubKind() == 5) {
+        int value = moduleAccesser->getWorkManageModule().getInt(0x10000048);
+        return convertId(unk, statusKind, value, true, unk2);
+    }
+    return statusKind;
 }
 
 int ftKirbyCopyAbilityIdConverter::convertId(int index, int statusKind, int value, bool toOrig, bool unk2)
@@ -320,23 +343,3 @@ int ftKirbyCopyAbilityIdConverter::convertId(int index, int statusKind, int valu
     }
     return statusKind;
 }
-
-int ftKirbyCopyAbilityIdConverter::convOrigToCorrectId(int unk, int statusKind, soModuleAccesser* moduleAccesser, bool unk2)
-{
-    if (moduleAccesser->getStageObject().soGetSubKind() == 5) {
-        int value = moduleAccesser->getWorkManageModule().getInt(0x10000048);
-        return convertId(unk, statusKind, value, false, unk2);
-    }
-    return statusKind;
-}
-
-int ftKirbyCopyAbilityIdConverter::convCorrectToOrigId(int unk, int statusKind, soModuleAccesser* moduleAccesser, bool unk2)
-{
-    if (moduleAccesser->getStageObject().soGetSubKind() == 5) {
-        int value = moduleAccesser->getWorkManageModule().getInt(0x10000048);
-        return convertId(unk, statusKind, value, true, unk2);
-    }
-    return statusKind;
-}
-
-ftKirbyCopyAbilityIdConverter::~ftKirbyCopyAbilityIdConverter() { }

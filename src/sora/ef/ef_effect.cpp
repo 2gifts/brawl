@@ -97,21 +97,19 @@ static inline int isFinite(float f) {
 
 static inline void checkMatrixFinite(Matrix* m) {
     const float* p = &(*m)(0, 0);
-    for (int i = 0; i < 3; i++) {
-        for (int col = 0; col < 4; col++, p++) {
-            float a;
-            float f = *p;
-            a = __fabs(f);
-            if (a > 100000000.0f || !isFinite(f)) {
-                return;
-            }
+    for (int i = 0; i < 12; i++) {
+        float a;
+        float f = p[i];
+        a = __fabs(f);
+        if (a > 100000000.0f || !isFinite(f)) {
+            return;
         }
     }
 }
 
 // The world matrix of the parent the effect hangs on: the identity without a parent, else the matrix of the model
 // node the effect is attached to (or the parent's own world matrix).
-void efEffect::getParentWorldMatrix(Matrix* out) {
+void efEffect::getParentWorldMatrix(Matrix* out) const {
     bool valid = false;
     nw4r::g3d::ScnObj* parent = m_parent;
     if (parent == NULL) {
@@ -153,12 +151,12 @@ void efEffect::getParentWorldMatrix(Matrix* out) {
 
 // TODO: clean up, give variables real names
 namespace jj_8005ACE8 {
-extern "C" char lbl_8040AA68[];
+extern "C" char TYPE_NAME__Q34nw4r3g3d6G3dObj[];
 
 // HYPOTHESIS: the weak nw4r::g3d::G3dObj::IsDerivedFrom copy this unit emits (map name, vtable slot); still a C stand-in.
 extern "C" int IsDerivedFrom__Q34nw4r3g3d6G3dObjCFQ44nw4r3g3d6G3dObj7TypeObj(void* unused, int* arg1)
 {
-    return *arg1 == (int)lbl_8040AA68;
+    return *arg1 == (int)TYPE_NAME__Q34nw4r3g3d6G3dObj;
 }
 }
 

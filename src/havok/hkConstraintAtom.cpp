@@ -17,11 +17,12 @@
 #include <havok/hkConstraintData.h>
 
 // Thunk stored in a bridge atom: forwards to the constraint's virtual buildJacobian (slot 9).
-static void hkBridgeConstraintAtom_callData(hkConstraintData* data) {
-    data->buildJacobian();
+static void hkBridgeConstraintAtom_callData(hkConstraintData* data, const hkConstraintQueryIn& in,
+                                            hkConstraintQueryOut& out) {
+    data->buildJacobian(in, out);
 }
 
-void hkConstraintData::buildJacobian() {
+void hkConstraintData::buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out) {
 }
 
 void hkBridgeConstraintAtom::init(hkConstraintData* data) {

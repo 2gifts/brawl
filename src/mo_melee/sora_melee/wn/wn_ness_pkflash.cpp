@@ -14,6 +14,7 @@
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
 #define WN_NESS_PKFLASH_UNIT // the article unit mode of this source (the real module builder)
 #define WN_WEAPON_BUILDER
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the animation command sub builder constructor comes after the module builders
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_STATUS_NO_TAIL
 #define SO_OTHER_ANIM_CTOR // BYTES: the sora_melee motion builder constructs and destroys its other-animation slot
@@ -44,8 +45,12 @@ wnClassInfoImpl<102, wnNessPKFlash, wnNessPKFlashData> g_wnNessPKFlashClassInfo;
 extern soStatusUniqProcess g_wnNessPKFlashStatusUniqProcessMove;
 extern soStatusUniqProcess g_wnNessPKFlashStatusUniqProcessBang;
 
-#pragma push
-#pragma opt_dead_assignments off
+// BYTES: compiled while inlining is off (the big module builder destructors stay calls); the article builder destructor then
+// expands this one, so those destructors come right after it.
+#pragma dont_inline on
+inline soModuleAccesserBuilder<wnNessPKFlashModuleAccesserBuildConfig>::~soModuleAccesserBuilder() { }
+#pragma dont_inline reset
+
 wnNessPKFlash::wnNessPKFlash(s32 articleId, const wnArticleBuildInfo& info, const wnNessPKFlashData* data) :
     wnWeaponBuilder<wnNessPKFlashModuleAccesserBuildConfig>(
         "NessPKFlash", articleId, info,
@@ -53,6 +58,8 @@ wnNessPKFlash::wnNessPKFlash(s32 articleId, const wnArticleBuildInfo& info, cons
             info.getHeapModule()->getNWModelInstanceHeap(), info.getHeapModule()->getNWMotionInstanceHeap(),
             static_cast<u8>(data->m_resGroupNo), -1, &m_paramAccesser, 0, 0, 0, 0, 0, 0, 0)),
     m_param(data->m_param), m_paramAccesser(data->m_param), m_energyGravity() {
+#pragma push
+#pragma opt_dead_assignments off
     soStatusUniqProcess* uniqProcs[4];
     uniqProcs[1] = NULL;
     uniqProcs[3] = NULL;
@@ -66,16 +73,19 @@ wnNessPKFlash::wnNessPKFlash(s32 articleId, const wnArticleBuildInfo& info, cons
 
 template class wnExtendParamAccesser<3999, 12, 23999, 0, 0, 0>;
 
-// The weak builders this unit owns in the link order.
-typedef wnNessPKFlashModuleAccesserBuildConfig NpBC;
-#pragma push
-#pragma pool_data off
-template soMotionModuleBuilder<NpBC::MotionModuleBuildConfig>::soMotionModuleBuilder(soModuleAccesser*, void*);
-#pragma pop
-template soStatusModuleBuilder<NpBC::StatusModuleBuildConfig>::soStatusModuleBuilder(soModuleAccesser*, const soStatusData*, void*);
-
+#define WN_ZELDA_BUILDER_DTOR_EARLY // the destructor is defined above
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnNessPKFlashModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+
+template <>
+wnAnimCmdModuleSubBuilder<wnNessPKFlashModuleAccesserBuildConfig::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
 
 void wnNessPKFlash::activate(int founderTaskId, int team, const Vec3f* pos, float lr) {
     wnActivateDesc desc;

@@ -15,6 +15,8 @@
 //   0x802DE25C     8  hkConstraintData::getSolverResults (weak; not emitted by this source)
 //   0x802DE264   960  hkConstraintData::getConstraintInfoUtil
 
+// MATCH-ONLY: fn_802DDAFC holds the byte size of the contact points in a local (opt-in variant of the atom header).
+#define HK_CONTACT_PROPERTIES_SIZE_LOCAL
 #include <havok/hkSimpleContactConstraintData.h>
 #include <havok/hkConstraintAtom.h>
 #include <havok/hkConstraintInstance.h>
@@ -85,7 +87,7 @@ static inline int newIdL(hkDynamicsCpIdMgr& m, int index) {
 m.m_values.pushBack(index);
  return m.m_values.getSize() - 1;
 }
-int hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, hkContactPointProperties*& cpPropsOut) {
+u16 hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, hkContactPointProperties*& cpPropsOut) {
     int index;
     hkConstraintInfo extra;
     hkConstraintInfo delta;
@@ -129,7 +131,7 @@ int hkSimpleContactConstraintData::allocateContactPoint(hkContactPoint*& cpOut, 
         fn_802F58CC(m_constraint, oldAtom, m_atom, m_atom->m_sizeOfAllAtoms);
     }
 
-    return (u16)newIdL(m_idMgrA, index);
+    return newIdL(m_idMgrA, index);
 }
 
 void hkSimpleContactConstraintData::freeContactPoint(u16 id) {
@@ -202,6 +204,8 @@ struct hkSimpleCollisionResponse {
 
 // Event handed to the contact-confirmed callbacks (0x24 bytes). HYPOTHESIS: names beyond the stores.
 struct hkContactDataConfirmedEvent {
+    // HYPOTHESIS: the type of the added event the point came from (a time of impact or a manifold point).
+    enum Type { TYPE_TOI, TYPE_MANIFOLD };
     const hkCollidable* m_collidableA;     // 0x00
     const hkCollidable* m_collidableB;     // 0x04
     void* unk08;                           // 0x08
@@ -209,31 +213,19 @@ struct hkContactDataConfirmedEvent {
     hkContactPointMaterial* m_material;    // 0x10
     hkReal m_rotateNormal;                 // 0x14
     hkReal m_projectedVelocity;            // 0x18
-    int m_type;                            // 0x1C HYPOTHESIS: the event type (1 here, 0 for TOIs)
+    Type m_type;                            // 0x1C
     hkSimpleContactConstraintData* m_contactData; // 0x20
+    // HYPOTHESIS: an inline constructor; the target evaluates all of its arguments before the first store.
+    inline hkContactDataConfirmedEvent(Type type, const hkCollidable* a, const hkCollidable* b, hkSimpleContactConstraintData* data,
+                                const hkContactPoint* cp, hkContactPointMaterial* material, hkReal rotateNormal,
+                                hkReal projectedVelocity)
+        : m_collidableA(a), m_collidableB(b), m_contactPoint(cp), m_material(material), m_rotateNormal(rotateNormal), m_projectedVelocity(projectedVelocity), m_type(type), m_contactData(data) {}
 };
 
-// Velocity of a body's point: the entity's linear velocity plus its angular velocity crossed with the arm from the
-// accumulator's center (0x40).
-static inline void hkGetPointVelocity(const hkEntity* entity, const hkVelocityAccumulator* acc, const hkVector4& p,
-                                      hkVector4& velOut) {
-    hkVector4 rel;
-    rel.setSub4(p, acc->unk40);
-    velOut.setCross(((hkEntity*)entity)->getMotion()->m_angularVelocity, rel);
-    velOut.add4(((hkEntity*)entity)->getMotion()->m_linearVelocity);
-}
-
-// Approach velocity of the two bodies at the contact point, along the contact normal.
-static inline hkReal hkGetProjectedVelocity(const hkEntity* ea, const hkEntity* eb, const hkVelocityAccumulator* a,
-    const hkVelocityAccumulator* b, const hkContactPoint* cp) {
-    hkVector4 velA;
-    hkGetPointVelocity(ea, a, cp->m_position, velA);
-    hkVector4 velB;
-    hkGetPointVelocity(eb, b, cp->m_position, velB);
-    hkVector4 diff;
-    diff.setSub4(velA, velB);
-    return diff.dot3(cp->m_normal);
-}
+// HYPOTHESIS: small accessors of the material and the entity.
+static inline hkReal hkGetRestitution(const hkContactPointProperties* props) { return props->m_restitution * (1.0f / 128.0f); }
+static inline hkCollidable* hkGetCollidable(hkEntity* e) { return &e->m_collidable; }
+static inline hkReal hkGetMassInv(hkEntity* e) { return e->getMotion()->m_inertiaAndMassInv.w; }
 
 // Fires the contact-confirmed callbacks for the points flagged new (bit 0 of the material flags) and seeds their
 // solver results: a fast approach with enough restitution is resolved at once with solveSingleContact2, otherwise
@@ -242,24 +234,30 @@ static inline hkReal hkGetProjectedVelocity(const hkEntity* ea, const hkEntity* 
 // and its float 0x70 (the restitution velocity threshold) have no header names.
 extern "C" void fn_802DDAFC(hkSimpleContactConstraintData* data, const hkConstraintQueryIn& in,
                             hkSimpleContactConstraintAtom* atom) {
-    hkContactPoint* cp = atom->getContactPoints();
-    hkContactPointProperties* props = atom->getContactPointProperties();
     hkConstraintInstance* instance = (hkConstraintInstance*)(void*)in.unk40;
+    hkContactPointProperties* props = atom->getContactPointProperties();
+    hkContactPoint* cp = atom->getContactPoints();
     for (int i = atom->m_numContactPoints - 1; i >= 0; i--) {
         if (props->m_flags & 1) {
-            hkEntity* entityB = instance->m_entities[1];
             hkEntity* entityA = instance->m_entities[0];
-            hkReal projectedVelocity = hkGetProjectedVelocity(entityA, entityB, in.m_bodyA, in.m_bodyB, cp);
+            hkEntity* entityB = instance->m_entities[1];
+            hkVector4 velA;
+            hkVector4 relA;
+            relA.setSub4(cp->m_position, static_cast<const hkVelocityAccumulator*>(in.m_bodyA)->unk40);
+            velA.setCross(entityA->getMotion()->m_angularVelocity, relA);
+            velA.add4(entityA->getMotion()->m_linearVelocity);
+            hkVector4 velB;
+            hkVector4 relB;
+            relB.setSub4(cp->m_position, static_cast<const hkVelocityAccumulator*>(in.m_bodyB)->unk40);
+            velB.setCross(entityB->getMotion()->m_angularVelocity, relB);
+            velB.add4(entityB->getMotion()->m_linearVelocity);
+            hkVector4 diff;
+            diff.setSub4(velA, velB);
+            hkReal projectedVelocity = diff.dot3(cp->m_normal);
 
-            hkContactDataConfirmedEvent event;
-            event.m_collidableA = &entityA->m_collidable;
-            event.m_collidableB = &entityB->m_collidable;
-            event.m_contactPoint = cp;
-            event.m_material = props;
-            event.m_rotateNormal = 0.0f;
-            event.m_projectedVelocity = projectedVelocity;
-            event.m_type = 1;
-            event.m_contactData = data;
+            // HYPOTHESIS: later Havok versions receive the event type as a parameter; here it is a local.
+            hkContactDataConfirmedEvent::Type type = hkContactDataConfirmedEvent::TYPE_MANIFOLD;
+            hkContactDataConfirmedEvent event(type, hkGetCollidable(entityA), hkGetCollidable(entityB), data, cp, props, 0.0f, projectedVelocity);
             hkWorld* world = entityA->m_world;
             hkWorldCallbackUtil::fireContactPointConfirmed(world, (hkWorldCallbackUtil::ContactPointEvent*)&event);
             if (entityA->m_collisionListeners.m_size != 0) {
@@ -270,26 +268,28 @@ extern "C" void fn_802DDAFC(hkSimpleContactConstraintData* data, const hkConstra
             }
 
             hkReal restingVelocity = *(const hkReal*)((const char*)(void*)world->m_collisionInput->unk24 + 0x70);
-            hkReal restitution = props->m_restitution * (1.0f / 128.0f);
+            hkReal restitution = hkGetRestitution(props);
             if (event.m_projectedVelocity < -restingVelocity && restitution > 0.3f) {
                 hkSimpleConstraintUtilCollideParams params __attribute__((aligned(16)));
                 *(hkVector4*)params.unk00 = cp->m_normal;
                 params.m_friction = props->m_friction * (1.0f / 256.0f);
                 params.m_restitution = restitution;
-                params.m_maxApproachSpeed = event.m_projectedVelocity;
                 params.m_extraSeparatingVelocity = 0.0f;
                 params.m_rollingFriction = 0.0f;
+                params.m_maxApproachSpeed = event.m_projectedVelocity;
                 hkReal impulse;
-                hkSimpleCollisionResponse::solveSingleContact2(data, *cp, params, entityA, entityB, const_cast<hkVelocityAccumulator*>(static_cast<const hkVelocityAccumulator*>(in.m_bodyA)),
-                                                               const_cast<hkVelocityAccumulator*>(static_cast<const hkVelocityAccumulator*>(in.m_bodyB)),
+                hkVelocityAccumulator* accA = const_cast<hkVelocityAccumulator*>(static_cast<const hkVelocityAccumulator*>(in.m_bodyA));
+                hkVelocityAccumulator* accB = const_cast<hkVelocityAccumulator*>(static_cast<const hkVelocityAccumulator*>(in.m_bodyB));
+                hkSimpleCollisionResponse::solveSingleContact2(data, *cp, params, entityA, entityB, accA,
+                                                               accB,
                                                                impulse);
                 props->m_impulseApplied = 0.0f;
                 props->m_internalDataA = cp->m_normal.w;
             } else {
-                hkReal invMass = entityA->getMotion()->m_inertiaAndMassInv.w + entityB->getMotion()->m_inertiaAndMassInv.w;
-                hkReal rest = props->m_restitution * (1.0f / 128.0f);
-                props->m_impulseApplied = -0.2f * (1.0f / (1e-10f + invMass)) * projectedVelocity * (1.0f + rest);
-                hkReal rhs = projectedVelocity * (props->m_restitution * (1.0f / 128.0f)) * in.unk00 * -1.3f;
+                hkReal mass = 1.0f / (1e-10f + (hkGetMassInv(entityA) + hkGetMassInv(entityB)));
+                props->m_impulseApplied = -0.2f * mass * projectedVelocity * (1.0f + hkGetRestitution(props));
+                hkReal rhs = projectedVelocity * (hkGetRestitution(props)) * in.unk00;
+                rhs *= -1.3f;
                 props->m_internalSolverData = rhs;
                 props->m_internalDataA = rhs + cp->m_normal.w;
             }

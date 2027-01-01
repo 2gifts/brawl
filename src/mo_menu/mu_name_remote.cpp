@@ -136,8 +136,6 @@ void attachRemoteModels(nw4r::g3d::ScnMdl* scnMdl, void* object) {
 }
 
 // The models of the part of the Wii Remote: a window with a text, three buttons and a cursor.
-// MATCH-ONLY: the function is not inlined into create, as in the original.
-#pragma dont_inline on
 void muNameTask::createRemoteModel(nw4r::g3d::ResFile* resFile, int priority) {
     MEMAllocator* allocator = gfHeapManager::getMEMAllocator(Heaps::MenuInstance);
     createObjResFile(sRemoteModels, 5, resFile, true, priority);
@@ -149,7 +147,6 @@ void muNameTask::createRemoteModel(nw4r::g3d::ResFile* resFile, int priority) {
     m_objects[Obj_RemoteItem1]->setFrameVisible(3.0f);
     m_objects[Obj_RemoteItem2]->setFrameVisible(2.0f);
 }
-#pragma dont_inline reset
 
 // Writes a text that is made of two texts of the file of texts around a name.
 void muNameTask::printBaseNameHelp(int msgIndexA, const u16* name, int msgIndexB, bool shown) {

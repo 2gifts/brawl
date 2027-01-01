@@ -69,7 +69,7 @@ void muWordOfSongTask::processDefault() {
     }
     if (m_state == 2 || m_state == 3) {
         for (int i = 0; i < m_count; i++) {
-            // MATCH-ONLY: written out instead of isBetween, so the end of the range is read after the start test.
+            // Written out like the fade-in test below (not isBetween): the end of the range is read after the start test.
             bool isShown;
             if (m_entries[i].m_start <= m_frame && m_frame <= m_entries[i].m_end) {
                 isShown = true;
@@ -158,7 +158,7 @@ bool muWordOfSongTask::isLoading() {
     if (!m_handleFade.isReady()) {
         return true;
     }
-    // MATCH-ONLY: explicit == false keeps the original branch layout for this check
+    // Compared with == false (as mu_proc_1p does); `!` gives another branch layout.
     if (m_handleWord.isReady() == false) {
         return true;
     }

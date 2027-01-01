@@ -67,7 +67,7 @@ class stAreaEventReciverKeyTrigger : public gfAreaEventReciver {
 public:
     bool* m_flag;                // 0x4
     stObsTriggerArea* m_owner;   // 0x8
-    virtual void reciveEvent(gfArea* area, const gfArea* other);
+    virtual void reciveEvent(const gfArea* area, const gfArea* other);
 };
 
 class stObsTriggerKeyArea : public stObsTriggerArea {
@@ -84,7 +84,7 @@ class stAreaEventReciverTruckTrigger : public gfAreaEventReciver {
 public:
     bool* m_flag;                // 0x4
     stObsTriggerArea* m_owner;   // 0x8
-    virtual void reciveEvent(gfArea* area, const gfArea* other);
+    virtual void reciveEvent(const gfArea* area, const gfArea* other);
 };
 
 class stObsTriggerTruckArea : public stObsTriggerArea {
@@ -108,7 +108,7 @@ void stObsTriggerEnemyDeadCheck::userProc() {
     }
 }
 
-void stAreaEventReciverKeyTrigger::reciveEvent(gfArea* area, const gfArea* other) {
+void stAreaEventReciverKeyTrigger::reciveEvent(const gfArea* area, const gfArea* other) {
     if (reinterpret_cast<const gfAreaGroupView*>(other)->m_kind == 3) {
         BaseItem* item = itManager::getInstance()->getItemFromAreaId(other->m_id);
         if (item != NULL && reinterpret_cast<BaseItemKeyView*>(item)->m_kind == 0x47) {
@@ -135,7 +135,7 @@ void stObsTriggerKeyArea::createArea(stGimmickAreaData* areaData, Vec2f pos) {
     }
 }
 
-void stAreaEventReciverTruckTrigger::reciveEvent(gfArea* area, const gfArea* other) {
+void stAreaEventReciverTruckTrigger::reciveEvent(const gfArea* area, const gfArea* other) {
     if (reinterpret_cast<const gfAreaGroupView*>(other)->m_kind == 2) {
         stGimmickInfo info;
         memset(&info, 0, sizeof(info));

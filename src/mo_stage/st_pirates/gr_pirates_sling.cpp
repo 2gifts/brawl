@@ -219,11 +219,7 @@ void grPiratesSling::updateSE(float deltaFrame) {
         if (m_mtxWork == NULL) {
             return;
         }
-        // MATCH-ONLY: coordinate temporaries preserve the order of the loads.
-        float z = m_mtxWork->m[2][3];
-        float y = m_mtxWork->m[1][3];
-        float x = m_mtxWork->m[0][3];
-        Vec3f pos(x, y, z);
+        Vec3f pos = m_mtxWork->getTranslation();
         m_sndGenerator.setPos(&pos);
         switch (m_motionId) {
         case 0:
@@ -301,11 +297,7 @@ void grPiratesSling::updateAI(float deltaFrame) {
     case State_Active:
     case State_Raising:
         if (m_mtxWork != NULL) {
-            // MATCH-ONLY: coordinate temporaries preserve MWCC register allocation.
-            float z = m_mtxWork->m[2][3];
-            float y = m_mtxWork->m[1][3];
-            float x = m_mtxWork->m[0][3];
-            Vec3f position(x, y, z);
+            Vec3f position = m_mtxWork->getTranslation();
             Vec2f corners[2];
             float left = position.m_x - 20.0f;
             float top = 20.0f + position.m_y;

@@ -1,9 +1,9 @@
-// MATCH-ONLY: the register order of Vec3fSub and Vec3fAdd that this unit has.
+// BYTES: the register order of the paired-single Vec3fSub and Vec3fAdd in this unit (as in so_target_search_unit).
 #define MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
 #define MT_VEC3F_ADD_FRESH_REGS
 #define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
 
-// MATCH-ONLY: this unit has an empty ExecCallbackA in the vtable of nw4r::g3d::ICalcWorldCallback.
+// The vtable of nw4r::g3d::ICalcWorldCallback in this unit has an empty ExecCallbackA.
 #define NW4R_G3D_CALC_WORLD_CALLBACK_A_EMPTY
 
 #include <types.h>
@@ -53,8 +53,8 @@ static muFigPair s_pair1(0xFF, 1);
 #include <ty/ty_fig_listmng.h>
 #include <ty/ty_fig_table.h>
 
-// MATCH-ONLY: the product of two vectors component by component, as in it_kinetic_energy.cpp and so_kinetic_energy_3f.cpp, with
-// the register order of MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST.
+// The paired-single product, component by component (mt_vector.h has no such function; so_target_search_unit and
+// if_adv_mngr have their own Vec3fMul the same way), with the register order of MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST.
 static inline void Vec3fMul(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
     register f32 frZ, frXY, frRhsZ, frLhsZ, frRhsXY, frLhsXY;
 
@@ -374,6 +374,9 @@ void tyFigListTask::processAnim() {
     sceneRoot->layerUpdateFrame(8);
 }
 
+// HYPOTHESIS: an accessor for the count of trophies that exist (the original keeps the count in the register of an inline result).
+static inline int getFigureCount() { return gmGetKindCountFigureExist(); }
+
 void tyFigListTask::calcFigure() {
     s8 x;
     s8 y;
@@ -399,8 +402,7 @@ void tyFigListTask::calcFigure() {
         unk5B4[5]->setFrameFlg(*(int*)unk50->unk10, 4);
         unk5F0->printIndex(1, *(u32*)&unk50->unk18[0], NULL);
         char text[0x20];
-        // MATCH-ONLY: the comma expression picks the register of the count.
-        int count = (0, gmGetKindCountFigureExist());
+        int count = getFigureCount();
         sprintf(text, "(%d/%d)", unk48->getTotalId(unk64C, unk598 == 0), count);
         unk5F0->printf(2, text);
         g_sndSystem->playSE(snd_se_system_cursor, -1, 0, 0, -1);
@@ -422,8 +424,7 @@ void tyFigListTask::calcFigure() {
         unk5B4[5]->setFrameFlg(*(int*)unk50->unk10, 4);
         unk5F0->printIndex(1, *(u32*)&unk50->unk18[0], NULL);
         char text[0x20];
-        // MATCH-ONLY: the comma expression picks the register of the count.
-        int count = (0, gmGetKindCountFigureExist());
+        int count = getFigureCount();
         sprintf(text, "(%d/%d)", unk48->getTotalId(unk64C, unk598 == 0), count);
         unk5F0->printf(2, text);
         g_sndSystem->playSE(snd_se_system_cursor, -1, 0, 0, -1);
@@ -652,7 +653,7 @@ int tyFigListTask::calcTextPad(s8* x, s8* y, bool* reset) {
 }
 
 void tyFigListTask::calcCamera() {
-    // MATCH-ONLY: declared at the top, so that its stack slot lies above the texts.
+    // Declared at the top: its stack slot lies above the texts.
     const char* models[5];
     Vec3f move;
     move.m_x = move.m_y = move.m_z = 0.0f;

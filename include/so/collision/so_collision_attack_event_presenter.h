@@ -44,6 +44,9 @@ public:
     };
 
     soCollisionAttackEventObserver(short unitID) : soEventObserver<soCollisionAttackEventObserver>(unitID) {};
+#ifdef SO_OBSERVER_BASE_INLINE_DTOR // opt-in (the Enemy): an explicit empty destructor, its weak copy follows the constructor that needs it
+    ~soCollisionAttackEventObserver() { }
+#endif
 #ifdef SO_COLLISION_ATTACK_OBSERVER_DTOR
     ~soCollisionAttackEventObserver(); // opt-in: so_reflect_module_impl emits the destructor out of line
 #endif
@@ -57,12 +60,12 @@ public:
 #if defined(SO_COLLISION_ATTACK_OBSERVER_ADD_LATE)
     // BYTES: through the out-of-class forwarder (opt-in): the wrapper RTTI is made last in the pending-template sweep
     virtual void addObserver(short param1, s8 param2) { addObserverSubLate(param1, this, param2); }
-#elif defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE)
+#elif defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_OBSERVER_INTERFACES_NATIVE) || defined(SO_EVENT_OBSERVER_ALL_INLINE)
     virtual void addObserver(short param1, s8 param2) { addObserverSub(param1, this, param2); } // BYTES: the owning unit's weak copy; the #else units call the sora_melee instance
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
-#if defined(SO_EVENT_OBSERVER_DEFAULTS_INLINE) || defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR)
+#if defined(SO_EVENT_OBSERVER_DEFAULTS_INLINE) || defined(SO_STATUS_MODULE_IMPL_DEFINE_CTOR) || defined(SO_OBSERVER_INTERFACES_NATIVE) || defined(SO_EVENT_OBSERVER_ALL_INLINE)
     // Opt-in per unit (the Enemy): its observer vtable has a null slot for the handler and a weak copy of the default
     // check, so the original header declared the one pure and defined the other inline.
     virtual void notifyEventCollisionAttack(float power, const soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser) = 0;

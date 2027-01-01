@@ -11,6 +11,7 @@
 #include <revolution/OS/OSAlarm.h>
 #include <revolution/OS/OSInterrupt.h>
 #include <revolution/OS/OSThread.h>
+#include <revolution/SI/SISamplingRate.h>
 #include <sr/sr_common.h>
 #include <types.h>
 
@@ -132,10 +133,9 @@ public:
 };
 extern Network g_Network;
 
-// Unnamed SDK functions (PAD / WPAD / KPAD) and Brawl helpers
+// SDK functions (PAD / WPAD / KPAD) and Brawl helpers
 extern "C" {
-void fn_801E74C8(int);
-void fn_80215E68();
+BOOL PADInit();
 void WPADGetWorkMemorySize();
 void WPADRegisterAllocator(void* (*)(u32), u8 (*)(void*));
 void KPADInit();
@@ -144,8 +144,8 @@ void KPADSetAccParam(int, float, float);
 int WPADIsDpdEnabled(int);
 void WPADControlDpd(int, int, int);
 void WPADSetConnectCallback(int, void (*)(int));
-void fn_80215FC4(PadStatusRaw*);
-void fn_80215C54(u32);
+u32 PADRead(PadStatusRaw*);
+BOOL PADReset(u32);
 int KPADRead(int, KpadStatusRaw*, int);
 void PADControlMotor(int, int);
 void WPADControlMotor(int, int);
@@ -348,8 +348,8 @@ gfPadSystem::gfPadSystem() {
     m_gameData = 0;
     m_0xb70 = 0;
 
-    fn_801E74C8(0xB);
-    fn_80215E68();
+    SISetSamplingRate(0xB);
+    PADInit();
     WPADGetWorkMemorySize();
     WPADRegisterAllocator(fn_80028808, fn_80028818);
     KPADInit();
@@ -454,7 +454,7 @@ void gfPadSystem::updateLow() {
 
 void gfPadSystem::updateLowGC(gfPadStatus* dest) {
     PadStatusRaw status[4];
-    fn_80215FC4(status);
+    PADRead(status);
     u32 mask = m_0x944;
     u32 resetMask = 0;
     for (int i = 0; i < 4; i++) {
@@ -470,7 +470,7 @@ void gfPadSystem::updateLowGC(gfPadStatus* dest) {
     }
     m_0x944 = mask;
     if (resetMask) {
-        fn_80215C54(resetMask);
+        PADReset(resetMask);
     }
     PadStatusRaw* st = status;
     for (int i = 0; i < 4; i++) {
@@ -522,36 +522,36 @@ static PadMapEntry s_nunchukZ = { 0x00800000, 0x0010, 0 };
 static float s_stickPow = 1.2f;
 static float s_stickScale = 100.0f;
 
-static inline u32 mapButtons(u32 buttons, PadMapEntry* table, int count) {
-    u32 out = 0;
+static inline void mapButtons(u32& out, const PadMapEntry* table, u32 buttons, int count) {
     for (int i = 0; i < count; table++, i++) {
-        if (table->in & buttons) {
+        if (buttons & table->in) {
             out |= table->out;
         }
     }
-    return out;
 }
 
-static inline float stickCurve(float r, float p) {
-    float v = 127.0f * r / s_stickScale;
+static inline float stickCurve(float r, float scale, float p) {
+    float v = 127.0f * r / scale;
     float s = 1.0f;
     if (v < 0.0f) {
         s = -1.0f;
     }
     v = nw4r::math::FSelect(v - -1.0f, v, -1.0f);
     v = nw4r::math::FSelect(v - 1.0f, 1.0f, v);
-    return s * (float)pow((float)fabs(v), p);
+    return s * (float)pow((float)fabs(v), p) * s_stickScale;
 }
 
 static inline void setButtons(gfPadStatus* pad, u32 buttons) {
-    pad->m_buttonsHeld.bits = pad->m_buttonsCurrentFrame2.bits;
-    u32 prev = pad->m_buttonsHeld.bits;
+    u32 prev = pad->m_buttonsCurrentFrame2.bits;
+    pad->m_buttonsHeld.bits = prev;
     u32 diff = buttons ^ prev;
+    u32 pressed = buttons & diff;
+    u32 released = prev & diff;
     pad->m_buttonsCurrentFrame.bits = buttons;
     pad->m_buttonsCurrentFrame2.bits = buttons;
-    pad->m_buttonsPressedThisFrame.bits = buttons & diff;
-    pad->m_buttonsReleasedThisFrame.bits = prev & diff;
-    pad->m_buttonsPressedThisFrame2.bits = buttons & diff;
+    pad->m_buttonsPressedThisFrame.bits = pressed;
+    pad->m_buttonsReleasedThisFrame.bits = released;
+    pad->m_buttonsPressedThisFrame2.bits = pressed;
 }
 
 void gfPadSystem::updateLowWii(gfPadStatus* dest) {
@@ -565,10 +565,10 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
         u8* count = &s_wiiRetryCount[i];
         if (n <= 0) {
             padInitBegin(pad);
-            int retry = (s8)*count;
+            u8 retry = *count;
             padInitBody(pad);
             padInitError(pad);
-            if (retry > 0) {
+            if ((s8)retry > 0) {
                 pad->m_error = gfPadError::NONE;
                 *count = retry - 1;
             } else {
@@ -610,7 +610,8 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
         switch (devType) {
         case 0:
         case 0xFB: {
-            u32 buttons = mapButtons(status[0].hold, &map[0], 14);
+            u32 buttons = 0;
+            mapButtons(buttons, &map[0], status[0].hold, 14);
             setButtons(pad, buttons);
             pad->m_stickX = 0;
             pad->m_stickY = 0;
@@ -628,10 +629,11 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
             break;
         }
         case 1: {
-            u32 buttons = mapButtons(status[0].hold, &map[14], 15);
+            u32 buttons = 0;
+            mapButtons(buttons, &map[14], status[0].hold, 15);
             setButtons(pad, buttons);
-            pad->m_stickX = (int)(stickCurve(status[0].fs.stickX, s_stickPow) * s_stickScale);
-            pad->m_stickY = (int)(stickCurve(status[0].fs.stickY, s_stickPow) * s_stickScale);
+            pad->m_stickX = (int)stickCurve(status[0].fs.stickX, s_stickScale, s_stickPow);
+            pad->m_stickY = (int)stickCurve(status[0].fs.stickY, s_stickScale, s_stickPow);
             pad->m_subStickX = 0;
             pad->m_subStickY = 0;
             pad->_0x18 = status[0].accX;
@@ -648,13 +650,7 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
             if (status[0].hold & zEntry->in) {
                 buttons = zEntry->out;
             }
-            PadMapEntry* p = &map[29];
-            for (int j = 0; j < 15; j++) {
-                if (status[0].cl.hold & p->in) {
-                    buttons |= p->out;
-                }
-                p++;
-            }
+            mapButtons(buttons, &map[29], status[0].cl.hold, 15);
             if (buttons & 0xC000) {
                 buttons |= 0x10;
             }

@@ -25,6 +25,15 @@ class soArticle;
 #include <wn/snake/wn_snake_trench_mortar_bullet_def.h>
 #include <wn/wn_owner_weapon.h>
 
+// The article-side manage module: the native teardown destroys it as a base subobject.
+// BYTES: declared before the pool, so that its vtable and type information come after the ones of the pool templates.
+class wnSnakeTrenchMortarGenerateArticleManageModuleImpl : public soGenerateArticleManageModuleImpl {
+public:
+    wnSnakeTrenchMortarGenerateArticleManageModuleImpl(soModuleAccesser* acc, soArray<soArticle*>* articles,
+                                                       soArticleMediator* mediator, soArray<soArticleEventObserver>* observers) :
+        soGenerateArticleManageModuleImpl(acc, articles, mediator, observers) { }
+};
+
 // ---- the shell pool of the mortar --------------------------------------------------------------------------------------
 // The three shells are built in place, one holder each, from the owner's kind pair, heap and the shell data block.
 typedef soKindInfoGeneric<2, 19> wnSnakeTrenchMortarKindInfo;
@@ -224,14 +233,6 @@ public:
     virtual void offFull();
 };
 
-// The article-side manage module: the native teardown destroys it as a base subobject.
-class wnSnakeTrenchMortarGenerateArticleManageModuleImpl : public soGenerateArticleManageModuleImpl {
-public:
-    wnSnakeTrenchMortarGenerateArticleManageModuleImpl(soModuleAccesser* acc, soArray<soArticle*>* articles,
-                                                       soArticleMediator* mediator, soArray<soArticleEventObserver>* observers) :
-        soGenerateArticleManageModuleImpl(acc, articles, mediator, observers) { }
-};
-
 template <class BC>
 class soGenerateArticleManageModuleBuilder;
 template <class Mediator>
@@ -242,7 +243,10 @@ class soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildCon
     soSelectInstanceHolder<Mediator, soArticleMediatorNull> m_mediator;
     wnSnakeTrenchMortarGenerateArticleManageModuleImpl m_module;
 public:
-    soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) __attribute__((never_inline)); // defined in the unit, where the original emits it
+    // The article constructor calls this constructor out of line (a copy of its own in the unit).
+    soGenerateArticleManageModuleBuilder(soModuleAccesser* acc) __attribute__((never_inline)) :
+        m_articles(), m_observers(BC::ArticleCount, 0), m_mediator(acc),
+        m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
     ~soGenerateArticleManageModuleBuilder() { }
     void* getModule() { return &m_module; }
     soArticleMediator* getMediator() { return m_mediator.getMediator(); }
@@ -288,24 +292,8 @@ public:
 };
 #endif
 
-template <>
-class wnWeaponBuilder<wnSnakeTrenchMortarModuleAccesserBuildConfig> : public Weapon {
-protected:
-    wnModuleAccesserBuilder<wnSnakeTrenchMortarModuleAccesserBuildConfig> m_modules;
-    // HYPOTHESIS: as in the C4 switch builder; the native disabled command units take a word each.
-    u32 m_modulesPad[1];
-public:
-    template <class BuildData>
-    wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const BuildData& bd,
-                    bool weaponFlag = true) :
-        Weapon(name, bd.m_kind, bd.m_data, articleId, &info, this->m_modules.getModuleAccesser(), weaponFlag),
-        m_modules(this, bd) {
-        Weapon::initialize();
-    }
-    virtual ~wnWeaponBuilder() { }
-    virtual void deactivateDescendantForce() { wnDeactivateArticleDescendants(m_modules.m_generateArticleBuilder); }
-};
-
+// The launcher has no common energies: its unit defines WN_WEAPON_NO_COMMON_ENERGIES. BYTES: an instance of the one builder
+// template, so that its members are emitted after the article module's.
 class wnSnakeTrenchMortar : public wnWeaponBuilder<wnSnakeTrenchMortarModuleAccesserBuildConfig> {
 public:
     float unk7CE0; // HYPOTHESIS: the constructor clears these two words

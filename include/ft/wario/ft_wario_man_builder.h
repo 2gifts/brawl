@@ -55,7 +55,7 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
     virtual void change(void* unk1, int unk2);
     virtual void setupChangeSucceedWork(void* changeSucceedWork);
-    virtual void changeSucceedCore(void* changeSucceedWork, int unk2);
+    virtual void changeSucceedCore(const void* changeSucceedWork, int unk2);
     virtual void processUpdate();
     virtual void processFixPosition();
 };

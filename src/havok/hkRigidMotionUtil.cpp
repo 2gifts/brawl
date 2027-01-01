@@ -1,5 +1,5 @@
 // Havok translation unit hkRigidMotionUtil.o (main.dol 0x802E61F0-0x802E7878).
-// Partly decompiled. Functions in address order:
+// Functions in address order:
 //   0x802E61F0  1496  hkRigidMotionUtilStep
 //   0x802E67C8  1344  _stepMotionState
 //   0x802E6D08     8  hkAddByteOffset<8hkMotion>
@@ -11,7 +11,7 @@
 //   0x802E7554   788  hkRigidMotionUtilApplyAccumulators
 //   0x802E7868     8  getSumAngularVel
 //   0x802E7870     8  setDeactivationCounter
-// Opt-in: the quaternion product reads the real parts through references.
+// Opt-in: the quaternion product reads the real parts through the accessor.
 #define HK_QUATERNION_SETMUL_REAL_REFS
 #include <havok/hkMotion.h>
 #include <havok/hkRigidMotionUtil.h>
@@ -30,8 +30,6 @@
 // velocities are clipped to the motion state's maxima and integrated (the rotation through a polynomial
 // approximation of the half-angle quaternion), and the transform is rebuilt from the new end pose. Inlined by
 // hkRigidMotionUtilStep; its weak copy is called by the two loops compiled without inlining.
-// TODO: clean up (weak copy 93.0: the target keeps dq.w in f31 for the quaternion product; the inlined copy in
-// hkRigidMotionUtilStep 89.8 numbers its hoisted constants 0.5f / 3.0f after the polynomial ones).
 inline void hkSweptTransformUtil::_stepMotionState(const hkStepInfo& info, hkVector4& linearVelocity,
                                                    hkVector4& angularVelocity, hkMotionState& motionState) {
     hkSweptTransform& st = motionState.m_sweptTransform;
@@ -39,7 +37,7 @@ inline void hkSweptTransformUtil::_stepMotionState(const hkStepInfo& info, hkVec
     st.m_centerOfMass0.w = info.m_startTime;
     hkReal linVelSq = linearVelocity.lengthSquared3();
     if (linVelSq > motionState.m_maxLinearVelocity * motionState.m_maxLinearVelocity) {
-        linearVelocity.mul4(motionState.m_maxLinearVelocity * hkVector4_sqrtInverse(linVelSq));
+        linearVelocity.mul4(motionState.m_maxLinearVelocity * hkVector4_sqrtInverseEstimate(linVelSq));
     }
     st.m_centerOfMass1.addMul4(info.m_deltaTime, linearVelocity);
     st.m_centerOfMass1.w = info.m_invDeltaTime;
@@ -47,32 +45,31 @@ inline void hkSweptTransformUtil::_stepMotionState(const hkStepInfo& info, hkVec
     st.m_rotation0 = rotation;
     hkQuaternion dq;
     dq.m_vec.setMul4(0.5f * info.m_deltaTime, angularVelocity);
-    hkReal maxAngle = info.m_deltaTime * motionState.m_maxAngularVelocity;
     // x = (angle / pi)^2 with angle = 2 |dq|; the clip keeps it below 0.9.
     hkReal x = 0.40528470f * dq.m_vec.lengthSquared3();
+    hkReal maxAngle = info.m_deltaTime * motionState.m_maxAngularVelocity;
     hkReal clip = (0.9f < maxAngle) ? 0.9f : maxAngle;
     if (x <= clip * clip) {
         hkReal x2 = x * x;
-        dq.m_vec.w = 1.0f - 0.82294798f * x - 0.13052900f * x2 - x2 * (0.04440800f * x);
+        hkReal dw = 1.0f - 0.82294798f * x - 0.13052900f * x2 - x2 * (0.04440800f * x);
+        dq.m_vec.w = dw;
     } else {
-        hkReal scale = clip * hkVector4_sqrtInverse(x);
+        hkReal scale = clip * hkVector4_sqrtInverseEstimate(x);
         x = clip * clip;
         hkReal x2 = x * x;
         angularVelocity.mul4(scale);
         dq.m_vec.mul4(scale);
-        dq.m_vec.w = 1.0f - 0.82294798f * x - 0.13052900f * x2 - x2 * (0.04440800f * x);
+        hkReal dw = 1.0f - 0.82294798f * x - 0.13052900f * x2 - x2 * (0.04440800f * x);
+        dq.m_vec.w = dw;
     }
     rotation.setMul(dq, rotation);
     hkReal lenSq = rotation.m_vec.lengthSquared4();
-    hkReal inv = (0.0f != lenSq) ? hkVector4_sqrtInverse(lenSq) : 0.0f;
+    hkReal inv = lenSq ? hkVector4_sqrtInverseEstimate(lenSq) : 0.0f;
     rotation.m_vec.mul4(inv);
     motionState.m_deltaAngle.setAdd4(dq.m_vec, dq.m_vec);
-    motionState.m_deltaAngle.w = 3.14159274f * (1.0f / hkVector4_sqrtInverse(x));
+    motionState.m_deltaAngle.w = 3.14159274f * (1.0f / hkVector4_sqrtInverseEstimate(x));
     st.m_rotation1 = rotation;
-    ((hkRotation&)motionState.m_transform.getRotation()).set(st.m_rotation1);
-    hkVector4 centerShift;
-    centerShift._setRotatedDir(motionState.m_transform.getRotation(), st.m_centerOfMassLocal);
-    motionState.m_transform.m_translation.setSub4(st.m_centerOfMass1, centerShift);
+    calcTransAtT1(st, motionState.m_transform);
 }
 
 // Steps the motions of the entities over the step without touching their velocities (no forces, no solver).
@@ -80,10 +77,12 @@ void hkRigidMotionUtil::hkRigidMotionUtilStep(const hkStepInfo& info, hkEntity**
                                               int motionOffset) {
     for (int i = numEntities - 1; i >= 0; entities++, i--) {
         hkMotion* motion = (hkMotion*)((char*)*entities + motionOffset);
-        hkMotionState& ms = motion->m_motionState;
-        hkSweptTransformUtil::_stepMotionState(info, motion->m_linearVelocity, motion->m_angularVelocity, ms);
+        hkSweptTransformUtil::_stepMotionState(info, motion->m_linearVelocity, motion->m_angularVelocity,
+                                               motion->getMotionState());
     }
 }
+
+template hkMotion* hkAddByteOffset<hkMotion>(hkMotion*, int);
 
 // BYTES: the two step loops are compiled without inlining; every accessor is a call to its out-of-line copy.
 #pragma push
@@ -140,6 +139,26 @@ void hkRigidMotionUtil::hkRigidMotionUtilApplyForcesAndStep(const hkStepInfo& in
 }
 
 #pragma pop
+
+// Lane-wise reciprocal. A zero w lane gives 1.0f.
+void hkVector4::setReciprocal4(const hkVector4& a) {
+    x = 1.0f / a.x;
+    y = 1.0f / a.y;
+    z = 1.0f / a.z;
+    if (a.w != 0.0f) {
+        w = 1.0f / a.w;
+    } else {
+        w = 1.0f;
+    }
+}
+
+// Lane-wise product in place: this *= a.
+void hkVector4::mul4(const hkVector4& a) {
+    x *= a.x;
+    y *= a.y;
+    z *= a.z;
+    w *= a.w;
+}
 
 // max(a, b) inline (the step loops above call hkMath::max2f out of line).
 static inline hkReal hkRigidMotionUtil_max2(hkReal a, hkReal b) { return a > b ? a : b; }
@@ -294,27 +313,6 @@ void hkRigidMotionUtil::hkRigidMotionUtilApplyAccumulators(const hkStepInfo& inf
     }
 }
 #pragma pop
-
-// Lane-wise reciprocal. A zero w lane gives 1.0f.
-void hkVector4::setReciprocal4(const hkVector4& a) {
-    const hkReal one = 1.0f;
-    x = one / a.x;
-    y = one / a.y;
-    z = one / a.z;
-    if (a.w != 0.0f) {
-        w = one / a.w;
-    } else {
-        w = one;
-    }
-}
-
-// Lane-wise product in place: this *= a.
-void hkVector4::mul4(const hkVector4& a) {
-    x *= a.x;
-    y *= a.y;
-    z *= a.z;
-    w *= a.w;
-}
 
 hkVector4* hkVelocityAccumulator::getSumAngularVel() {
     return reinterpret_cast<hkVector4*>(reinterpret_cast<char*>(this) + 0x50);

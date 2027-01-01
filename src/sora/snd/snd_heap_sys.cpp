@@ -182,10 +182,8 @@ s32 sndHeapSys::getUseHeapId(s32 heapLevel, SndGroupID groupId, s32 size) {
     return slot;
 }
 
-// Records the group in a free table entry and returns its handle (the slot and the number of groups already in it),
-// or -1 when the table is full.
-// The number of loaded groups in a heap slot plus one: the number the next group gets (0 for an unused slot).
-static inline s32 getNextGroupNumber(sndHeapSys* sys, int slot) {
+// HYPOTHESIS: inline helper. The number of loaded groups in a heap slot, minus one (-1 when the slot is unused or holds none).
+static inline s32 getLastGroupNumber(sndHeapSys* sys, int slot) {
     s32 loaded = -1;
     nw4r::snd::SoundHeap* heap = &sys->m_heapArr[slot];
     if (heap->IsValid()) {
@@ -199,20 +197,23 @@ static inline s32 getNextGroupNumber(sndHeapSys* sys, int slot) {
                 loaded++;
             }
         }
-        return loaded + 1;
     }
-    return 0;
+    return loaded;
 }
 
-// Records the group in a free table entry and returns its handle (the entry, the slot and the number of groups
-// already in it), or -1 when the table is full.
+// Reserves the level after the last loaded group of the heap slot.
 s32 sndHeapSys::reserveNextHeapLevel(s32 slot, SndGroupID groupId, s32 size) {
-    s32 count = getNextGroupNumber(this, slot);
+    return reserveHeapLevel(slot, groupId, getLastGroupNumber(this, slot) + 1, size);
+}
+
+// Records the group in a free table entry and returns its handle (the entry, the slot and the given level), or -1 when
+// the table is full.
+s32 sndHeapSys::reserveHeapLevel(s32 slot, SndGroupID groupId, s32 level, s32 size) {
     s32 handle = -1;
-    if (count >= 0 && m_heapArr[slot].IsValid()) {
+    if (level >= 0 && m_heapArr[slot].IsValid()) {
         for (u32 i = 0; i < 30; i++) {
             if (m_groups[i].m_isLoaded == 0) {
-                handle = (m_groups[i].m_index << 16) | ((slot & 0xFF) << 8) | (count & 0xFF);
+                handle = (m_groups[i].m_index << 16) | ((slot & 0xFF) << 8) | (level & 0xFF);
                 m_groups[i].m_isLoaded = 1;
                 m_groups[i].m_level = slot;
                 m_groups[i].m_groupId = groupId;
@@ -229,12 +230,22 @@ void sndHeapSys::saveState(SndGroupID groupId, s32 slot) {
     m_heapArr[slot].SaveState();
 }
 
+// HYPOTHESIS: small inline accessors (the entry of the group table, and the group count in byte 3 of a handle).
+static inline sndHeapSys::sndHeapGroup* getGroup(sndHeapSys* heap, u32 i) {
+    if (i < 30) {
+        return &heap->m_groups[i];
+    }
+    return NULL;
+}
+static inline s32 getCount(s32 handle) { return handle & 0xFF; }
+
 // Forgets the groups that were loaded under the handle (every dynamic heap when the slot is 0x1B and the handle 0).
 void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
+    u32 i;
     s32 level = (handle >> 8) & 0xFF;
-    s32 count = handle & 0xFF;
+    s32 count = getCount(handle);
     if (slot == 0x1B && handle == 0) {
-        for (u32 i = 0; i < 30; i++) {
+        for (i = 0; i < 30; i++) {
             if (m_groups[i].m_isLoaded != 0 && (m_groups[i].m_level == 1 || (m_groups[i].m_level >= 3 && m_groups[i].m_level <= 6))) {
                 m_groups[i].m_isLoaded = 0;
             }
@@ -246,8 +257,8 @@ void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
         m_heapCurrSizeArr[6] = 0;
         return;
     }
-    for (u32 i = 0; i < 30; i++) {
-        sndHeapGroup* group = (i < 30) ? &m_groups[i] : NULL;
+    for (i = 0; i < 30; i++) {
+        sndHeapGroup* group = getGroup(this, i);
         if (group->m_isLoaded != 0 && group->m_level == level && handle == group->m_handle) {
             m_heapCurrSizeArr[level] -= group->m_size;
             group->m_isLoaded = 0;
@@ -264,10 +275,12 @@ void sndHeapSys::reserveFreeGroup(s32 handle, s32 slot) {
     }
 }
 
+static inline s32 getHandleCount(s32 handle) { return handle & 0xFF; }
+
 // Rolls the heap of the handle back to the state it had before the group was loaded.
 void sndHeapSys::freeGroup(s32 handle, s32 slot) {
     s32 level = (handle >> 8) & 0xFF;
-    s32 count = handle & 0xFF;
+    s32 count = getHandleCount(handle);
     if (slot == 0x1B && handle == 0) {
         m_heapArr[1].LoadState(0);
         for (u32 i = 3; i <= 6; i++) {
@@ -291,7 +304,7 @@ void sndHeapSys::freeGroup(s32 handle, s32 slot) {
 
 s32 sndHeapSys::isLoaded(SndGroupID groupId) {
     for (u32 i = 0; i < 30; i++) {
-        sndHeapGroup* group = (i < 30) ? &m_groups[i] : NULL;
+        sndHeapGroup* group = getGroup(this, i);
         if (group != NULL && group->m_isLoaded != 0 && group->m_groupId == groupId) {
             return 1;
         }

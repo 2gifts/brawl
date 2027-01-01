@@ -187,9 +187,7 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
     if (shorter < 32) {
         for (int d = 0; d < delPairs.getSize(); d++) {
             for (int n = 0; n < newPairs.getSize(); n++) {
-                hkBroadPhaseHandlePair& b = delPairs[d];
-                hkBroadPhaseHandlePair& a = newPairs[n];
-                if ((a.m_a == b.m_a && a.m_b == b.m_b) || (a.m_b == b.m_a && a.m_a == b.m_b)) {
+                if ((newPairs[n].m_a == delPairs[d].m_a && newPairs[n].m_b == delPairs[d].m_b) || (newPairs[n].m_b == delPairs[d].m_a && newPairs[n].m_a == delPairs[d].m_b)) {
                     newPairs.removeAt(n);
                     delPairs.removeAt(d--);
                     break;

@@ -325,14 +325,14 @@ void hkMultiSphereAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody&
     hkMotionState* childMotion = &motion;
     hkMultiSphereAgent_copyMotionState(motion, *(const hkMotionState*)bodyA.m_motion);
     hkSphereShape sphere(0.0f);
-    hkCdBody childBody(&bodyA);
-    childBody.m_motion = (hkMotion*)childMotion;
+    hkCdBody childBody(&bodyA, childMotion);
     int typeB = bodyB.m_shape->getType();
+    const hkVector4* spheres = shape->m_spheres;
     for (int i = 0; i < getNumSpheres(shape); i++) {
-        const hkVector4& s = getSphere(shape, i);
+        const hkVector4& s = spheres[i];
         hkVector4 center;
         center._setRotatedDir(motion.m_transform.m_rotation, s);
-        const hkVector4& pos = ((const hkMotionState*)bodyA.m_motion)->m_transform.m_translation;
+        const hkVector4& pos = bodyA.getTransform().m_translation;
         motion.m_transform.m_translation.x = pos.x + center.x;
         motion.m_transform.m_translation.y = pos.y + center.y;
         motion.m_transform.m_translation.z = pos.z + center.z;
@@ -604,32 +604,24 @@ extern "C" char lbl_8059EF90[3]; // "Et"
 #pragma push
 #pragma inline_max_auto_size(2000)
 void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdBody& b, hkProcessCollisionInput& input, void* out) {
-    {
-        char* end;
-        char* limit;
-        hkMonitorStream* mStream;
-        mStream = &hkMonitorStream::getInstance();
-        limit = mStream->unkC;
-        end = mStream->unk4;
-        if (hkBool(end < limit)) {
-            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
-            h->m_name = lbl_80486EA0;
-            h->m_time = hkMonitorStream_getTicks();
-            mStream->unk4 = (char*)(h + 1);
-        }
-    }
+    HK_MONITOR_TIMER_COMMAND_END_FIRST(lbl_80486EA0);
     const hkTriangleShape* triB = (const hkTriangleShape*)b.getShape();
     hkVector4 triVertices[3];
     const hkMultiSphereShape* msA = (const hkMultiSphereShape*)a.getShape();
     hkVector4Util::transformPoints(b.getTransform(), triB->getVertices(), 3, triVertices);
     const hkVector4* localSpheres = msA->m_spheres;
-    int numSpheres = msA->m_numSpheres;
+    // MATCH-ONLY: keep the count in the original register in both collision paths.
+    int numSpheres[1];
+    numSpheres[0] = msA->m_numSpheres;
     hkVector4 worldSpheres[8];
-    hkVector4Util::transformPoints(a.getTransform(), localSpheres, numSpheres, worldSpheres);
+    hkVector4Util::transformPoints(a.getTransform(), localSpheres, numSpheres[0], worldSpheres);
     hkProcessCollisionOutput& output = *(hkProcessCollisionOutput*)out;
     const hkVector4* spherePos = worldSpheres;
-    for (int i = numSpheres - 1; i >= 0; localSpheres++, spherePos++, i--) {
-        hkSimdReal radiusSum = localSpheres->w + triB->m_radius;
+    for (int i = numSpheres[0] - 1; i >= 0; spherePos++, localSpheres++, i--) {
+        hkReal triangleRadius;
+        hkReal sphereRadius = localSpheres->w;
+        triangleRadius = triB->m_radius;
+        hkSimdReal radiusSum = sphereRadius + triangleRadius;
         hkCollideTriangleUtil::ClosestPointTriangleResult result;
         hkCollideTriangleUtil::closestPointTriangle(*spherePos, triVertices, *(const hkVector4*)m_closestPointTriangleCache, result);
         if (result.m_distance < radiusSum + input.getTolerance()) {
@@ -651,20 +643,7 @@ void hkMultiSphereTriangleAgent::processCollision(const hkCdBody& a, const hkCdB
             m_contactPointId[i] = 0xFFFF;
         }
     }
-    {
-        char* end;
-        char* limit;
-        hkMonitorStream* mStream;
-        mStream = &hkMonitorStream::getInstance();
-        limit = mStream->unkC;
-        end = mStream->unk4;
-        if (hkBool(end < limit)) {
-            hkMonitorStream::TimerCommand* h = (hkMonitorStream::TimerCommand*)end;
-            h->m_name = lbl_8059EF90;
-            h->m_time = hkMonitorStream_getTicks();
-            mStream->unk4 = (char*)(h + 1);
-        }
-    }
+    HK_MONITOR_TIMER_COMMAND_END_FIRST(lbl_8059EF90);
 }
 #pragma pop
 

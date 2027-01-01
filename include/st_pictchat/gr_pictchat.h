@@ -1,5 +1,13 @@
 #pragma once
 
+#ifdef GR_UNIT_CLASS_FIRST
+#include <gr/gr_yakumono.h>
+#include <yk/yk_data.h>
+#include <st/st_data_container.h>
+#include <snd/snd_3d_generator.h>
+class Message;
+class grCollisionJoint;
+#else
 #include <StaticAssert.h>
 #include <ai/ai_mgr.h>
 #include <gf/gf_archive.h>
@@ -29,6 +37,8 @@
 
 #include <st_pictchat/st_pictchat.h>
 
+#endif
+
 // The base ground of the stage. The grounds that move have the state (the step of their sequence) and a timer.
 class grPictchat : public grYakumono {
 protected:
@@ -41,6 +51,10 @@ public:
     virtual ~grPictchat();
 };
 static_assert(sizeof(grPictchat) == 0x158, "Class is wrong size!");
+
+#ifdef GR_UNIT_CLASS_FIRST
+#include <st/se_util.h>
+#endif
 
 // The background. It shows the name of the fighter whose picture is drawn, in the font of the stage, and turns the floor of
 // the model off (the joint of its collision) when the picture is the last one (0x13).
@@ -369,6 +383,7 @@ public:
 };
 static_assert(sizeof(grPictchatPict027) == 0x2A4, "Class is wrong size!");
 
+#ifndef GR_UNIT_CLASS_FIRST
 // The ladder of the picture (it is there while the picture is).
 class grPictchatLadder : public grGimmickLadder {
 protected:
@@ -520,3 +535,5 @@ public:
     static grPictchatAttack007* create(int mdlIndex, const char* tgtNodeName, const char* taskName);
 };
 static_assert(sizeof(grPictchatAttack007) == 0x170, "Class is wrong size!");
+
+#endif

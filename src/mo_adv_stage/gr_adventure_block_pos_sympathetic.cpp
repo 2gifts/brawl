@@ -23,8 +23,8 @@ grAdventureBlockSympatheticManager* grAdventureBlockSympatheticManager::create(s
 
 // One block per model node but the root: each block is attached under the group, numbered from 1, given the group's
 // gimmick record and collision, and appended to the group's list.
-// MATCH-ONLY: the loop sits in a file-level inline helper because, written as the member body itself, MWCC numbers the
-// saved registers differently (this, archive and the block swap r25-r27); createBlock is a one-call wrapper of it.
+// BYTES: the loop is an inline helper that createBlock calls, as ft_szerosuit's activateArmorCall (in the member body:
+// same instructions, other saved registers, 98.07%).
 static inline void createBlocks(grAdventureBlockSympatheticManager* manager, gfArchive* archive) {
     nw4r::g3d::ResMdl resMdl = manager->m_sceneModels[0]->m_resMdl;
     grGimmickBlockSympathetic* block;
@@ -179,7 +179,7 @@ void grAdventureBlockSympatheticManager::invalidatedByCameraClipping() {
 // BYTES: Vec3f::length, inline in this unit (the same form as in gr_adventure_block_mng.cpp)
 static inline float blockSympatheticLength(Vec3f& v) {
     float lengthSquared = v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z;
-    // MATCH-ONLY: retain the original fabs double temporary and frsp at conversion
+    // The absolute value is rounded from a double temporary (fabs, then frsp), as in gr_adventure_mine_manager.
     double absolute = __fabs(lengthSquared);
     float magnitude = absolute;
     if (magnitude <= 1.17549435e-38f) {

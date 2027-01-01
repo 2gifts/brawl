@@ -1,11 +1,12 @@
 // The history array of the module has the sora_melee constructor / destructor (see em/em_ai_module_impl.h).
 #define EM_AI_MODULE_IMPL_BUILDER
-// MATCH-ONLY: like the Enemy unit, the observer bases are built by the sora_melee copies of the event observer
-// constructor and of soEventObserver::initialize (EM_ENEMY_BUILDER would also do it, but it conflicts with
-// ft/ft_manager.h).
+// BYTES: like the Enemy unit and em_area_module_impl, the observer bases are built by the sora_melee copies of the
+// event observer constructor and of soEventObserver::initialize (EM_ENEMY_BUILDER would also do it, but it
+// conflicts with ft/ft_manager.h).
 #define SO_EVENT_OBSERVER_CTOR_EXTERN
-// MATCH-ONLY: and the observer base destructors are the sora_melee ones too (an inline body would add weak copies of
-// the soAnimCmdEventObserver and soCollisionAttackEventObserver base destructors and vtables the unit does not have).
+// BYTES: and the observer base destructors are the sora_melee ones too (an inline body would add weak copies of the
+// soAnimCmdEventObserver and soCollisionAttackEventObserver base destructors and vtables the unit does not have; as in
+// em_damage_module_impl and em_turn_module_impl).
 #define SO_EVENT_OBSERVER_DTOR_EXTERN
 // The weak soArrayQueue<emAIInfo>::unshift sits right after update (its first user): the in-class definition.
 #define SO_ARRAY_QUEUE_UNSHIFT_IN_CLASS

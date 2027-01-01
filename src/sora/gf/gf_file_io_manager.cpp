@@ -19,18 +19,13 @@
 
 extern "C" s32 VFInitEx(void* buffer, u32 size);
 
-extern "C" int fn_800207FC(gfFileIORequest* req);
-extern "C" void fn_80142BF0(NetworkUserData* data, int value);
-
 // HYPOTHESIS: name; the replay key recorder notifies this object of sync commands.
 static gfFileIOReplayCallback s_replayCallback;
+gfFileIOManager* g_gfFileIOManager;
 
-int gfFileIOReplayCallback::notify_SyncCommand(u8 command, u16 value) {
-    if (command != 0) {
-        return 0;
-    }
-    g_gfFileIOManager->callback(command, value);
-    return 1;
+gfFileIOManager* gfFileIOManager::create() {
+    new (Heaps::SystemFW) gfFileIOManager;
+    return g_gfFileIOManager;
 }
 
 gfFileIOManager::gfFileIOManager() : m_state(0), m_thread(NULL), m_queue1(NULL), m_requestPool(NULL) {
@@ -55,13 +50,125 @@ gfFileIOManager::gfFileIOManager() : m_state(0), m_thread(NULL), m_queue1(NULL),
     m_state = 1;
 }
 
-gfFileIOManager* gfFileIOManager::create() {
-    new (Heaps::SystemFW) gfFileIOManager;
-    return g_gfFileIOManager;
-}
-
 void gfFileIOManager::syncCallback(u8 command, u16 value) {
     g_gfFileIOManager->callback(command, value);
+}
+
+void gfFileIOManager::ipSwitchCallback() {
+    ipSwitch::getInstance()->m_keyRecorder->addCallBack((ipKeyRecorder::CallBack*)&s_replayCallback);
+}
+
+// A sync command from the replay recorder: marks the pending read request with the matching checksum as released, or
+// queues the command when no such request exists yet.
+void gfFileIOManager::callback(u8 command, u16 value_) {
+    u16 value = value_ & 0xFFFF;
+    bool found = false;
+    OSLockMutex(&m_queue1->m_mtx);
+    u16 count1 = m_queue1->m_queue->getCount();
+    for (u32 i = 0; i < count1; i++) {
+        gfFileIORequest* req = m_queue1->m_queue->get(i);
+        if (req->m_kind == gfFileIORequest::Read && req->unk17_b1 && req->m_crc16 == value) {
+            req->unk17_b0 = 1;
+            found = true;
+            break;
+        }
+    }
+    OSUnlockMutex(&m_queue1->m_mtx);
+    if (!found) {
+        OSLockMutex(&m_queue2->m_mtx);
+        u16 count2 = m_queue2->m_queue->getCount();
+        for (u32 i = 0; i < count2; i++) {
+            gfFileIORequest* req = m_queue2->m_queue->get(i);
+            if (req->m_kind == gfFileIORequest::Read && req->unk17_b1 && req->m_crc16 == value) {
+                req->unk17_b0 = 1;
+                found = true;
+                break;
+            }
+        }
+        OSUnlockMutex(&m_queue2->m_mtx);
+        if (!found && m_syncCommands.hasSpace()) {
+            m_syncCommands.push(command, value);
+        }
+    }
+}
+
+bool gfFileIOManager::update() {
+    if (m_state != 1) {
+        return m_isIdle;
+    }
+    bool isIdle = true;
+    OSLockMutex(&m_queue1->m_mtx);
+    u32 count1 = m_queue1->m_queue->getCount();
+    for (u32 i = 0; i < count1; i++) {
+        gfFileIORequest* req = m_queue1->m_queue->get(i);
+        if (req->m_kind == gfFileIORequest::Read && req->unk17_b1) {
+            if (m_syncCommands.m_count != 0) {
+                for (u32 j = 0; j < m_syncCommands.m_count; j++) {
+                    SyncCommand command = m_syncCommands.m_elements[j];
+                    if (command.value == req->m_crc16) {
+                        for (int k = j; k < m_syncCommands.m_count - 1; k++) {
+                            m_syncCommands.m_elements[k] = m_syncCommands.m_elements[k + 1];
+                        }
+                        m_syncCommands.m_count--;
+                        req->unk17_b0 = true;
+                        break;
+                    }
+                }
+            }
+            if (req->unk17_b0) {
+                isIdle = false;
+                break;
+            }
+        }
+    }
+    OSUnlockMutex(&m_queue1->m_mtx);
+    OSLockMutex(&m_queue2->m_mtx);
+    u32 count2 = m_queue2->m_queue->getCount();
+    for (u32 i = 0; count2 > i; i++) {
+        gfFileIORequest* req = m_queue2->m_queue->get(i);
+        if (req->m_kind == gfFileIORequest::Read) {
+            if (req->unk17_b1) {
+                if (req->unk17_b0) {
+                    req->m_isReady = 1;
+                } else if (m_syncCommands.m_count != 0) {
+                    for (u32 j = 0; j < m_syncCommands.m_count; j++) {
+                        SyncCommand command = m_syncCommands.m_elements[j];
+                        if (command.value == req->m_crc16) {
+                            for (int k = j; k < m_syncCommands.m_count - 1; k++) {
+                                m_syncCommands.m_elements[k] = m_syncCommands.m_elements[k + 1];
+                            }
+                            m_syncCommands.m_count--;
+                            req->unk17_b0 = true;
+                            req->m_isReady = 1;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                req->m_isReady = 1;
+            }
+            if (req->m_isReady == 1) {
+                if (req->unk18_b5) {
+                    if (!req->unk18_b6) {
+                        ipKeyRecorder* recorder = ipSwitch::getInstance()->m_keyRecorder;
+                        if (recorder->m_mode == ipKeyRecorder::Recording) {
+                            recorder->setSyncCommand(0, req->m_crc16);
+                        }
+                    }
+                    req->unk18_b6 = true;
+                }
+                m_queue2->removeUnlocked(req);
+                if (req->unk17_b2) {
+                    freeRequest(req);
+                }
+                count2--;
+                i--;
+            }
+        }
+    }
+    OSUnlockMutex(&m_queue2->m_mtx);
+    m_isIdle = isIdle;
+    return isIdle;
 }
 
 void gfFileIOManager::push(gfFileIORequest* req) {
@@ -121,282 +228,10 @@ void gfFileIOManager::setSyncMode(bool enable) {
     }
 }
 
-// A sync command from the replay recorder: marks the pending read request with the matching checksum as released, or
-// queues the command when no such request exists yet.
-void gfFileIOManager::callback(u8 command, u16 value_) {
-    u16 value = value_ & 0xFFFF;
-    bool found = false;
-    OSLockMutex(&m_queue1->m_mtx);
-    u16 count1 = m_queue1->m_queue->getCount();
-    for (u32 i = 0; i < count1; i++) {
-        gfFileIORequest* req = m_queue1->m_queue->get(i);
-        if (req->m_kind == gfFileIORequest::Read && req->unk17_b1 && req->m_crc16 == value) {
-            req->unk17_b0 = 1;
-            found = true;
-            break;
-        }
+inline int gfFileIOReplayCallback::notify_SyncCommand(u8 command, u16 value) {
+    if (command != 0) {
+        return 0;
     }
-    OSUnlockMutex(&m_queue1->m_mtx);
-    if (!found) {
-        OSLockMutex(&m_queue2->m_mtx);
-        u16 count2 = m_queue2->m_queue->getCount();
-        for (u32 i = 0; i < count2; i++) {
-            gfFileIORequest* req = m_queue2->m_queue->get(i);
-            if (req->m_kind == gfFileIORequest::Read && req->unk17_b1 && req->m_crc16 == value) {
-                req->unk17_b0 = 1;
-                found = true;
-                break;
-            }
-        }
-        OSUnlockMutex(&m_queue2->m_mtx);
-        if (!found && m_syncCommands.hasSpace()) {
-            m_syncCommands.push(command, value);
-        }
-    }
-}
-
-void gfFileIOManager::ipSwitchCallback() {
-    ipSwitch::getInstance()->m_keyRecorder->addCallBack((ipKeyRecorder::CallBack*)&s_replayCallback);
-}
-
-static inline bool isSyncB5(const gfFileIOManager* m) { return m->unk98_b5; }
-
-#pragma push
-// MATCH-ONLY: opt_propagation off keeps the manager pointer in its own local (register order).
-#pragma opt_propagation off
-void gfFileIOThread::run() {
-    gfFileIORequest* request;
-    gfFileIORequestQueue* queue;
-    gfFileIOManager* manager = g_gfFileIOManager;
-    queue = manager->m_queue1;
-    while (true) {
-        request = NULL;
-        if (!queue->isEmpty() && isSyncB5(manager)) {
-            bool found = false;
-            if (manager->unk98_b4 == 1) {
-                for (u32 i = 0; i < queue->getCount(); i++) {
-                    request = queue->get(i);
-                }
-                for (u32 i = 0; i < queue->getCount(); i++) {
-                    request = queue->get(i);
-                    if (!request->unk18_b4) {
-                        found = true;
-                        break;
-                    }
-                }
-            }
-            if (!found) {
-                request = queue->front();
-            }
-            if (request->m_isCancelRequested) {
-                request->m_isCanceled = true;
-                request->m_isReady = 1;
-            } else {
-                procRequest(request);
-                if (request->m_kind == gfFileIORequest::Read && !request->unk18_b7) {
-                    manager->m_queue2->push(request);
-                }
-                if (request->m_isCancelRequested) {
-                    request->m_isCanceled = true;
-                }
-            }
-            if (!found) {
-                queue->pop();
-            } else {
-                queue->remove(request);
-            }
-            OSSleepTicks(OS_MSEC_TO_TICKS(1));
-        } else {
-            OSSleepTicks(OS_MSEC_TO_TICKS(8LL));
-        }
-    }
-}
-
-#pragma pop
-
-void gfFileIOThread::procRequest(gfFileIORequest* req) {
-    req->m_isReady = 0;
-    switch (req->m_kind) {
-        case gfFileIORequest::Read:
-            gfFileIO::readFile(req);
-            break;
-        case gfFileIORequest::Write:
-            gfFileIO::writeFile(req);
-            break;
-        case gfFileIORequest::Del:
-            gfFileIO::deleteFile(req);
-            break;
-        case gfFileIORequest::CreateDir:
-            gfFileIO::createDir(req);
-            break;
-        case gfFileIORequest::CreateVFSystemFile:
-            gfFileIO::createVFSystemFile(req);
-            break;
-        case gfFileIORequest::MountVF:
-            gfFileIO::mountVFSystemFile(req);
-            break;
-        case gfFileIORequest::UnmountVF:
-            gfFileIO::unmountVFSystemFile(req);
-            break;
-        case gfFileIORequest::FormatVF:
-            gfFileIO::formatVFSystemFile(req);
-            break;
-        case gfFileIORequest::MountSD:
-            gfFileIO::mountSD(req);
-            break;
-        case gfFileIORequest::UnmountSD:
-            gfFileIO::unmountSD(req);
-            break;
-        case 11:
-            gfFileIO::readDir(req);
-            break;
-        case gfFileIORequest::CheckFile:
-            gfFileIO::checkFile(req);
-            break;
-        case gfFileIORequest::CheckDir:
-            gfFileIO::checkDir(req);
-            break;
-        case gfFileIORequest::CheckFreeSize:
-            gfFileIO::checkFreeSize(req);
-            break;
-        case gfFileIORequest::FindFirst:
-            gfFileIO::findfirstFile(req);
-            break;
-        case gfFileIORequest::FindFileCount:
-            gfFileIO::findFileCount(req);
-            break;
-        case 18:
-            gfFileIO::copyToNANDCache(req);
-            break;
-        case 19:
-            fn_800207FC(req);
-            break;
-        case gfFileIORequest::WriteNAND:
-            gfFileIO::writeNandCacheFileCRC(req);
-            break;
-    }
-    req->unk17_b5 = true;
-    if (!req->m_isCancelRequested && req->m_notifyCallback != NULL) {
-        u32* words = static_cast<u32*>(req->m_notifyCallback);
-        const u32& state = static_cast<u32>(words[0]);
-        u32 vtable = words[1];
-        u32 region = (vtable >> 24) & 0xF0;
-        if (state == 0x10000000) {
-            bool isValid = false;
-            if (region == 0x90 || region == 0x80) {
-                isValid = true;
-            }
-            if (!isValid) {
-                OSReport("address:%x, address:%x, [%s] \n", vtable, region, req->m_filepath);
-            }
-            static_cast<gfFileIONotify*>(req->m_notifyCallback)->notify(req);
-        } else if (state == 0x20000000) {
-            OSReport(" <gfFileIONotify> allready destroyed address:%x, address:%x, [%s] \n", vtable, region, req->m_filepath);
-        } else {
-            OSReport(" <gfFileIONotify> ileagalstatus: address:%x, state:0x%08x [%s]\n", vtable, state, req->m_filepath);
-        }
-    }
-    if (req->unk17_b1 && req->m_kind == gfFileIORequest::Read) {
-        if (ipSwitch::getInstance()->m_source == 1) {
-            fn_80142BF0(g_Network.unk34, req->m_crc16);
-        }
-    } else if (static_cast<const gfFileIORequest*>(req)->m_kind == gfFileIORequest::Read) {
-        if (req->unk18_b7) {
-            req->m_isReady = 1;
-        }
-        if (!req->unk18_b5) {
-            req->m_isReady = 1;
-        }
-    } else {
-        req->m_isReady = 1;
-    }
-    if (req->m_isCancelRequested) {
-        if (req->m_kind == gfFileIORequest::Read && req->m_dest != NULL) {
-            if (req->m_heap != NULL) {
-                gfHeapManager::free(req->m_dest);
-            }
-            req->m_dest = NULL;
-        }
-        req->m_isCanceled = true;
-        req->m_isReady = 1;
-    }
-}
-
-bool gfFileIOManager::update() {
-    if (m_state != 1) {
-        return m_isIdle;
-    }
-    bool isIdle = true;
-    OSLockMutex(&m_queue1->m_mtx);
-    u16 count1 = m_queue1->m_queue->getCount();
-    for (u32 i = 0; i < count1; i++) {
-        gfFileIORequest* req = m_queue1->m_queue->get(i);
-        if (req->m_kind == gfFileIORequest::Read && req->unk17_b1) {
-            if (m_syncCommands.m_count != 0) {
-                for (u32 j = 0; j < m_syncCommands.m_count; j++) {
-                    SyncCommand command = m_syncCommands.m_elements[j];
-                    if (command.value == req->m_crc16) {
-                        for (int k = j; k < m_syncCommands.m_count - 1; k++) {
-                            m_syncCommands.m_elements[k] = m_syncCommands.m_elements[k + 1];
-                        }
-                        m_syncCommands.m_count--;
-                        req->unk17_b0 = true;
-                        break;
-                    }
-                }
-            }
-            if (req->unk17_b0) {
-                isIdle = false;
-                break;
-            }
-        }
-    }
-    OSUnlockMutex(&m_queue1->m_mtx);
-    OSLockMutex(&m_queue2->m_mtx);
-    u32 count2 = m_queue2->m_queue->getCount();
-    for (u32 i = 0; count2 > i; i++) {
-        gfFileIORequest* req = m_queue2->m_queue->get(i);
-        if (req->m_kind == gfFileIORequest::Read) {
-            if (req->unk17_b1) {
-                if (req->unk17_b0) {
-                    req->m_isReady = 1;
-                } else if (m_syncCommands.m_count != 0) {
-                    for (u32 j = 0; j < m_syncCommands.m_count; j++) {
-                        SyncCommand command = m_syncCommands.m_elements[j];
-                        if (command.value == req->m_crc16) {
-                            for (int k = j; k < m_syncCommands.m_count - 1; k++) {
-                                m_syncCommands.m_elements[k] = m_syncCommands.m_elements[k + 1];
-                            }
-                            m_syncCommands.m_count--;
-                            req->unk17_b0 = true;
-                            req->m_isReady = 1;
-                            break;
-                        }
-                    }
-                }
-            } else {
-                req->m_isReady = 1;
-            }
-            if (req->m_isReady == 1) {
-                if (req->unk18_b5) {
-                    if (!req->unk18_b6) {
-                        ipKeyRecorder* recorder = ipSwitch::getInstance()->m_keyRecorder;
-                        if (recorder->m_mode == ipKeyRecorder::Recording) {
-                            recorder->setSyncCommand(0, req->m_crc16);
-                        }
-                    }
-                    req->unk18_b6 = true;
-                }
-                m_queue2->m_queue->remove(req);
-                if (req->unk17_b2) {
-                    freeRequest(req);
-                }
-                count2--;
-                i--;
-            }
-        }
-    }
-    OSUnlockMutex(&m_queue2->m_mtx);
-    m_isIdle = isIdle;
-    return isIdle;
+    g_gfFileIOManager->callback(command, value);
+    return 1;
 }

@@ -2190,7 +2190,32 @@ bool stMadein::updateMiniGame(float deltaFrame) {
     return over;
 }
 
+// The number of the Wii Remote (0 to 3) that has this pad number, or -1 if the pad is no Wii Remote.
+static inline int getRemoteNo(u8 padNo) {
+    int slot;
+    u8 pad = padNo - 1;
+    if (pad < 4) {
+        slot = -1;
+    } else {
+        gfPadStatus status;
+        g_gfPadSystem->getSysPadStatus(pad, &status);
+        if (status.m_error != 0) {
+            slot = -1;
+        } else {
+            slot = -1;
+            if ((u32)(status.m_controllerType - 1) <= 2) {
+                slot = pad - 4;
+            }
+        }
+    }
+    return slot;
+}
+
 // The flow of the stage: pick the next micro-game, play it, judge the fighters and give the rewards.
+static inline gmGlobalModeMelee* getModeMelee() {
+    return g_GameGlobal->m_modeMelee;
+}
+
 void stMadein::update(float deltaFrame) {
     int groundMap[10] = {0, 4, 8, 0x32, 0x38, 0, 0x40, 0x61, 0x41, 0x44};
     switch (m_event0.getPhase()) {
@@ -2314,7 +2339,7 @@ void stMadein::update(float deltaFrame) {
                 for (int i = 0; i < 4; i++) {
                     Vec3f pos;
                     if (getPlayerPosition(i, &pos) == true) {
-                        gmGlobalModeMelee* melee = g_GameGlobal->m_modeMelee;
+                        gmGlobalModeMelee* melee = getModeMelee();
                         if (m_unk954[i] == 1) {
                             anyCorrect = true;
                             int range = 3;
@@ -2366,23 +2391,8 @@ void stMadein::update(float deltaFrame) {
                             }
                             bool played = false;
                             int slot = 0;
-                            u8 pad = melee->m_playersInitData[i].m_padNo;
-                            if (pad != 0) {
-                                pad = pad - 1;
-                                if (pad < 4) {
-                                    slot = -1;
-                                } else {
-                                    gfPadStatus status;
-                                    g_gfPadSystem->getSysPadStatus(pad, &status);
-                                    if (status.m_error != 0) {
-                                        slot = -1;
-                                    } else {
-                                        slot = -1;
-                                        if ((u32)(status.m_controllerType - 1) <= 2) {
-                                            slot = pad - 4;
-                                        }
-                                    }
-                                }
+                            if (melee->m_playersInitData[i].m_padNo != 0) {
+                                slot = getRemoteNo(melee->m_playersInitData[i].m_padNo);
                                 if (slot != -1) {
                                     if (g_sndSystem->getRemEnable(slot) == 1) {
                                         played = true;
@@ -2399,23 +2409,8 @@ void stMadein::update(float deltaFrame) {
                         } else {
                             bool played = false;
                             int slot = 0;
-                            u8 pad = melee->m_playersInitData[i].m_padNo;
-                            if (pad != 0) {
-                                pad = pad - 1;
-                                if (pad < 4) {
-                                    slot = -1;
-                                } else {
-                                    gfPadStatus status;
-                                    g_gfPadSystem->getSysPadStatus(pad, &status);
-                                    if (status.m_error != 0) {
-                                        slot = -1;
-                                    } else {
-                                        slot = -1;
-                                        if ((u32)(status.m_controllerType - 1) <= 2) {
-                                            slot = pad - 4;
-                                        }
-                                    }
-                                }
+                            if (melee->m_playersInitData[i].m_padNo != 0) {
+                                slot = getRemoteNo(melee->m_playersInitData[i].m_padNo);
                                 if (slot != -1) {
                                     if (g_sndSystem->getRemEnable(slot) == 1) {
                                         played = true;

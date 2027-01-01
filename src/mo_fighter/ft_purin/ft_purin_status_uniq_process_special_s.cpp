@@ -52,9 +52,7 @@ void ftPurinStatusUniqProcessSpecialS::execStatus(soModuleAccesser* moduleAccess
     }
 }
 
-#pragma dont_inline on
-// MATCH-ONLY: this unit retains its small speed setter as an external call.
-inline void soKineticEnergyNormal::setSpeed(Vec2f* speed) {
+void soKineticEnergyNormal::setSpeed(Vec2f* speed) {
     m_speed.m_x = speed->m_x;
     m_speed.m_y = speed->m_y;
 }
@@ -89,6 +87,5 @@ void soStatusUniqProcess::execFixPosCounter(soModuleAccesser*) { }
 void soStatusUniqProcess::execMapCorrection(soModuleAccesser*) { }
 void soStatusUniqProcess::execStop(soModuleAccesser*) { }
 
-#pragma dont_inline reset
 
 ftPurinStatusUniqProcessSpecialS g_ftPurinStatusUniqProcessSpecialS;

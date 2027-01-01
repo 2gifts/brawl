@@ -1,9 +1,13 @@
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: the original declaration order of the array vector members (so_array.h)
+#define SO_ARRAY_VECTOR_SIZE_CTOR_BELOW // BYTES: the size constructor below the class, so the vector vtables come with the pending members (so_array.h)
+#define WN_ANIMCMD_SUB_BUILDER_LATE // BYTES: the weak anim cmd sub builder constructor is emitted after the module builders
 #define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
 #define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the empty soParamAccesser base destructor is inlined in sora_melee
 #define WN_MARIO_FIREBALL_UNIT // the sora_melee article unit mode shared with the Mario fireball (builders out of line)
 #define WN_ZELDA_LIGHTING_BOW_UNIT // the member layout and constructor of the module builder of this unit mode
 #define WN_POKE_TRAINER_FINAL_UNIT
 #define FT_MODULE_BUILDER
+#define FT_SHADOW_BUILDER_CTOR_LATE
 #define WN_WEAPON_BUILDER
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_WEAPON_NO_COMMON_ENERGIES
@@ -13,13 +17,13 @@
 #define WN_ANIMCMD_PRESENTER_LOCAL_STORE
 #define WN_ANIMCMD_STACK_PTR
 #define WN_ARTICLE_ANIMCMD_INT
-#define SO_BUILD_DATA_SLOPE_LIMIT_EXTERNAL
 #define FT_REL_LINK_EXTERN
 #define SO_NULLABLE_INLINE_CTOR
 #define SO_OTHER_ANIM_CTOR
 #define SO_COLLISION_GROUP_ALIGNED
 #define FT_POKETRAINER_MOTION_DTOR
 #define FT_POKETRAINER_ATTACK_SEVEN
+#define WN_POKE_TRAINER_FINAL_ATTACK_DEPENDENT // BYTES: the attack builder vectors are named at instantiation (wn_module_accesser_builder.h)
 #include <wn/wn_module_accesser_builder.h>
 #include <wn/poke/wn_poke_trainer_final.h>
 #include <so/so_module_accesser.h>
@@ -53,6 +57,19 @@ wnPokeTrainerFinalParamAccesser::~wnPokeTrainerFinalParamAccesser() { }
 
 #define WN_ZELDA_LIGHTING_BOW_BUILDER_CONFIG wnPokeTrainerFinalModuleAccesserBuildConfig
 #include <wn/zelda/wn_zelda_lighting_bow_builder_ctor.h>
+template <>
+wnAnimCmdModuleSubBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig::AnimCmdModuleSubBuildConfig>::wnAnimCmdModuleSubBuilder(
+    soModuleAccesser* acc, const soModuleAccesserBuildData& bd) :
+    m_unit0(acc, bd.getAnimCmdData(0, 0), bd.getAnimCmdData(0, 1), bd.getAnimCmdData(0, 2)),
+    m_unit1(acc, bd.getAnimCmdData(1, 0), bd.getAnimCmdData(1, 1), bd.getAnimCmdData(1, 2)),
+    m_unit2(acc, bd.getAnimCmdData(2, 0), bd.getAnimCmdData(2, 1), bd.getAnimCmdData(2, 2)),
+    m_unit3(acc, bd.getAnimCmdData(3, 0), bd.getAnimCmdData(3, 1), bd.getAnimCmdData(3, 2)),
+    m_unit4(acc),
+    m_unit5(acc, bd.getAnimCmdData(5, 0), bd.getAnimCmdData(5, 1), bd.getAnimCmdData(5, 2)) { }
+
+template <typename BC>
+soShadowModuleBuilder<BC>::soShadowModuleBuilder(soModuleAccesser* acc) : m_module(acc, 10.0f, 0) { }
+template soShadowModuleBuilder<wnPokeTrainerFinalModuleAccesserBuildConfig::ShadowModuleBuildConfig>::soShadowModuleBuilder(soModuleAccesser* acc);
 
 // HYPOTHESIS: the Final Smash interface task (if_pokemon_final_task.cpp, no source yet); only its task id and its two
 // unnamed functions are referenced here.
@@ -247,9 +264,6 @@ bool wnPokeTrainerFinal::notifyEventCollisionAttackCheck(u32 flags) {
 }
 
 bool wnPokeTrainerFinal::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3) {
-    // MATCH-ONLY: preserve the order of the original float pool beginning at 0x7D68.
-    static const float pool[] = {1.0f, 20.0f, 0.0f, 10.0f, 180.0f};
-    const float* constants = pool;
     s8 group = acmd->getGroup();
     if (isObserv(group) == false) {
         return false;
@@ -259,7 +273,7 @@ bool wnPokeTrainerFinal::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
     }
     switch (acmd->getType()) {
     case 11: {
-        wnPokeTrainerFinalEndEvent event(0x458, Vec3f(constants[2], constants[2], constants[2]));
+        wnPokeTrainerFinalEndEvent event(0x458, Vec3f(0.0f, 0.0f, 0.0f));
         event.m_pos = moduleAccesser->getPostureModule().getPos();
         moduleAccesser->getLinkModule().sendEventParents(3, event);
         return true;
@@ -281,20 +295,20 @@ bool wnPokeTrainerFinal::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
                 float lr = moduleAccesser->getPostureModule().getLr();
                 float z = moduleAccesser->getWorkManageModule().getFloat(0x11000003);
                 float y = moduleAccesser->getWorkManageModule().getFloat(0x11000002);
-                Vec3f offset(constants[2], y, z);
+                Vec3f offset(0.0f, y, z);
                 Vec3f pos = moduleAccesser->getModelModule().getNodeGlobalPosition(0, &offset, false, false);
-                float rot = lr > constants[2] ? moduleAccesser->getWorkManageModule().getFloat(0x11000001) :
-                                         moduleAccesser->getWorkManageModule().getFloat(0x11000001) - constants[4];
+                float rot = lr > 0.0f ? moduleAccesser->getWorkManageModule().getFloat(0x11000001) :
+                                         moduleAccesser->getWorkManageModule().getFloat(0x11000001) - 180.0f;
                 m_pokemonEffects[i].m_effectHandle = moduleAccesser->getEffectModule().req(
-                    static_cast<EfID>(0xFA0014), &pos, &Vec3f(constants[2], rot, constants[2]), constants[0], 0, -1);
+                    static_cast<EfID>(0xFA0014), &pos, &Vec3f(0.0f, rot, 0.0f), 1.0f, 0, -1);
                 m_pokemonEffects[i].m_offset = pos;
-                m_pokemonEffects[i].m_frame = constants[2];
+                m_pokemonEffects[i].m_frame = 0.0f;
                 break;
             }
         }
         return true;
     case 13: {
-        soCollisionAttackData data(constants[0]);
+        soCollisionAttackData data(1.0f);
         u32 index = -1, groupIndex = -1;
         soCollisionAttackModuleImpl::extractAnimCmd(soGeneralFlag<bool>(false), acmd, &data, &index, &groupIndex, moduleAccesser);
         for (u32 i = 0; i < 3; i++) {
@@ -317,8 +331,8 @@ bool wnPokeTrainerFinal::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* m
     }
     case 15:
         if (!moduleAccesser->getModelModule().isRefFB()) {
-            moduleAccesser->getEffectModule().reqFollow(static_cast<EfID>(0x1E0001), 42, &Vec3f(constants[2], constants[2], constants[2]),
-                &Vec3f(constants[2], constants[2], constants[2]), constants[0], true, 0, 0, -1);
+            moduleAccesser->getEffectModule().reqFollow(static_cast<EfID>(0x1E0001), 42, &Vec3f(0.0f, 0.0f, 0.0f),
+                &Vec3f(0.0f, 0.0f, 0.0f), 1.0f, true, 0, 0, -1);
         }
         return true;
     }

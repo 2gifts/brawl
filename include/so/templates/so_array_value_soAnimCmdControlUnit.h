@@ -29,5 +29,6 @@ public:
     }
     soInstanceUnit(soAnimCmdControlUnit& elm, s32 id) :
         m_element(elm), m_id(id) { }
+    s32 getId() const { return m_id; }
 };
 static_assert(sizeof(soInstanceUnit<soAnimCmdControlUnit>) == 12, "Instance unit is wrong size!");

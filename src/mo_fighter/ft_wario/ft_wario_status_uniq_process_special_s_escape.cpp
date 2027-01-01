@@ -27,7 +27,6 @@ void ftWarioStatusUniqProcessSpecialSEscape::execFixPosCounter(soModuleAccesser*
         int node = model->getCorrectNodeId(0x12d);
         Vec3f nodePos = model->getNodeGlobalOffsetFromTop(node);
         Vec3f pos;
-        // MATCH-ONLY: keep the posture result as an argument temporary, as in the native frame.
         Vec3fAdd(&pos, &posture->getPos(), &nodePos);
         Vec2f speed(param->escapeSpeedX * lr, param->escapeSpeedY);
         float angle = 0.0f;

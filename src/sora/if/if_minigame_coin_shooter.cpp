@@ -1,4 +1,5 @@
 #define MT_VEC3F_MUL_INLINE
+#define AUTO_PTR_CTOR_DEFAULT_ARG
 #include <types.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -29,7 +30,7 @@ inline void utList::init() {
 }
 
 // HYPOTHESIS: the list of the label objects that exist (the static of AutoList<IfCoinShooterLabelImpl>, built by the static
-// initializer of the unit; the unit's .bss word at 0x8049E560 is owned by part A).
+// initializer of the unit).
 struct IfCoinShooterLabelList : utList {
     IfCoinShooterLabelList() { init(); }
 };
@@ -47,11 +48,8 @@ inline utList& utility::AutoList<IfCoinShooterLabelImpl>::getList() {
 
 // BYTES: the scale of a vector is the inline paired-single form (MT_VEC3F_MUL_INLINE, mt_vector.h), as in the original.
 
-// HYPOTHESIS: untyped placeholders for the zero-initialized .bss of this unit, sizes and order from the original layout.
-unsigned char lbl_8049E570[0xc] __attribute__((aligned(8))) = { 0 };
-// HYPOTHESIS: untyped placeholders for the zero-initialized .sbss of this unit, sizes and order from the original layout.
+// The HUD instance.
 IfCoinShooter* lbl_805A0310 = NULL;
-unsigned char lbl_805A0314[0x1] __attribute__((aligned(4))) = { 0 };
 
 // The label classes of this unit (RTTI "@unnamed@if_minigame_coin_shooter_cpp@::..."). Layouts from the constructors
 // (fn_800FF558, fn_800FFE6C, fn_80100900), the destructors and the vtables lbl_8045CC40 (Simple), lbl_8045CBC0 (Light),
@@ -119,24 +117,6 @@ extern "C" void fn_80101810(...);
 
 namespace {
 
-// The name of a model or of an animation: it is built by copying and adding to it (the copies are what the compiler
-// makes of a 0x41 byte structure passed around; same shape as muCollectionName in mu_collection_viewer.h).
-struct IfCoinShooterNameA {
-    char m_str[0x41];
-
-    char* getEnd() { return m_str + strlen(m_str); }
-    void addNumber(int number) {
-        sprintf(getEnd(), "%d", number);
-    }
-    void addSeparator() { strcat(m_str, "__"); }
-
-    IfCoinShooterNameA() { }
-    IfCoinShooterNameA(const char* str) {
-        m_str[0] = '\0';
-        strcat(m_str, str);
-    }
-};
-
 static inline const char* getCoinMdlName(MuObject* object) {
     const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
     return data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
@@ -154,15 +134,7 @@ enum IfCoinShooterAnimKind {
 // Starts the animation of a model that is named after the model and the number of the animation: <model>__<no>.
 template <int Kind>
 static inline void changeCoinAnim(MuObject* object, int no) {
-    IfCoinShooterNameA name3;
-    IfCoinShooterNameA name2;
-    IfCoinShooterNameA name1;
-    IfCoinShooterNameA name0(getCoinMdlName(object));
-    name1 = name0;
-    name1.addSeparator();
-    name2 = name1;
-    name2.addNumber(no);
-    name3 = name2;
+    IfRewardListTask::Name name3 = IfRewardListTask::Name(getCoinMdlName(object)).separated() + no;
     if (Kind == AnimKind_Node) {
         object->changeNodeAnimNIf(name3.m_str);
     } else if (Kind == AnimKind_Clr) {
@@ -376,48 +348,37 @@ void IfCoinShooterLabelLight::update() {
 
 // BYTES: the scale of the seal thumbnail is the inline paired-single Vec3f::operator* (opt-in macro of mt_vector.h).
 
-// PART B of the temporarily split unit (0x80100900 .. 0x80102808). The data of the unit is defined by part A (the .bss
-// list and the .sbss instance, the strings and the two ints of .sdata); the label classes are declared exactly as there.
-extern IfCoinShooter* lbl_805A0310;
-// HYPOTHESIS: the two .sdata ints (3 and 4) that name the node of a digit / the gauge ("pos0" + number): they are
-// read from memory, so they are variables of the unit and not constants.
-extern int lbl_8059E558;
-
-// The label classes of this unit (RTTI "@unnamed@if_minigame_coin_shooter_cpp@::..."); see part A for the notes.
-namespace {
-
-
-// The name of an animation of a label model: the model's name, the separator and the number of the animation (the
-// copies are the by-value passes of the name). Same shape as getAnimName in mu_vc_trial.cpp.
+// The name of a node: a prefix and a number (same shape as the names of mu_vc_trial.cpp).
 template <int N>
 struct IfCoinShooterName {
     char m_str[N];
-
-    char* getEnd() { return m_str + strlen(m_str); }
 
     IfCoinShooterName() { }
     IfCoinShooterName(const char* str) {
         m_str[0] = '\0';
         strcat(m_str, str);
     }
-    IfCoinShooterName separated() const {
-        IfCoinShooterName name = *this;
-        strcat(name.m_str, "__");
-        return name;
+    char* getEnd() { return m_str + strlen(m_str); }
+    IfCoinShooterName& operator+=(int no) {
+        sprintf(getEnd(), "%d", no);
+        return *this;
     }
     friend IfCoinShooterName operator+(IfCoinShooterName name, int no) {
-        sprintf(name.getEnd(), "%d", no);
+        name += no;
         return name;
     }
 };
+
+namespace {
+
 
 static inline const char* getMdlName(MuObject* object) {
     const nw4r::g3d::ResMdlData& data = object->m_resMdl.ref();
     return data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
 }
 
-static inline IfCoinShooterName<65> getAnimName(MuObject* object, int no) {
-    IfCoinShooterName<65> name(getMdlName(object));
+static inline IfRewardListTask::Name getAnimName(MuObject* object, int no) {
+    IfRewardListTask::Name name(getMdlName(object));
     return name.separated() + no;
 }
 
@@ -451,7 +412,7 @@ static inline void createNumber(IfCoinShooter* hud, IfCoinShooter::Number& numbe
     if (scaled) {
         for (i = 0; i < number.m_digits; i++) {
             MuObject* digit = number.m_digitObjs[i].get();
-            digit->changeVisAnimNIf((IfCoinShooterName<65>(getMdlName(digit)).separated() + 0).m_str);
+            digit->changeVisAnimNIf((IfRewardListTask::Name(getMdlName(digit)).separated() + 0).m_str);
             number.m_digitObjs[i]->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
             number.m_digitObjs[i]->setFrameVisible(visFrame);
         }
@@ -513,7 +474,7 @@ IfCoinShooterLabelCounter::~IfCoinShooterLabelCounter() {
             shooter->m_scnGroup->Remove(shooter->m_sealNumber.m_expand.get());
             shooter->m_scnGroup->Insert(shooter->m_scnGroup->sceneItemsCount, shooter->m_sealNumber.m_expand.get());
             MuObject* base = shooter->m_sealNumber.m_baseObj.get();
-            base->changeNodeAnimNIf((IfCoinShooterName<65>(getMdlName(base)).separated() + 0).m_str);
+            base->changeNodeAnimNIf((IfRewardListTask::Name(getMdlName(base)).separated() + 0).m_str);
             shooter->m_sealNumber.m_expand->Remove(shooter->m_unk31C->m_sceneModel);
             for (int i = 0; i < shooter->m_sealNumber.m_digits; i++) {
                 shooter->m_sealNumber.m_expand->Remove(shooter->m_sealNumber.m_digitObjs[i]->m_sceneModel);
@@ -545,6 +506,10 @@ static inline bool checkHudLoaded(IfCoinShooterLabel::Type type, int value, u32 
 }
 
 // Makes the label of a given kind (see Type) at the HUD. Without a loaded HUD the request is reported and ignored.
+// HYPOTHESIS: the node of the seal on a Counter label (.sdata words of the unit that are read, not folded).
+static int sSealNode = 3;
+static char sSealNodeName[] = "pos0";
+
 void IfCoinShooterLabel::create(Type type, int value, u32 sealId) {
     if (!checkHudLoaded(type, value, sealId)) {
         return;
@@ -562,8 +527,7 @@ void IfCoinShooterLabel::create(Type type, int value, u32 sealId) {
         char texName[0x40];
         // A number and a seal: the reward list gets the seal (its "stickers" list), the Counter shows the seal's picture.
         IfRewardListTask* task = lbl_805A0310->m_rewardTask.get();
-        task->add(sealId, value, task->unk13A6, 0x400, &task->unk23A6,
-                    "\x83\x56\x81\x5B\x83\x8B");
+        task->addSeal(sealId, value);
         IfCoinShooterLabelCounter* counter = new (Heaps::MenuInstance) IfCoinShooterLabelCounter(this, type, value, sealId);
         IfCoinShooter* shooter = lbl_805A0310;
         // MATCH-ONLY: the comma form keeps the model and the shooter in the original's registers.
@@ -581,10 +545,9 @@ void IfCoinShooterLabel::create(Type type, int value, u32 sealId) {
         counter->m_sealObj.reset(seal);
         // MATCH-ONLY: the name is built with operator+ written out (the copies lie in another order on the stack).
         IfCoinShooterName<33> name;
-        IfCoinShooterName<33> pos("pos0");
+        IfCoinShooterName<33> pos(sSealNodeName);
         name = pos;
-        char* end = name.m_str + strlen(name.m_str);
-        sprintf(end, "%d", lbl_8059E558);
+        name += sSealNode;
         IfCoinShooterName<33> node = name;
         counter->m_number.m_expand->PushBack(counter->m_sealObj->m_sceneModel, node.m_str);
         unk0 = counter;
@@ -729,7 +692,7 @@ void IfCoinShooter::loadResource() {
 // Part C of if_minigame_coin_shooter (0x80102808 .. 0x801048EC): createModel, update and the per-frame work of the HUD,
 // the coin counter, the bonus gauge, the trophy, and the tail of the unit (stubs, static initializer, thunks).
 
-// HYPOTHESIS: data and helpers that part A owns (.bss / .sbss of the unit) and stand-ins for the callees of other units.
+// HYPOTHESIS: stand-ins for the callees of other units.
 extern IfCoinShooter* lbl_805A0310;                        // the HUD instance
 // IfRewardListTask::create: the parameters of the notice (see IfCoinShooterRewardParam) and the heaps of the task and its files
 struct IfCoinShooterRewardParam {
@@ -751,13 +714,13 @@ extern "C" nw4r::g3d::ScnGroup* fn_801AB6CC(MEMAllocator* allocator, u32* size, 
 
 // Plays an animation of an object by its number: the name is the name of the model, the separator and the number.
 static inline void changeNodeAnim(MuObject* object, int no) {
-    object->changeNodeAnimNIf((IfCoinShooterName<65>(getMdlName(object)).separated() + no).m_str);
+    object->changeNodeAnimNIf((IfRewardListTask::Name(getMdlName(object)).separated() + no).m_str);
 }
 static inline void changeVisAnim(MuObject* object, int no) {
-    object->changeVisAnimNIf((IfCoinShooterName<65>(getMdlName(object)).separated() + no).m_str);
+    object->changeVisAnimNIf((IfRewardListTask::Name(getMdlName(object)).separated() + no).m_str);
 }
 static inline void changeClrAnim(MuObject* object, int no) {
-    object->changeClrAnimNIf((IfCoinShooterName<65>(getMdlName(object)).separated() + no).m_str);
+    object->changeClrAnimNIf((IfRewardListTask::Name(getMdlName(object)).separated() + no).m_str);
 }
 
 // A group of scene objects on the nodes of a model (HYPOTHESIS: the slots are the capacity of the group).
@@ -984,8 +947,7 @@ void IfCoinShooter::showFigure(IfFigureLoader::EntryRef* entry) {
     }
     if (ready) {
         IfRewardListTask* task = m_rewardTask.get();
-        task->add(entry->m_entry->m_figId, 1, task->unk3A4, 0x400,
-                    &task->unk13A4, "\x83\x74\x83\x42\x83\x4D\x83\x85\x83\x41");
+        task->addFigure(entry->m_entry->m_figId, 1);
         IfFigureLoader::Entry* taken = entry->m_entry;
         entry->m_entry = NULL;
         if (m_figEntry.m_entry) {

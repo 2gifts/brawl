@@ -31,13 +31,14 @@ void wnWarioBikeStatusUniqProcessWheelie::execStatus(soModuleAccesser* a) {
     wnWarioBikeStatusUniqProcessUtility::execStatus(a);
 }
 void wnWarioBikeStatusUniqProcessWheelie::execFixPos(soModuleAccesser* a) {
-    // MATCH-ONLY: preserve native down-transition temporary lifetime.
+    // BYTES: declared at function scope (as in mu_adv_selchr_c and em_damage_module_impl); declared in the else block the
+    // function is 99.92%.
     bool down;
     soWorkManageModule& work = a->getWorkManageModule();
     soKineticModule& kinetic = a->getKineticModule();
     soStatusModule& status = a->getStatusModule();
     soKineticEnergyNormal& normal = dynamic_cast<soKineticEnergyNormal&>(*kinetic.getEnergy(0));
-    // MATCH-ONLY: retain native parameter-pointer lifetime before the energy cast.
+    // BYTES: declared ahead of the second energy cast; declared at its assignment the function is 99.67%.
     wnWarioBikeParam* param;
     wnKineticEnergyGravity& gravity = dynamic_cast<wnKineticEnergyGravity&>(*kinetic.getEnergy(1));
     param = dynamic_cast<wnWarioBike&>(a->getStageObject()).m_param;

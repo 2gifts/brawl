@@ -11,11 +11,6 @@
 static const s32 Proc_GrenadeExplosion = 0x3a;
 static const s32 Proc_ShotExplosion = 0x3c;
 
-extern "C" {
-// Map name wnemSimple::resetAnimCmd.
-// HYPOTHESIS: rewinds the animation command interpreter of the weapon before it runs its first commands.
-void fn_41_31708(wnemSimple* wn);
-}
 
 // The explosion parameters (wnemSimple::unk2234). HYPOTHESIS: roles from the reads below; the grenade's explosion
 // reads the first pair, the shot's the second.
@@ -32,7 +27,7 @@ void wnemGalleomProc::GrenadeFly(wnemSimple* wn, soModuleAccesser* acc) {
     if (isFirstFrame) {
         wnemCommonProc::Report("call wnemGalleomProc::GrenadeFly  \n");
         wn->setProcFnc_TouchGround(Proc_GrenadeExplosion);
-        fn_41_31708(wn);
+        wn->resetAnimCmd();
         wn->executeAnimCmd(1u);
         wn->executeAnimCmd(2u);
     }

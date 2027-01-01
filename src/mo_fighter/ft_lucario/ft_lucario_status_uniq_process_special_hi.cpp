@@ -353,8 +353,8 @@ void ftLucarioStatusUniqProcessSpecialHiRush::execFixPos(soModuleAccesser* modul
 // BYTES: same body as the header's Vec2f::length, defined here so the weak copy follows the rush's execFixPos.
 inline float Vec2f::length() {
     float lengthSquared = this->lengthSq();
-    // MATCH-ONLY: retain the original fabs double temporary and frsp at
-    // conversion. The ordered <= comparison also preserves NaN behavior.
+    // The absolute value is rounded from a double temporary (fabs, then frsp), as in gr_adventure_elasticity.
+    // The ordered <= comparison also preserves NaN behavior.
     double absolute = __fabs(lengthSquared);
     float magnitude = absolute;
     if (magnitude <= 1.17549435e-38f) return 0.0f;

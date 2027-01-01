@@ -13,29 +13,42 @@ extern "C" void qsort(void* base, unsigned long count, unsigned long size, int (
 extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
 extern "C" int exchangeMuCharKindToMuStockchkind__6muMenuFiii(int muCharKind);
 
-// The characters with the higher value first, then in the order of the diagrams.
-static int compare(const void* a, const void* b) {
-    const muProcDiagram2p::Rank* rankA = static_cast<const muProcDiagram2p::Rank*>(a);
-    const muProcDiagram2p::Rank* rankB = static_cast<const muProcDiagram2p::Rank*>(b);
-    int diff = rankB->m_value - rankA->m_value;
-    return diff != 0 ? diff : muDiagGetMuCharKindRawNo(rankA->m_chara) - muDiagGetMuCharKindRawNo(rankB->m_chara);
-}
+static int compare(const void* a, const void* b);
 
-static inline void setRanks(muProcDiagram2p::Rank (*table)[5], int kind) {
-    muProcDiagram2p::Rank* dst = table[kind];
-    muProcDiagram2p::Rank ranks[Menu_Char_Sonic + 1];
-    muProcDiagram2p::Rank* rank = ranks;
-    int count = 0;
-    for (int chara = 0; chara < Menu_Char_Sonic + 1; chara++) {
-        if (isCharUsable__6muMenuFiii(chara)) {
-            rank->m_chara = static_cast<MuCharKind>(chara);
-            rank->m_value = muDiagGetDataChar(static_cast<MuDiagDataKind>(kind), static_cast<MuCharKind>(chara));
-            rank++;
-            count++;
-        }
+// Prepares the message windows of the five values and collects the five best characters of each record, from the
+// characters that can be used. HYPOTHESIS: an inline helper of setConf.
+static inline void initRanks(muProcDiagram2p* self) {
+    int wnd;
+    int kind;
+    muProcDiagram2p::Rank* dst;
+    int count;
+    int chara;
+    int i;
+    for (i = 0; i < muProcDiagram2p::RankNum; i++) {
+        wnd = i + self->m_msgWnd + muProcDiagram2p::Msg_Value;
+        self->m_msg->attachScnMdlSimple(wnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(self->m_objs[muProcDiagram2p::Obj_Page]->m_sceneModel), i,
+                                  1.0f / 16.0f);
+        self->m_msg->setFontColor(wnd, 0xFF, 0xFF, 0xFF, 0xFF);
+        self->m_msg->setHScale(wnd, 0.8f);
+        self->m_msg->setAlignMode(wnd, MuMsg::AlignMode(2));
+        self->m_msg->setFontWidthModeFixed(wnd, 18.0f);
     }
-    qsort(ranks, count, sizeof(muProcDiagram2p::Rank), compare);
-    memcpy(dst, ranks, sizeof(muProcDiagram2p::Rank) * 5);
+
+    self->m_ranks = static_cast<muProcDiagram2p::Rank(*)[muProcDiagram2p::RankNum]>(gfHeapManager::alloc(Heaps::MenuInstance, sizeof(*self->m_ranks) * muProcDiagram2p::KindNum));
+    for (kind = 0; kind < muProcDiagram2p::KindNum; kind++) {
+        dst = self->m_ranks[kind];
+        muProcDiagram2p::Rank ranks[Menu_Char_Sonic + 1];
+        count = 0;
+        for (chara = 0; chara < Menu_Char_Sonic + 1; chara++) {
+            if (isCharUsable__6muMenuFiii(chara)) {
+                ranks[count].m_chara = static_cast<MuCharKind>(chara);
+                ranks[count].m_value = muDiagGetDataChar(static_cast<MuDiagDataKind>(kind), static_cast<MuCharKind>(chara));
+                count++;
+            }
+        }
+        qsort(ranks, count, sizeof(muProcDiagram2p::Rank), compare);
+        memcpy(dst, ranks, sizeof(muProcDiagram2p::Rank) * 5);
+    }
 }
 
 void muProcDiagram2p::setConf(nw4r::g3d::ScnGroup* group, MuMsg* msg, int msgWnd) {
@@ -52,21 +65,7 @@ void muProcDiagram2p::setConf(nw4r::g3d::ScnGroup* group, MuMsg* msg, int msgWnd
                               reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Page]->m_sceneModel), 6,
                               1.0f / 16.0f);
     m_msg->setFontColor(m_msgWnd + Msg_Expl, 0x37, 0x37, 0x37, 0xFF);
-    for (int i = 0; i < RankNum; i++) {
-        int wnd = i + m_msgWnd + Msg_Value;
-        m_msg->attachScnMdlSimple(wnd, reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(m_objs[Obj_Page]->m_sceneModel), i,
-                                  1.0f / 16.0f);
-        m_msg->setFontColor(wnd, 0xFF, 0xFF, 0xFF, 0xFF);
-        m_msg->setHScale(wnd, 0.8f);
-        m_msg->setAlignMode(wnd, MuMsg::AlignMode(2));
-        m_msg->setFontWidthModeFixed(wnd, 18.0f);
-    }
-
-    // The five best characters of each record, from the characters that can be used
-    m_ranks = static_cast<Rank(*)[RankNum]>(gfHeapManager::alloc(Heaps::MenuInstance, sizeof(*m_ranks) * KindNum));
-    for (int kind = 0; kind < KindNum; kind++) {
-        setRanks(m_ranks, kind);
-    }
+    initRanks(this);
 }
 
 // The arrows show that there is a record before (2) and after (1) the one shown.
@@ -95,6 +94,14 @@ inline void muProcDiagram2p::changeState(int state) {
     }
     u8 animIdx = sStateAnimIdx[state];
     m_objs[Obj_Page]->setAnimIdx(&sStateAnims[animIdx], false);
+}
+
+// The characters with the higher value first, then in the order of the diagrams.
+static int compare(const void* a, const void* b) {
+    const muProcDiagram2p::Rank* rankA = static_cast<const muProcDiagram2p::Rank*>(a);
+    const muProcDiagram2p::Rank* rankB = static_cast<const muProcDiagram2p::Rank*>(b);
+    int diff = rankB->m_value - rankA->m_value;
+    return diff != 0 ? diff : muDiagGetMuCharKindRawNo(rankA->m_chara) - muDiagGetMuCharKindRawNo(rankB->m_chara);
 }
 
 #pragma push

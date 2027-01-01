@@ -13,10 +13,9 @@
 #define WUD_LIB_STATUS_READY         3
 #define WUD_PM_SNIFF_MAX_DELAY       8
 
-// MATCH-ONLY: bte, sc and os pieces that have no header yet
+// MATCH-ONLY: bte and sc pieces that have no header yet
 extern u32 BTE_GetMemSize(void);
 extern u8 _scFlush;                                     // an sc dirty flag, I think
-extern u32 lbl_805A0674;                                    // low word of the boot time
 
 /*******************************************************************************
  * variables
@@ -1155,7 +1154,7 @@ static void WUDiInitStateMachine(void) {
     case 1: {
         next = 1;
 
-        elapsed = ((u32)__OSGetSystemTime() - lbl_805A0674) / (OS_TIME_SPEED / 1000);
+        elapsed = ((u32)__OSGetSystemTime() - (u32)__OSStartTime) / (OS_TIME_SPEED / 1000);
 
         if ((s32)(500 - elapsed) < 0) {
             if (SCCheckStatus() != SC_STATUS_BUSY) {

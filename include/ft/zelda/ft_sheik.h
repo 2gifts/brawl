@@ -87,7 +87,7 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, s32 unk3);
     virtual void notifyEventCollisionSearch(soCollisionLog* collisionLog, soModuleAccesser* moduleAccesser);
     virtual bool notifyEventCollisionSearchCheck();
-    virtual void changeSucceedCore(void* work, int status);
+    virtual void changeSucceedCore(const void* work, int status);
     virtual void change(void* work, int startKind);
     virtual void setupChangeSucceedWork(void* work);
     virtual u32 getChangeSucceedOption() { return 0x7ffe; }

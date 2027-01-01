@@ -29,6 +29,15 @@ public:
     virtual void preload() { }
 };
 
+// MATCH-ONLY: one inline that fills the slot and takes the offset by value (gr_greenhill_break.cpp has the same one).
+static inline void setSoundEffectSlot(grGimmick* gimmick, u32 index, u32 soundId, Vec2f offset) {
+    gimmick->m_soundEffects[index].m_id = soundId;
+    gimmick->m_soundEffects[index].m_repeatFrame = 0;
+    gimmick->m_soundEffects[index].m_nodeIndex = 0;
+    gimmick->m_soundEffects[index].m_endFrame = 0;
+    gimmick->m_soundEffects[index].m_offsetPos = offset;
+}
+
 // One ground object of the Break the Targets stage. The first create() argument is the model index: 0 is the
 // level, 1 a target, 2 the node model the targets are attached to, 3 the item-spawn node model, 8 the moving block
 // and 9 a step (see stTargetBreak::createObj).
@@ -51,16 +60,6 @@ public:
     void markEnemy() { reinterpret_cast<u8*>(this)[0x16C] |= 0x8; }
 
     static grTargetBreak* create(int mdlIndex, const char* tgtNodeName, const char* taskName) __attribute__((never_inline));
-};
-
-// The trampoline of the stage: it throws fighters that land on it upwards when a target is hit (HYPOTHESIS).
-class grGimmickTargetBreakSpring : public grGimmickSpring {
-public:
-    grGimmickTargetBreakSpring(const char* taskName) : grGimmickSpring(taskName) { }
-    virtual ~grGimmickTargetBreakSpring();
-
-    // Plays the sound and switches the model back to the resting pose after the spring was used.
-    virtual void setMotionOff();
 };
 
 // The state of the level's coroutine (see stNewporkSeq in st_newpork.h): m_line is the number of the source line to
@@ -142,8 +141,8 @@ public:
     virtual void createObj();
     virtual bool loading();
     virtual void update(float deltaFrame);
+    virtual int getBgmID() { return 0x2712; }
     virtual bool isReStartSamePoint() { return false; }
-    virtual int getBgmID() const { return 0x2712; }
 
     bool putItem();
 

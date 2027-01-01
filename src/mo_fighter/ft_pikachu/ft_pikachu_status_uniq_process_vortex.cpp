@@ -113,7 +113,8 @@ void ftPikachuStatusUniqProcessSpecialVortexAttack::execFixPos(soModuleAccesser*
 float clampf(register float value, register float low, register float high) {
     register float difference;
     difference = value - low;
-    // MATCH-ONLY: the fighter units are built without inlining of the nw4r FSelect asm helper.
+    // BYTES: the fighter units are built without inlining of the nw4r FSelect asm helper (a call results), so the clamp
+    // is written with the instruction, as in ft_gkoopa_status_uniq_process_breath.cpp.
     asm { fsel value, difference, value, low }
     difference = value - high;
     asm { fsel value, difference, high, value }

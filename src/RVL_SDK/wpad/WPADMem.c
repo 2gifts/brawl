@@ -4,9 +4,13 @@
 // TODO: clean up, find what keeps these helpers from being inlined instead of the pragma
 #pragma dont_inline on
 
+WPADMEMControlBlock _wmb[WPAD_MAX_CONTROLLERS];
+
 extern const char* _gamecode;
 extern u8 _gametype;
 extern u16 lbl_804F9EE0[];
+
+WPADMEMControlBlock _wmb[WPAD_MAX_CONTROLLERS];
 
 BOOL __CanPushCmdQueue(WPADCmdQueue* queue, s32 num);
 

@@ -62,6 +62,9 @@ public:
         return searchIndexSub(id, 0, m_array->size() - 1);
     }
     s32 searchIndexSub(s32 id, s32 start, s32 end) const;
+#ifdef SO_INSTANCE_MANAGER_SIMPLE_SEARCH_RECORD
+    s32 searchRecord(s32 id) const;
+#endif
     virtual s32 getId(s32 index);
 
     V* m_array;
@@ -112,7 +115,10 @@ soInstanceManagerSimpleEntity<T, U>::soInstanceManagerSimpleEntity() :
     soInstanceManagerSimple<T, soInstanceUnit<T> >(&m_arrayVector) { }
 
 template <class T, class U>
-inline soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
+#ifndef SO_INSTANCE_MANAGER_SIMPLE_DTOR_PENDING // BYTES: opt-in, generated with the pending templates instead of before its first user
+inline
+#endif
+soInstanceManagerSimpleEntity<T, U>::~soInstanceManagerSimpleEntity() { }
 #endif
 #else
 template <class T>
@@ -309,15 +315,8 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
     bool m_unk1;
 
     s32 unkFindIndex(s32 p4) const {
-#ifdef WN_EM_SIMPLE_PROPERTY_COPY
-        // MATCH-ONLY: the inlined search in wnemSimple allocates the index before the size.
-        s32 i;
-        s32 sz = size();
-        for (i = 0; i < sz; i++) {
-#else
         s32 sz = size();
         for (s32 i = 0; i < sz; i++) {
-#endif
             s32 r0 = m_arrayVector.at(i).m_10;
             if (r0 <= -1)
                 return i;
@@ -327,6 +326,7 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
         return sz;
     }
 
+#ifndef SO_INSTANCE_MANAGER_VECTOR_SEARCH_LAST
     s32 searchIndex(s32 id) const {
         if (id <= -1)
             return -1;
@@ -336,6 +336,7 @@ class soInstanceManagerFullPropertyVector : public soInstanceManagerFullProperty
                 return i;
         return -1;
     }
+#endif
 public:
 #ifdef SO_INSTANCE_MANAGER_VECTOR_OWNER
     soInstanceManagerFullPropertyVector();
@@ -451,43 +452,47 @@ public:
     }
 
     virtual s32 getIndex(s32 id) const { return searchIndex(id); }
-
-private:
-    s32 getFreeId() const
-#ifndef WN_EM_SIMPLE_PROPERTY_COPY
-        __attribute__((never_inline))
-#endif
-    {
-        if (m_arrayVector.isFull() == true)
-            return 0x7FFF;
-        if (this->isEmpty() == true)
-            return 0;
-        s32 end = m_arrayVector.size() - 1;
-        if (m_arrayVector.at(end).m_id < 0x7FFF) {
-            end = m_arrayVector.size() - 1;
-            return m_arrayVector.at(end).m_id + 1;
-        }
-#ifdef WN_EM_SIMPLE_PROPERTY_COPY
-        // MATCH-ONLY: keep the preceding ID across the second virtual access.
-        s32 prev;
-#endif
-        for (s32 i = m_arrayVector.size() - 1; i >= 0; i--) {
-            if (i == 0) {
-                if (m_arrayVector.at(i).m_id == 0)
-                    return -1;
-                return m_arrayVector.at(i).m_id - 1;
-            }
-#ifdef WN_EM_SIMPLE_PROPERTY_COPY
-            prev = m_arrayVector.at(i - 1).m_id;
-            if (m_arrayVector.at(i).m_id - 1 > prev)
-#else
-            if (m_arrayVector.at(i).m_id - 1 > m_arrayVector.at(i - 1).m_id)
-#endif
-                return m_arrayVector.at(i).m_id - 1;
-        }
+#ifdef SO_INSTANCE_MANAGER_VECTOR_SEARCH_LAST
+    // Opt-in (the enemy weapon unit): the search is declared after the virtual members.
+    s32 searchIndex(s32 id) const {
+        if (id <= -1)
+            return -1;
+        s32 sz = size();
+        for (s32 i = 0; i < sz; i++)
+            if (id == m_arrayVector.at(i).m_id)
+                return i;
         return -1;
     }
+#endif
+
+private:
+    s32 getFreeId() const;
 };
+
+// Defined after the class and not inline: sora_melee (-O4,p) calls it, the enemy weapon unit (-O2,s) expands the
+// single call into add().
+template <class T, u32 C>
+s32 soInstanceManagerFullPropertyVector<T, C>::getFreeId() const {
+    if (m_arrayVector.isFull() == true)
+        return 0x7FFF;
+    if (this->isEmpty() == true)
+        return 0;
+    s32 end = m_arrayVector.size() - 1;
+    if (m_arrayVector.at(end).getId() < 0x7FFF) {
+        end = m_arrayVector.size() - 1;
+        return m_arrayVector.at(end).getId() + 1;
+    }
+    for (s32 i = m_arrayVector.size() - 1; i >= 0; i--) {
+        if (i == 0) {
+            if (m_arrayVector.at(i).getId() == 0)
+                return -1;
+            return m_arrayVector.at(i).getId() - 1;
+        }
+        if (m_arrayVector.at(i).getId() - 1 > m_arrayVector.at(i - 1).getId())
+            return m_arrayVector.at(i).getId() - 1;
+    }
+    return -1;
+}
 
 #ifdef SO_INSTANCE_MANAGER_VECTOR_OWNER
 // BYTES: the instance's vtable is then requested when the pending template functions are generated.
@@ -497,6 +502,104 @@ template <class T, u32 C>
 soInstanceManagerFullPropertyVector<T, C>::soInstanceManagerFullPropertyVector(bool p1) : m_unk1(p1) { }
 #endif
 
+#ifdef SO_INSTANCE_MANAGER_ECCENTRIC_NATIVE
+// The manager of records that live in an array of somebody else. Opt-in: the unit that owns its members.
+template <class T>
+class soInstanceManagerFullPropertyEccentric : public soInstanceManagerPriorityPolicy<T>, public soInstanceManagerAttributePolicy<T> {
+public:
+    // Starts at 0x8, because there are 2 vtables.
+    soArray<soInstanceUnitFullProperty<T> >* m_array;
+
+    s32 searchIndex(s32 id) const {
+        for (s32 i = 0; i < m_array->size(); i++) {
+            soInstanceUnitFullProperty<T> unit = m_array->at(i);
+            if (id == unit.m_id)
+                return i;
+        }
+        return -1;
+    }
+
+    // The place of a new record: before the first one with a lower priority (a larger number) or without one.
+    s32 searchInsertIndex(s32 priority) {
+        if (priority <= -1)
+            return m_array->size();
+        for (s32 i = 0; i < m_array->size(); i++) {
+            s32 current = m_array->at(i).m_10;
+            if (current <= -1)
+                return i;
+            if (current > priority)
+                return i;
+        }
+        return m_array->size();
+    }
+
+    // Adds a record in the order of the priorities; -1 when the id is taken already.
+    s32 add(T& elm, s32 id, soAttributeFlag attr, s16 p4) {
+        if (id > -1) {
+            if (searchIndex(id) >= 0)
+                return -1;
+        }
+        if (id <= -1)
+            id = -1;
+        if (m_array->isEmpty() == true) {
+            soInstanceUnitFullProperty<T> unit(elm, id, attr, p4);
+            m_array->push(unit);
+            return id;
+        }
+        s32 idx = m_array->size();
+        if (p4 >= 0) {
+            idx = searchInsertIndex(p4);
+            if (idx < 0)
+                return -1;
+        }
+        soInstanceUnitFullProperty<T> unit(elm, id, attr, p4);
+        m_array->insert(idx, unit);
+        return id;
+    }
+
+    // The records themselves, in the order of the priorities.
+    void getUnitArray(soArray<soInstanceUnitFullProperty<T>*>& arr) {
+        for (s32 i = 0; i < m_array->size(); i++) {
+            soInstanceUnitFullProperty<T>* unit = &m_array->at(i);
+            arr.push(unit);
+        }
+    }
+
+    virtual void getAttributeArray(soAttributeFlag mask, soArray<T*>& arr);
+    virtual soAttributeFlag getAttribute(s32 id) const;
+    virtual void getPriorityArray(soArray<T*>& arr);
+};
+
+template <class T>
+void soInstanceManagerFullPropertyEccentric<T>::getAttributeArray(soAttributeFlag mask, soArray<T*>& arr) {
+    for (s32 i = 0; i < m_array->size(); i++) {
+        soInstanceUnitFullProperty<T> unit = m_array->at(i);
+        soAttributeFlag flag = unit.getAttribute();
+        if (flag.m_mask & mask.m_mask) {
+            T* element = &unit.m_element;
+            arr.push(element);
+        }
+    }
+}
+
+template <class T>
+soAttributeFlag soInstanceManagerFullPropertyEccentric<T>::getAttribute(s32 id) const {
+    if (searchIndex(id) < 0)
+        return soAttributeFlag();
+    s32 idx = searchIndex(id);
+    if (idx < 0)
+        return soAttributeFlag();
+    return m_array->at(idx).getAttribute();
+}
+
+template <class T>
+void soInstanceManagerFullPropertyEccentric<T>::getPriorityArray(soArray<T*>& arr) {
+    for (s32 i = 0; i < m_array->size(); i++) {
+        T* element = &m_array->at(i).m_element;
+        arr.push(element);
+    }
+}
+#else
 template <class T>
 class soInstanceManagerFullPropertyEccentric : public soInstanceManagerPriorityPolicy<T>, public soInstanceManagerAttributePolicy<T> {
 public:
@@ -512,3 +615,4 @@ public:
     s32 unkFindIndex(s32 priority);
 #endif
 };
+#endif

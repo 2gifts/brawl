@@ -464,7 +464,7 @@ struct ftReflectorBase<soCollisionReflectorModuleBuildConfigNull> {
 template <>
 class soCollisionCatchModuleBuilder<soCollisionCatchModuleBuildConfigNull> {
 public:
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
     soCollisionCatchModuleBuilder(soModuleAccesser*, int, u8) { }
 #else
     soCollisionCatchModuleBuilder(soModuleAccesser*, int, gfTask::Category, soEventObserverRegistrationDesc*) { }
@@ -623,7 +623,7 @@ extern char g_soVisibilityModuleNull[]; // visibility
 template <>
 class soSituationModuleBuilder<soSituationModuleBuildConfigNull> {
 public:
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
     soSituationModuleBuilder(soModuleAccesser*, s16, soEventObserverRegistrationDesc*) { }
 #else
     soSituationModuleBuilder(s16, soModuleAccesser*, soEventObserverRegistrationDesc*) { }
@@ -726,7 +726,7 @@ public:
 #ifdef FT_PARAM_CUSTOMIZE_BUILDER_DTOR_NOINLINE
     ~soParamCustomizeModuleBuilder() __attribute__((never_inline)) { }
 #endif
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
     soParamCustomizeModule* getModule() { return &m_paramCustomizeModule; }
 #endif
 };
@@ -744,7 +744,7 @@ public:
 // module is sora_melee's.
 class soMotionAnimObjCacheModuleNull;
 
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
 #pragma push
 #pragma pool_data off
 #endif
@@ -785,7 +785,7 @@ public:
     soMotionModule* getModule() { return &m_module; }
 #endif
 };
-#ifdef WN_MARIO_FIREBALL_UNIT
+#if defined(WN_MARIO_FIREBALL_UNIT) && !defined(FT_LINK_ORDER)
 #pragma pop
 #endif
 
@@ -913,10 +913,29 @@ public:
 
 #ifdef FT_POKETRAINER_ATTACK_SEVEN
 // The Final Smash names one group and then stores one group per part. The zero-absolute slot is four bytes and is not torn down.
+#ifdef WN_POKE_TRAINER_FINAL_UNIT
+// BYTES: a partial specialization in the article unit: its members are pending template functions, emitted between the
+// motion and the status builders as in the original.
+#ifdef WN_POKE_TRAINER_FINAL_ATTACK_DEPENDENT
+// BYTES: the part count stays a parameter, so the vector instances are first named when the builder is instantiated (after
+// the model builder's node set-up vector, as in the original vtable and member order).
+template <soCollision::Category Cat, u32 P, class M>
+class soCollisionAttackModuleBuilder<soCollisionAttackModuleBuildConfig<Cat, P, 0, M, 1, false, true> > {
+#else
+template <soCollision::Category Cat, class M>
+class soCollisionAttackModuleBuilder<soCollisionAttackModuleBuildConfig<Cat, 7, 0, M, 1, false, true> > {
+#endif
+#else
 template <>
 class soCollisionAttackModuleBuilder<soCollisionAttackModuleBuildConfig<soCollision::Category_Fighter, 7, 0, soCollisionAttackModuleImpl, 1, false, true> > {
+#endif
+#ifdef WN_POKE_TRAINER_FINAL_ATTACK_DEPENDENT
+    soArrayVector<soCollisionAttackPart, P> m_attackPartArrayVector;
+    soArrayVector<soCollisionGroup, P> m_collisionGroupArrayVector;
+#else
     soArrayVector<soCollisionAttackPart, 7> m_attackPartArrayVector;
     soArrayVector<soCollisionGroup, 7> m_collisionGroupArrayVector;
+#endif
 #ifdef WN_POKE_TRAINER_FINAL_UNIT // the article unit builds the (empty) absolute array; the fighter never tears it down
     soArrayNull<soCollisionAttackAbsolute> m_attackAbsoluteArray;
 #else
@@ -937,7 +956,11 @@ public:
         m_attackModule(moduleAccesser, taskId, (gfTask::Category)taskCategory, &m_attackPartArrayVector, &m_collisionGroupArrayVector,
                        (soArray<soCollisionAttackAbsolute>*)0, registrationDesc, true) { }
 #endif
+#ifdef FT_LINK_ORDER
+    ~soCollisionAttackModuleBuilder() __attribute__((never_inline)) { }
+#else
     ~soCollisionAttackModuleBuilder() __attribute__((never_inline));
+#endif
     soCollisionAttackModule* getModule() { return &m_attackModule; }
 };
 #endif
@@ -1410,6 +1433,11 @@ public:
 // MATCH-ONLY: the owner's task id is read through a helper; it changes the order in which the register allocator sees the values the
 // attack module builder takes from the owner (the category goes to r20, the task id to r22 as in the target).
 inline int wnOwnerTaskId(StageObject* owner) { return owner->m_taskId; }
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE
+// MATCH-ONLY: the mortar constructor reads the heap slot through a helper; with ftPassT on the motion heap and the sound id exchanger
+// the values the heap and sound module builders take get the original's saved registers.
+inline s32 wnBuildDataHeapSlotNo(const wnModuleAccesserBuildData& bd) { return bd.getHeapSlotNo(); }
+#endif
 
 template <class BC>
 inline soModuleAccesserBuilder<BC>::soModuleAccesserBuilder(StageObject* owner, const wnModuleAccesserBuildData& bdRef) :
@@ -1471,7 +1499,11 @@ inline soModuleAccesserBuilder<BC>::soModuleAccesserBuilder(StageObject* owner, 
         (void*)&m_heapModuleBuilder,
         (soParamCustomizeModule*)&m_paramCustomizeModuleBuilder,
         (void*)m_glowModuleBuilder.getModule()),
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE
+    m_heapModuleBuilder(bdRef.getInstanceHeap(), bdRef.getNWModelInstanceHeap(), ftPassT(bdRef.getNWMotionInstanceHeap()), wnBuildDataHeapSlotNo(bdRef)),
+#else
     m_heapModuleBuilder(bdRef.getInstanceHeap(), bdRef.getNWModelInstanceHeap(), bdRef.getNWMotionInstanceHeap(), bdRef.getHeapSlotNo()),
+#endif
     m_paramCustomizeModuleBuilder(&m_moduleAccsr),
     m_resourceModuleBuilder(bdRef.getMdlResId(), bdRef.getAnmResId(), bdRef.getResGroupNo(), &m_moduleAccsr),
     m_modelModuleBuilder(&m_moduleAccsr, bdRef.getModelScale(), bdRef.getModelExtendNodeTable(), FT_NULL_OBSERVER_DESC),
@@ -1493,7 +1525,11 @@ inline soModuleAccesserBuilder<BC>::soModuleAccesserBuilder(StageObject* owner, 
     m_stopModuleBuilder(&m_moduleAccsr),
     m_turnModuleBuilder(&m_moduleAccsr),
     m_shakeModuleBuilder(&m_moduleAccsr, bdRef.getShakeData()),
+#ifdef WN_SNAKE_MORTAR_BUILDER_CTORS_OUT_OF_LINE
+    m_soundModuleBuilder(&m_moduleAccsr, ftPassT(bdRef.getSoundIdExchanger()), FT_NULL_OBSERVER_DESC),
+#else
     m_soundModuleBuilder(&m_moduleAccsr, bdRef.getSoundIdExchanger(), FT_NULL_OBSERVER_DESC),
+#endif
     m_linkModuleBuilder(&m_moduleAccsr),
     m_visibilityModuleBuilder(&m_moduleAccsr, bdRef.getVisibilityData()),
     m_controllerModuleBuilder(&m_moduleAccsr, ftGetManageId(&m_moduleAccsr)),
@@ -1620,7 +1656,11 @@ protected:
     soKineticEnergyRotNormal m_energyRotNormal; // the rotation energy (index 1)
 #endif
 public:
-#ifdef WN_WEAPON_BUILDER_CTOR_EXTERN // the article unit defines the constructor (the fighter unit only calls it)
+#ifdef WN_WEAPON_BUILDER_CTOR_LATE
+    // Opt-in (wn_em_simple): no weapon flag, no common energies; defined below the class, so the unit's explicit
+    // instantiation places it (after the article constructor's own weak functions, before the destructor tree).
+    wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd);
+#elif defined(WN_WEAPON_BUILDER_CTOR_EXTERN) // the article unit defines the constructor (the fighter unit only calls it)
     wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info, const wnModuleAccesserBuildData& bd,
                     bool weaponFlag = true);
 #elif defined(WN_EM_SIMPLE_UNIT)
@@ -1676,3 +1716,13 @@ public:
         wnDeactivateArticleDescendants(this->m_modules.m_generateArticleBuilder);
     }
 };
+
+#ifdef WN_WEAPON_BUILDER_CTOR_LATE
+template <class BC>
+wnWeaponBuilder<BC>::wnWeaponBuilder(const char* name, s32 articleId, const wnArticleBuildInfo& info,
+                                     const wnModuleAccesserBuildData& bd) :
+    Weapon(name, bd.m_kind, bd.m_data, articleId, &info, this->m_modules.getModuleAccesser(), true),
+    m_modules(this, bd) {
+    Weapon::initialize();
+}
+#endif

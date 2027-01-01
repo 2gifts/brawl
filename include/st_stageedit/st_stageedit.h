@@ -165,7 +165,7 @@ public:
 
     // HYPOTHESIS: the argument is the saved start positions (x, y per fighter), read in a rotating order.
     void setPlayerStartRestartPos(float (*pos)[2]);
-    void setPokeTrainerBasePos(Vec3f* pos);
+    void setPokeTrainerBasePos(const Vec3f* pos);
     void setCameraParamDistance(float nearDistance, float farDistance);
     u32 getModeFlag(u32 category, u32 type);
     u32 getModeFlag_NoHang(u32 flags, const u32* block, const u32* mask, u32 width, u32 height);
@@ -177,8 +177,8 @@ public:
     void setItemPosition();
     void createStageBlocks(u32 count, u32* blocks);
     void deleteBlock(stEditBlock* block);
-    bool createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale);
-    bool createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale);
+    bool createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale);
+    bool createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale);
     bool createLadderBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale);
     bool createSpringBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale);
     void createMoveController(u32 countA, u32 countB);

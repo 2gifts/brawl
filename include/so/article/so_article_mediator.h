@@ -39,7 +39,7 @@ public:
 class soArticleMediator : public soArticleGenerator, public soArticleOperator {
 public:
     soArticleMediator(soModuleAccesser*) { }
-#ifdef FT_LINK_ORDER
+#if defined(FT_LINK_ORDER) && !defined(FT_ARTICLE_MEDIATOR_DTOR_INLINE)
     // BYTES: FT_LINK_ORDER (opt-in, fighter main units): a weak copy inside the builder's destructor tree, called out of line.
     virtual ~soArticleMediator() __attribute__((never_inline)) { }
 #elif defined(FT_ARTICLE_MEDIATOR_DTOR_INLINE)
@@ -54,7 +54,8 @@ public:
     virtual s32 getGenerateMaxNum(s32 articleId) = 0;
     virtual s32 getMediateNum() = 0;
     virtual void setAutoRecycle(bool enabled) = 0;
-#if !defined(FT_LINK_ORDER) && !defined(SO_NULL_UNIT) // BYTES: the weak vtable of the fighter units ends at setAutoRecycle; shoot is only the operator's
+// SO_ARTICLE_MEDIATOR_SHOOT_OPERATOR_ONLY (opt-in, wn_em_simple): the same vtable in a unit that is not a fighter.
+#if !defined(FT_LINK_ORDER) && !defined(SO_NULL_UNIT) && !defined(SO_ARTICLE_MEDIATOR_SHOOT_OPERATOR_ONLY) // BYTES: the weak vtable of the fighter units ends at setAutoRecycle; shoot is only the operator's
     virtual bool shoot(soModuleAccesser* acc, soArticle* article) = 0;
 #endif
 };

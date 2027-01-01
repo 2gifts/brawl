@@ -44,4 +44,10 @@ struct hkRagdollConstraintData : hkConstraintData {
     void getConstraintFrameA(hkMatrix3* out) const;
     void getConstraintFrameB(hkMatrix3* out) const;
     int getType() const; // virtual (hkConstraintData slot 0x14)
+
+    // HYPOTHESIS: names of the Havok ragdoll limit accessors; the order cone, plane minimum, plane maximum follows the
+    // members of the limits.
+    hkReal getConeAngularLimit() const { return m_unk11C; }
+    hkReal getPlaneMinAngularLimit() const { return m_unk12C; }
+    hkReal getPlaneMaxAngularLimit() const { return m_unk130; }
 };

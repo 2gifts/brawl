@@ -366,17 +366,6 @@ void hkWorldCallbackUtil::firePostSimulationCallback(hkWorld* world) {
     removeNullListeners(list);
 }
 
-void hkWorldCallbackUtil::fireInactiveEntityMoved(hkWorld* world, hkEntity* entity) {
-    hkArray<PostSimulationListener*>& list = listenersAt<PostSimulationListener>(world, 0x120);
-    for (int i = list.m_size - 1; i >= 0; i--) {
-        PostSimulationListener* listener = list.begin()[i];
-        if (listener != 0) {
-            listener->inactiveEntityMoved(entity);
-        }
-    }
-    removeNullListeners(list);
-}
-
 void hkWorldCallbackUtil::firePostIntegrateCallback(hkWorld* world, void* arg) {
     hkArray<PostIntegrateListener*>& list = listenersAt<PostIntegrateListener>(world, 0x12C);
     for (int i = list.m_size - 1; i >= 0; i--) {
@@ -421,9 +410,16 @@ void hkWorldCallbackUtil::fireIslandPostCollideCallback(hkWorld* world, void* a,
     removeNullListeners(list);
 }
 
-// Instantiations of the hkArray<hkConstraintInternal> insertion helpers.
-template void hkArray<hkConstraintInternal>::insertAt(int i, const hkConstraintInternal& t);
-template void hkArray<hkConstraintInternal>::insertAt(int i, const hkArray<hkConstraintInternal>& other);
+void hkWorldCallbackUtil::fireInactiveEntityMoved(hkWorld* world, hkEntity* entity) {
+    hkArray<PostSimulationListener*>& list = listenersAt<PostSimulationListener>(world, 0x120);
+    for (int i = list.m_size - 1; i >= 0; i--) {
+        PostSimulationListener* listener = list.begin()[i];
+        if (listener != 0) {
+            listener->inactiveEntityMoved(entity);
+        }
+    }
+    removeNullListeners(list);
+}
 
 // Typed view of hkConstraintInternal (the shared header keeps the unknown names). HYPOTHESIS: the names (Havok's
 // hkConstraintInternal). TODO: clean up (fold into hkConstraintInternal.h once its users agree on the types).
@@ -441,11 +437,23 @@ struct hkConstraintInternalView {
     u16 m_slaveIndex;                                             // 0x1C
     u16 m_runtimeSize;                                            // 0x1E
     char* m_runtime;                                              // 0x20
+
+    hkEntity* getMasterEntity() { return m_entities[m_whoIsMaster]; }
 };
 
 // HYPOTHESIS: Havok's hkBool::operator==(bool) (not in hkBase.h: it would change every hkBool comparison).
 static inline hkBool hkBoolEquals(const hkBool& a, bool b) {
     return hkBool(a.m_bool == b);
+}
+
+// Makes room for the runtime data of one more constraint and returns the size before it (the caller sets the new size).
+static inline int reserveRuntime(hkArray<char>& runtimes, int numBytes) {
+    int oldSize = runtimes.m_size;
+    int newSize = oldSize + numBytes;
+    if (runtimes.getCapacity() < newSize) {
+        hkArrayUtil::_reserve(&runtimes, newSize, 1);
+    }
+    return oldSize;
 }
 
 // Adds the constraint to the master entity's constraint list (sorted by priority) and to the slave entity's slave
@@ -482,7 +490,7 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
     {
         hkEntity* entityA = intern->m_entities[0];
         hkEntity* entityB = intern->m_entities[1];
-        if (hkBoolEquals(entityB->isFixed(), entityA->isFixed())) {
+        if (hkBoolEquals(entityA->isFixed(), entityB->isFixed())) {
             int sizeA = entityA->m_constraintsMaster.m_size;
             int sizeB = entityB->m_constraintsMaster.m_size;
             if (sizeA + sizeB < 8) {
@@ -491,11 +499,11 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
                 intern->m_whoIsMaster = sizeB >= sizeA;
             }
         } else {
-            intern->m_whoIsMaster = entityB->isFixed();
+            intern->m_whoIsMaster = entityA->isFixed();
         }
     }
 
-    hkEntity* master = intern->m_entities[intern->m_whoIsMaster];
+    hkEntity* master = intern->getMasterEntity();
     {
         hkSimulationIsland* island = master->m_simulationIsland;
         constraint->m_owner = island;
@@ -531,9 +539,14 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
         }
     }
 
-    intern->m_sizeOfJacobians = info.m_sizeOfJacobians;
-    intern->m_sizeOfSchemas = info.m_sizeOfSchemas;
-    intern->m_numSolverResults = info.m_numSolverResults;
+    {
+        u16 schemas = info.m_sizeOfSchemas;
+        u16 jacobians = info.m_sizeOfJacobians;
+        u16 results = info.m_numSolverResults;
+        intern->m_numSolverResults = results;
+        intern->m_sizeOfJacobians = jacobians;
+        intern->m_sizeOfSchemas = schemas;
+    }
 
     int insertIndex = 0;
     hkArray<hkConstraintInternalView>& masterList = *(hkArray<hkConstraintInternalView>*)&master->m_constraintsMaster;
@@ -546,7 +559,8 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
     int fixupStart = (masterList.m_size < masterList.getCapacity()) ? insertIndex : 0;
     ((hkArray<hkConstraintInternal>&)masterList).insertAt(insertIndex, *(hkConstraintInternal*)intern);
     for (; fixupStart < masterList.m_size; fixupStart++) {
-        masterList.begin()[fixupStart].m_constraint->m_internal = &masterList.begin()[fixupStart];
+        hkConstraintInternalView& c = masterList[fixupStart];
+        c.m_constraint->m_internal = &c;
     }
 
     intern = (hkConstraintInternalView*)constraint->m_internal;
@@ -558,17 +572,14 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
         if (runtimeInfo.unk00) {
             hkArray<char>& runtimes = *(hkArray<char>*)&master->m_constraintRuntime;
             char* oldBase = runtimes.begin();
-            int oldSize = runtimes.m_size;
-            int newSize = oldSize + runtimeInfo.unk00;
-            if (runtimes.getCapacity() < newSize) {
-                hkArrayUtil::_reserve(&runtimes, newSize, 1);
-            }
+            int oldSize = reserveRuntime(runtimes, runtimeInfo.unk00);
             runtimes.m_size = oldSize + runtimeInfo.unk00;
+            hkArray<hkConstraintInternalView>& list = *(hkArray<hkConstraintInternalView>*)&master->m_constraintsMaster;
             char* insertPos = runtimes.begin();
-            int j;
             int delta = insertPos - oldBase;
+            int j;
             for (j = 0; j < insertIndex; j++) {
-                hkConstraintInternalView* c = &((hkConstraintInternalView*)master->m_constraintsMaster.begin())[j];
+                hkConstraintInternalView* c = &list[j];
                 if (c->m_runtime) {
                     c->m_runtime = c->m_runtime + delta;
                     insertPos = c->m_runtime + c->m_runtimeSize;
@@ -579,8 +590,8 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
             intern->m_runtime = insertPos;
             j++;
             delta += intern->m_runtimeSize;
-            for (; j < master->m_constraintsMaster.m_size; j++) {
-                hkConstraintInternalView* c = &((hkConstraintInternalView*)master->m_constraintsMaster.begin())[j];
+            for (; j < list.m_size; j++) {
+                hkConstraintInternalView* c = &list[j];
                 c->m_runtime = c->m_runtime ? c->m_runtime + delta : 0;
             }
         } else {
@@ -597,34 +608,6 @@ void hkWorldConstraintUtil::addConstraint(hkWorld* world, hkConstraintInstance* 
 #pragma auto_inline reset
 
 
-// fn_802F58CC: body from https://github.com/jj-link/brawl src/havok/fn_802F58CC.cpp (namespaced; labels as in our symbols).
-#include <types.h>
-namespace jj_fn_802F58CC {
-struct Node { u32 pad0; s16 value; u16 pad6; Node* next; Node* other; s16 otherValue; };
-struct Object { char pad0[0x10]; Node* head; char pad14[0x14]; Node* tail; };
-// TODO: cleanup (shape from jj-link/brawl fn_802F58CC)
-extern "C" void fn_802F58CC(Object* obj, Node* oldNode, Node* newNode, s16 value) {
-    Node* tail;
-    Node* node;
-    node = obj->head;
-    tail = obj->tail;
-    if (node == 0) {
-        if (tail != 0) { tail->other = newNode; tail->otherValue = value; }
-    } else if (node == oldNode) {
-        obj->head = newNode;
-        if (tail != 0) { tail->other = newNode; tail->otherValue = value; }
-    } else {
-    loop:
-        Node* next = node->next;
-        if (next != oldNode) {
-            node = next;
-            goto loop;
-        }
-        node->next = newNode;
-        node->value = value;
-    }
-}
-} // namespace jj_fn_802F58CC
 
 // TODO: clean up, give variables real names
 namespace jj_802F5624 {
@@ -759,3 +742,35 @@ extern "C" void removeConstraint__21hkWorldConstraintUtilFP20hkConstraintInstanc
 }
 }
 
+// fn_802F58CC: body from https://github.com/jj-link/brawl src/havok/fn_802F58CC.cpp (namespaced; labels as in our symbols).
+#include <types.h>
+namespace jj_fn_802F58CC {
+struct Node { u32 pad0; s16 value; u16 pad6; Node* next; Node* other; s16 otherValue; };
+struct Object { char pad0[0x10]; Node* head; char pad14[0x14]; Node* tail; };
+// TODO: cleanup (shape from jj-link/brawl fn_802F58CC)
+extern "C" void fn_802F58CC(Object* obj, Node* oldNode, Node* newNode, s16 value) {
+    Node* tail;
+    Node* node;
+    node = obj->head;
+    tail = obj->tail;
+    if (node == 0) {
+        if (tail != 0) { tail->other = newNode; tail->otherValue = value; }
+    } else if (node == oldNode) {
+        obj->head = newNode;
+        if (tail != 0) { tail->other = newNode; tail->otherValue = value; }
+    } else {
+    loop:
+        Node* next = node->next;
+        if (next != oldNode) {
+            node = next;
+            goto loop;
+        }
+        node->next = newNode;
+        node->value = value;
+    }
+}
+} // namespace jj_fn_802F58CC
+
+// Instantiations of the hkArray<hkConstraintInternal> insertion helpers.
+template void hkArray<hkConstraintInternal>::insertAt(int i, const hkConstraintInternal& t);
+template void hkArray<hkConstraintInternal>::insertAt(int i, const hkArray<hkConstraintInternal>& other);

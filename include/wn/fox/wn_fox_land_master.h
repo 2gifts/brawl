@@ -515,12 +515,19 @@ static_assert(offsetof(wnFoxLandMaster, m_param) == 0x4870, "Landmaster paramete
 
 #else
 
+#include <so/damage/so_damage_event_presenter.h>
+
 // Fox's Final Smash vehicle. Extent known from the fighter's article pool; the internal layout stays opaque until the
 // constructor (in sora_melee) is reconstructed.
-class wnFoxLandMaster : public Weapon {
-    // HYPOTHESIS: the opaque part holds the module builders of the weapon builder and the soDamageEventObserver base at
-    // +0x4864 (the map's notifyEventOnDamage thunk adjusts by 18532).
-    u8 m_storage[0x4870 - sizeof(Weapon)];
+// The module builders of the weapon builder stay opaque; the soDamageEventObserver base follows them at +0x4864 (the map's
+// notifyEventOnDamage thunk adjusts by 18532).
+class wnFoxLandMasterModuleAccesserBuildConfig;
+template <>
+class wnWeaponBuilder<wnFoxLandMasterModuleAccesserBuildConfig> : public Weapon {
+    u8 m_storage[0x4864 - sizeof(Weapon)];
+};
+
+class wnFoxLandMaster : public wnWeaponBuilder<wnFoxLandMasterModuleAccesserBuildConfig>, public soDamageEventObserver {
 public:
     const wnFoxLandMasterParam* m_param; // +0x4870
     // HYPOTHESIS: accessor spelling; the status helpers read the block through an inline accessor (a direct member
@@ -539,7 +546,6 @@ public:
     virtual bool notifyEventCollisionAttackCheck(u32 flags);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int,
                                          soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog);
-    // HYPOTHESIS: the soDamageEventObserver override; the opaque shell does not model that base.
     virtual void notifyEventOnDamage(soDamage* damage, bool isReaction, soModuleAccesser* moduleAccesser);
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData,
                                          soModuleAccesser* moduleAccesser);

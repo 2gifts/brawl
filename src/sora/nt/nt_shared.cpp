@@ -2122,7 +2122,12 @@ extern "C" char lbl_8045E3D8[];
 extern "C" char lbl_8059E720[7];
 extern "C" char lbl_8059E728[4];
 extern "C" u8 lbl_805A0409;
-extern "C" u8 lbl_805A0418[8];
+// HYPOTHESIS: the players of a console: the index of the first one and their number (as in nt_base.cpp).
+struct StationPlayers {
+    u8 m_start;
+    u8 m_count;
+};
+extern "C" StationPlayers lbl_805A0418[4];
 extern "C" const f32 lbl_805A2AEC; // MATCH-ONLY: 1000.0f / 60.0f, the milliseconds in a frame
 extern "C" NtSend* lbl_805A03D4;
 extern "C" NtMatching* lbl_805A0434;
@@ -2365,7 +2370,8 @@ static inline NtShared::SyncRequestNode* findRequest(u16 sequence) {
 // Stores the data packet of a console: its acknowledged sequence, the round-trip time of the echoed tick and, for every
 // sequence in the packet that has not arrived yet, the status bytes and the input data.
 int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
-    s32 dataSize;
+    // MATCH-ONLY: keep the peer and sync table offsets in their original registers.
+    s32 dataSize[1];
     NtShared::SyncPeer* peer;
     u16 acknowledged;
     u32 tick;
@@ -2402,8 +2408,8 @@ int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
     count = buffer[12];
     sequence = buffer[11] + (buffer[10] << 8);
     data = buffer + 13;
-    dataSize = lbl_805A0390->m_unk54 * lbl_805A0418[aid * 2 + 1];
-    stride = dataSize + 3;
+    dataSize[0] = lbl_805A0390->m_unk54 * lbl_805A0418[aid].m_count;
+    stride = dataSize[0] + 3;
     for (; count > 0; count--) {
         SyncRequestNode* node = findRequest(sequence);
         if (node != NULL) {
@@ -2430,7 +2436,7 @@ int NtShared::ntCollectData(u8 aid, s32 size, u8* buffer) {
                     netReport(lbl_8045E26C);
                     break;
                 }
-                memcpy(node->m_unk74 + lbl_805A0390->m_unk54 * lbl_805A0418[aid * 2], data + 3, dataSize);
+                memcpy(node->m_unk74 + lbl_805A0390->m_unk54 * lbl_805A0418[aid].m_start, data + 3, dataSize[0]);
             }
         }
         data += stride;
@@ -2550,7 +2556,7 @@ void NtShared::ntProductData() {
         }
     }
     if (node != NULL) {
-        memset(node->m_unk74 + m_unk54 * lbl_805A0418[0], 0, m_unk164);
+        memset(node->m_unk74 + m_unk54 * lbl_805A0418[0].m_start, 0, m_unk164);
         void* data;
         u32 size;
         if (m_unk1BC == 0 && NtPutProductDataCallback != NULL) {
@@ -2581,7 +2587,7 @@ void NtShared::ntProductData() {
             if (size > (u32)m_unk50) {
                 netReport(lbl_8045E3D8, size, m_unk50);
             }
-            memcpy(node->m_unk74 + m_unk54 * lbl_805A0418[lbl_8059E742 * 2], data, size);
+            memcpy(node->m_unk74 + m_unk54 * lbl_805A0418[lbl_8059E742].m_start, data, size);
         }
         SyncInfo* own = &node->m_players[lbl_8059E742];
         own->m_unk14 = OSGetTick();

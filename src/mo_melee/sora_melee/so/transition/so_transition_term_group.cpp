@@ -1,8 +1,14 @@
+#define SO_INSTANCE_MANAGER_ECCENTRIC_NATIVE
+#define SO_INSTANCE_UNIT_CTOR_IN_CLASS
+#define SO_ARRAY_VECTOR_NATIVE
 #define SO_TRANSITION_TERM_GROUP_UNIT
 #define SO_TRANSITION_TERM_GROUP_ASSIGN
 #define FT_MODULE_BUILDER
 #define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
-#define SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_CTOR
+#define SO_INSTANCE_UNIT_GET_ATTRIBUTE_IN_CLASS
+#define SO_INSTANCE_UNIT_DEFAULT_IN_CLASS
+// BYTES: declared before the array templates, so its virtual functions are generated after the term list's destructor.
+template <class T> class soInstanceManagerFullPropertyEccentric;
 #include <so/transition/so_transition_module_impl.h>
 
 typedef soInstanceUnitFullProperty<soTransitionTerm> TermUnit;
@@ -15,28 +21,6 @@ struct TermFlagBits {
     void disable() { enabled = 0; }
 };
 
-inline s32 TermManager::unkFindIndex(s32 priority) {
-    if (priority <= -1)
-        return m_array->size();
-    for (s32 i = 0; i < m_array->size(); i++) {
-        s32 current = m_array->at(i).m_10;
-        if (current <= -1)
-            return i;
-        if (current > priority)
-            return i;
-    }
-    return m_array->size();
-}
-
-static inline s32 searchTerm(TermManager* manager, int unitId) {
-    for (s32 i = 0; i < manager->m_array->size(); i++) {
-        TermUnit unit = manager->m_array->at(i);
-        if (unitId == unit.m_id)
-            return i;
-    }
-    return -1;
-}
-
 soTransitionTermGroup::soTransitionTermGroup() {
     m_transitionTermInstanceManager.m_array = 0;
     m_unitID = -1;
@@ -45,6 +29,25 @@ soTransitionTermGroup::soTransitionTermGroup() {
 soTransitionTermGroup::soTransitionTermGroup(soArray<TermUnit>* terms) {
     m_transitionTermInstanceManager.m_array = terms;
     m_unitID = -1;
+}
+
+// The destructor and clearTransitionTermAll share this body.
+static inline void clearTerm(soArray<TermUnit*>& units, s32 i) {
+    if (units.at(i) != 0)
+        units.at(i)->m_element.clearGeneralTerm();
+}
+static inline void clearTerms(soTransitionTermGroup* self) {
+    soArrayVector<TermUnit*, 25> terms;
+    self->m_transitionTermInstanceManager.getUnitArray(terms);
+    for (s32 i = 0; i < terms.size(); i++) {
+        clearTerm(terms, i);
+    }
+    self->m_transitionTermInstanceManager.m_array->clear();
+    self->m_unitID = -1;
+}
+
+soTransitionTermGroup::~soTransitionTermGroup() {
+    clearTerms(this);
 }
 
 // Only the term array pointer is copied (fn_27_AB2E0 in the original).
@@ -91,13 +94,13 @@ u32 soTransitionTermGroup::checkEstablish(soModuleAccesser* moduleAccesser, u32*
 }
 
 void soTransitionTermGroup::enableTerm(int unitId) {
-    s32 idx = searchTerm(&m_transitionTermInstanceManager, unitId);
+    s32 idx = m_transitionTermInstanceManager.searchIndex(unitId);
     if (idx >= 0)
         m_transitionTermInstanceManager.m_array->at(idx).m_element.m_flags |= 0x80;
 }
 
 void soTransitionTermGroup::unableTerm(int unitId) {
-    s32 idx = searchTerm(&m_transitionTermInstanceManager, unitId);
+    s32 idx = m_transitionTermInstanceManager.searchIndex(unitId);
     if (idx >= 0)
         ((TermFlagBits*)&m_transitionTermInstanceManager.m_array->at(idx).m_element)->disable();
 }
@@ -118,54 +121,10 @@ void soTransitionTermGroup::unableTermAll() {
             ((TermFlagBits*)&m_transitionTermInstanceManager.m_array->at(i).m_element)->disable();
 }
 
-// The destructor and clearTransitionTermAll (next unit) share this body.
-static inline void clearTerms(soTransitionTermGroup* self) {
-    soArrayVector<soTransitionTerm*, 25> terms;
-    for (s32 i = 0; i < self->m_transitionTermInstanceManager.m_array->size(); i++) {
-        soTransitionTerm* term = &self->m_transitionTermInstanceManager.m_array->at(i).m_element;
-        terms.push(term);
-    }
-    for (s32 i = 0; i < terms.size(); i++) {
-        if (terms.at(i) != 0)
-            terms.at(i)->clearGeneralTerm();
-    }
-    self->m_transitionTermInstanceManager.m_array->clear();
-    self->m_unitID = -1;
-}
-
-soTransitionTermGroup::~soTransitionTermGroup() {
-    clearTerms(this);
-}
-
-// NEAR-MISS (fn_27_AB900): the original returns the helper result through r3 before the idx < 0 test.
-s32 soInstanceManagerFullPropertyEccentric<soTransitionTerm>::add(soTransitionTerm& elm, s32 id, soAttributeFlag attr, s16 p4) {
-    if (id > -1) {
-        if (searchTerm(this, id) >= 0)
-            return -1;
-    }
-    if (id <= -1)
-        id = -1;
-    if (m_array->isEmpty() == true) {
-        TermUnit unit(elm, id, attr, p4);
-        m_array->push(unit);
-        return id;
-    }
-    s32 idx = m_array->size();
-    if (p4 >= 0) {
-        idx = unkFindIndex(p4);
-        if (idx < 0)
-            return -1;
-    }
-    TermUnit unit(elm, id, attr, p4);
-    m_array->insert(idx, unit);
-    return id;
-}
-
-// NEAR-MISS: the original passes the priority to add() without sign-extending it.
 // TODO: clean up -- the attribute mask pointer is read through an s16* cast; the flag should come from a typed argument.
-int soTransitionTermGroup::addTerm(int unitId, u32 priority, soTransitionTerm* termIn, u16* attr) {
-    if (unitId > -1 && searchTerm(&m_transitionTermInstanceManager, unitId) >= 0) {
-        s32 idx = searchTerm(&m_transitionTermInstanceManager, unitId);
+int soTransitionTermGroup::addTerm(int unitId, s16 priority, soTransitionTerm* termIn, u16* attr) {
+    if (unitId > -1 && m_transitionTermInstanceManager.searchIndex(unitId) >= 0) {
+        s32 idx = m_transitionTermInstanceManager.searchIndex(unitId);
         soTransitionTerm* term = &m_transitionTermInstanceManager.m_array->at(idx).m_element;
         term->clearGeneralTerm();
         *term = *termIn;
@@ -176,4 +135,32 @@ int soTransitionTermGroup::addTerm(int unitId, u32 priority, soTransitionTerm* t
         m_unitID = m_transitionTermInstanceManager.add(*termIn, unitId, flag, priority);
     }
     return m_unitID;
+}
+
+static inline void addGeneralTermTo(soTransitionTermGroup* group, int unitID, soGeneralTerm* term) {
+    if (group->m_transitionTermInstanceManager.m_array->size() > 0) {
+        if (unitID <= -1) {
+            group->m_transitionTermInstanceManager.m_array->at(group->m_transitionTermInstanceManager.m_array->size() - 1).m_element.addGeneralTerm(term);
+        } else {
+            s32 idx = group->m_transitionTermInstanceManager.searchIndex(unitID);
+            if (idx >= 0)
+                group->m_transitionTermInstanceManager.m_array->at(idx).m_element.addGeneralTerm(term);
+        }
+    }
+}
+
+void soTransitionTermGroup::addGeneralTerm(int unitID, soGeneralTerm term) {
+    addGeneralTermTo(this, unitID, &term);
+}
+
+void soTransitionTermGroup::addGeneralTermLastTerm(soGeneralTerm term) {
+    addGeneralTermTo(this, m_unitID, &term);
+}
+
+void soTransitionTermGroup::clearTransitionTermAll() {
+    clearTerms(this);
+}
+
+bool soTransitionTermGroup::isFull() {
+    return m_transitionTermInstanceManager.m_array->isFull();
 }

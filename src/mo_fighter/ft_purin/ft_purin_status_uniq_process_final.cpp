@@ -101,7 +101,7 @@ void ftPurinStatusUniqProcessFinal::execFixPos(soModuleAccesser* acc) {
 }
 
 void ftPurinStatusUniqProcessFinal::exitStatus(soModuleAccesser*, int nextStatus) {
-    // MATCH-ONLY: retain the native empty phase dispatch.
+    // The original dispatches on the next status (the Final phases) with nothing left to do in any case.
     switch (nextStatus) {
     case 0x116:
     case 0x11e:

@@ -7,6 +7,10 @@ struct hkQuaternion {
     hkVector4 m_vec; // 0x00
 
     hkQuaternion() {}
+#ifdef HK_QUATERNION_INLINE_COPY
+    // BYTES: hkSimulation emits the copy with the accessors used by processAgentsOfEntities.
+    hkQuaternion(const hkQuaternion& q) : m_vec(q.m_vec) {}
+#endif
     hkQuaternion(hkReal x, hkReal y, hkReal z, hkReal w) { m_vec.set(x, y, z, w); }
     // Out of line (hkSimulation.o): rotation by angle around axis.
 #ifdef HK_QUATERNION_AXIS_ANGLE_INLINE
@@ -15,6 +19,9 @@ struct hkQuaternion {
 #else
     hkQuaternion(const hkVector4& axis, hkReal angle);
 #endif
+
+    // HYPOTHESIS: conversion from a rotation matrix (hkMathUtil builds its quaternion as a temporary with it).
+    explicit hkQuaternion(const hkRotation& r) { set(r); }
 
     void setIdentity() { m_vec.set(0.0f, 0.0f, 0.0f, 1.0f); }
     void setAxisAngle(const hkVector4& axis, hkReal angle);
@@ -29,24 +36,30 @@ struct hkQuaternion {
     void normalize();
     // Quaternion product this = q0 * q1: imaginary part q0 x q1 + q0.w * q1 + q1.w * q0, real part
     // q0.w * q1.w - q0 . q1. HYPOTHESIS: the exact statement form. The dead w lane of the temporary comes from
-    // hkTransformAgent::processCollision; the reference views and the late real-part locals from the weak copy in
-    // hkPoweredChainData (82.8; left: the 0.0f load before the real parts).
+    // hkTransformAgent::processCollision; the opt-in body from the weak copy in hkPoweredChainData (exact with it).
+    // The real part. HYPOTHESIS: the accessor and its name.
+    hkReal getReal() const { return m_vec.w; }
     void setMul(const hkQuaternion& q0, const hkQuaternion& q1) {
+#ifdef HK_QUATERNION_SETMUL_REAL_REFS
+        // BYTES: opt-in; hkQsTransform::setMul, the weak copy in hkPoweredChainData, both copies in hkRigidMotionUtil and
+        // the one in hkLookAtIkSolver.
+        hkVector4 vec;
+        vec.setCross(q0.m_vec, q1.m_vec);
+        vec.addMul4(q0.getReal(), q1.m_vec);
+        vec.addMul4(q1.getReal(), q0.m_vec);
+        const hkReal w = q0.getReal() * q1.getReal() - q0.m_vec.dot3Lanes(q1.m_vec);
+#else
+        // TODO: clean up: the near-miss hkTransformAgent::processCollision still scores higher with this form.
         const hkVector4& rI = q0.m_vec;
         const hkVector4& qI = q1.m_vec;
         hkVector4 vec;
         vec.setCross(rI, qI);
-#ifdef HK_QUATERNION_SETMUL_REAL_REFS
-        // BYTES: opt-in; the weak copy in hkPoweredChainData reads the real parts through references.
-        const hkReal& rR = q0.m_vec.w;
-        const hkReal& qR = q1.m_vec.w;
-#else
         const hkReal rR = q0.m_vec.w;
         const hkReal qR = q1.m_vec.w;
-#endif
-        vec.addMul4(rR, qI);
-        vec.addMul4(qR, rI);
+        vec.addMul4(q0.getReal(), qI);
+        vec.addMul4(q1.getReal(), rI);
         const hkReal w = rR * qR - rI.dot3(qI);
+#endif
         m_vec = vec;
         m_vec.w = w;
     }
@@ -63,8 +76,8 @@ struct hkQuadReal {
 // HYPOTHESIS: the name and the owning unit (hkMathTypes.cpp; the only quad constant the linker kept).
 extern const hkQuadReal hkQuadRealMinusHalf;
 
-// TODO: clean up: the cross product form of _setRotatedDir. hkLookAtIkSolver needs setCross; the near-misses in
-// hkQsTransform and hkFootPlacementIkSolver come closer with another form and define this before the include.
+// TODO: clean up: the cross product form of _setRotatedDir. Every unit uses setCross now;
+// hkFootPlacementIkSolver still names it before the include.
 #ifndef HK_QUATERNION_ROTATED_DIR_CROSS
 #define HK_QUATERNION_ROTATED_DIR_CROSS setCross
 #endif
@@ -83,13 +96,12 @@ inline void hkVector4::_setRotatedDir(const hkQuaternion& quat, const hkVector4&
     qreal.setAll(quat.m_vec.w);
     hkVector4 q2minus1;
     q2minus1.setAddMul4(minusHalf, qreal, qreal);
-#ifdef HK_QUATERNION_ROTATED_DIR_OUT_OF_LINE
-    const hkReal imagDotDir = direction.dot3(quat.m_vec);
     hkVector4 ret;
     ret.setMul4(direction, q2minus1);
+#if defined(HK_QUATERNION_ROTATED_DIR_OUT_OF_LINE) || defined(HK_VECTOR4_CROSS_BY_INDEX)
+    // The dot product is read by index in the units that read the cross product by index (hkQsTransform::setMul).
+    const hkReal imagDotDir = quat.m_vec.dot3Lanes(direction);
 #else
-    hkVector4 ret;
-    ret.setMul4(direction, q2minus1);
     const hkReal imagDotDir = quat.m_vec.dot3(direction);
 #endif
     ret.addMul4(imagDotDir, quat.m_vec);
@@ -107,12 +119,12 @@ inline void hkVector4::_setRotatedInverseDir(const hkQuaternion& quat, const hkV
     qreal.setAll(quat.m_vec.w);
     hkVector4 q2minus1;
     q2minus1.setAddMul4(minusHalf, qreal, qreal);
-    const hkReal imagDotDir = quat.m_vec.dot3(direction);
     hkVector4 ret;
     ret.setMul4(direction, q2minus1);
+    const hkReal imagDotDir = quat.m_vec.dot3Lanes(direction);
     ret.addMul4(imagDotDir, quat.m_vec);
     hkVector4 imagCrossDir;
-    imagCrossDir.setCrossLegacy(direction, quat.m_vec);
+    imagCrossDir.setCross(direction, quat.m_vec);
     ret.addMul4(imagCrossDir, qreal);
-    setMul4(2.0f, ret);
+    setAdd4(ret, ret);
 }

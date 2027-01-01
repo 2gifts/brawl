@@ -1,4 +1,5 @@
-// MATCH-ONLY: the argument-list table and its base are destroyed out of line here.
+// BYTES: the argument-list table and its base are destroyed out of line here (the table opt-in of
+// wn_pikmin_pikmin_param_accesser, wn_dedede_follower_param_accesser and ft_kirby_copy_ability_module).
 // The array table's members are defined outside the class, so that the instantiations at the end of the file place them.
 #define SO_ARRAY_CONTRACTIBLE_TABLE_OUT_OF_CLASS
 #define SO_ARRAY_CONTRACTIBLE_CTOR_OUT_OF_CLASS
@@ -137,8 +138,9 @@ float ftSonicStatusUniqProcessSpecialSDash::getCurrentSpeed(soModuleAccesser* ac
 }
 ftSonicStatusUniqProcessSpecialSDash g_ftSonicStatusUniqProcessSpecialSDash;
 
-// MATCH-ONLY: the unit's own copies of the soStatusUniqProcess defaults, the destructor and the array table's members, in
-// the original order: weak definitions and explicit instantiations are emitted in the order they are written.
+// BYTES: link order. This unit owns the weak copies of the soStatusUniqProcess defaults, the destructor and the array
+// table's members (as wn_popo_ice_berg_kinetic_transactor owns its weak copies), in the original order: weak definitions
+// and explicit instantiations are emitted in the order they are written.
 __declspec(weak) bool soStatusUniqProcess::checkTransitionPrecede(soModuleAccesser*, void*, int) { return true; }
 __declspec(weak) void soStatusUniqProcess::leaveStop(soModuleAccesser*, int, bool) {}
 __declspec(weak) bool soStatusUniqProcess::onChangeLr(soModuleAccesser*, float, float) { return false; }

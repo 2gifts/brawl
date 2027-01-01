@@ -60,12 +60,10 @@ public:
     // MATCH-ONLY (opt-in, wn_em_simple.cpp): as below, but the nullable base is constructed inline (same value, false).
     soArticle(s16 manageId, s16 unitId) :
         soNullable(), soEventPresenter<soArticleEventObserver>(manageId, unitId, soEventPresenterLocalStoreTag()) { }
-#elif defined(SO_ARTICLE_CTOR_LOCAL_STORE)
-    // MATCH-ONLY (opt-in, wn_weapon.cpp): the presenter's lookup fills a local that is stored once.
+#else
+    // The presenter's lookup fills a local that is stored once (checked against the Weapon constructor).
     soArticle(s16 manageId, s16 unitId) :
         soNullable(false), soEventPresenter<soArticleEventObserver>(manageId, unitId, soEventPresenterLocalStoreTag()) { }
-#else
-    soArticle(s16 manageId, s16 unitId) : soNullable(false), soEventPresenter<soArticleEventObserver>(manageId, unitId) { }
 #endif
     soArticle() { }
 #ifdef SO_NULL_UNIT
@@ -102,7 +100,7 @@ public:
     virtual void setVisibilityWhole(bool);
     virtual void setVisibility(int, int);
     virtual void set2nd(u8);
-#ifdef WN_WEAPON_BUILDER // inline in the article RELs (weak copies)
+#if defined(WN_WEAPON_BUILDER) && !defined(SO_ARTICLE_EMPTY_ACTION_OUT_OF_LINE) // inline in the article RELs (weak copies)
     virtual void action(int, float) { }
 #else
     virtual void action(int, float);
@@ -130,7 +128,7 @@ public:
     // declaration of the name sets where the Weapon thunk of updateLogAttackInfo is emitted.
     void updateLogAttackInfo(u32 teamOwnerId);
 #endif
-#ifdef WN_WEAPON_BUILDER // inline in the article RELs (weak copies)
+#if defined(WN_WEAPON_BUILDER) && !defined(SO_ARTICLE_EMPTY_ACTION_OUT_OF_LINE) // inline in the article RELs (weak copies)
     virtual void intrudeLogAttackInfo() { }
 #else
     virtual void intrudeLogAttackInfo();

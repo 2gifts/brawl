@@ -1,4 +1,6 @@
 #define MT_VEC3F_SUB_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS // BYTES: both Vec3fAdd uses keep every loaded half and both sums in registers of their own
+#define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
 #include <cm/cm_camera_controller.h>
 #include <cm/cm_subject.h>
 #include <so/camera/so_camera_subject.h>
@@ -116,6 +118,14 @@ struct camSubjectBits {
     u32 unk13 : 19;
 };
 
+void soCameraSubject::reset() {
+    m_cmSubject->clear();
+    resetRange();
+    m_isEnableUpdatePos = true;
+    m_isResetRange = true;
+    m_isEnableInterpolatePos = false;
+}
+
 void soCameraSubject::update(Vec3f* pos, Vec3f* prevPos, soModuleAccesser* moduleAccesser, bool isActive) {
     cmSubject* subject = m_cmSubject;
     float lr = moduleAccesser->getPostureModule().getLr();
@@ -165,14 +175,6 @@ void soCameraSubject::update(Vec3f* pos, Vec3f* prevPos, soModuleAccesser* modul
         subject->unk70 = reinterpret_cast<camZoomView*>(m_zoomParam)->unkC;
     }
     subject->m_state = isActive == true ? m_activeState : 1;
-}
-
-void soCameraSubject::reset() {
-    m_cmSubject->clear();
-    resetRange();
-    m_isEnableUpdatePos = true;
-    m_isResetRange = true;
-    m_isEnableInterpolatePos = false;
 }
 
 void soCameraSubject::sleep() {
@@ -267,25 +269,19 @@ void soCameraSubject::getCameraRangeGlobalRect(Rect2D* outRange) {
 
 // Sets the camera range from a global rectangle: the sides become distances from the owner's position (less the
 // scaled range offset), in the owner's unscaled units; facing left mirrors the horizontal sides.
-void soCameraSubject::setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser) {
+void soCameraSubject::setCameraRangeGlobalRect(const Rect2D* range, soModuleAccesser* moduleAccesser) {
     Vec3f pos = moduleAccesser->getPostureModule().getPos();
     float lr = moduleAccesser->getPostureModule().getLr();
     float scale = moduleAccesser->getPostureModule().getScale();
     if (scale <= 0.0f) {
         return;
     }
-    float rr = range->m_right;
-    float rl = range->m_left;
-    float down = range->m_down;
-    float offsetY = m_offset.m_y;
-    float up = range->m_up;
-    float offsetX = m_offset.m_x * scale;
-    float left = (rr - pos.m_x - offsetX) / scale;
+    float left = (range->m_right - pos.m_x - m_offset.m_x * scale) / scale;
     m_range.m_range.m_left = left;
-    float right = (rl - pos.m_x - offsetX) / scale;
+    float right = (range->m_left - pos.m_x - m_offset.m_x * scale) / scale;
     m_range.m_range.m_right = right;
-    m_range.m_range.m_up = (up - pos.m_y - scale * (offsetY + m_rangeData->unk0)) / scale;
-    m_range.m_range.m_down = (down - pos.m_y - scale * (offsetY + m_rangeData->unk0)) / scale;
+    m_range.m_range.m_up = (range->m_up - pos.m_y - scale * (m_offset.m_y + m_rangeData->unk0)) / scale;
+    m_range.m_range.m_down = (range->m_down - pos.m_y - scale * (m_offset.m_y + m_rangeData->unk0)) / scale;
     if (lr < 0.0f) {
         m_range.m_range.m_right = -left;
         m_range.m_range.m_left = -right;
@@ -293,18 +289,17 @@ void soCameraSubject::setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* 
 }
 
 // Moves the range offset so that the range is centred on the centre of a global rectangle.
-void soCameraSubject::setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser) {
+void soCameraSubject::setOffsetGlobalRectCenter(const Rect2D* range, soModuleAccesser* moduleAccesser) {
     Vec3f prevOffset = m_offset;
     float scale = moduleAccesser->getPostureModule().getScale();
     if (scale <= 0.0f) {
         return;
     }
     Vec3f pos = moduleAccesser->getPostureModule().getPos();
-    float centerX = (range->m_right + range->m_left) * 0.5f;
-    float centerY = (range->m_up + range->m_down) * 0.5f;
-    m_offset.m_x = (centerX - pos.m_x) / scale;
-    m_offset.m_y = (centerY - pos.m_y - m_rangeData->unk0 * scale) / scale;
+    m_offset.m_x = ((range->m_right + range->m_left) / 2.0f - pos.m_x) / scale;
+    m_offset.m_y = ((range->m_up + range->m_down) / 2.0f - pos.m_y - m_rangeData->unk0 * scale) / scale;
     // MATCH-ONLY: the original adds the previous offset to the new one with a paired-single add and stores the sum to a
     // stack slot nothing reads; without this line the function is 14 instructions shorter.
-    Vec3f sum = m_offset + prevOffset;
+    Vec3f sum;
+    Vec3fAdd(&sum, &m_offset, &prevOffset);
 }

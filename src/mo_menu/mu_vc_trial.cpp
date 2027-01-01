@@ -177,19 +177,19 @@ void muVCTrialTask::loadResource() {
 }
 
 // Changes an animation of an object to the one that is named after its model, the separator and the number.
-static inline void changeNode(MuObject* object, int no) {
+static inline void changeNode(MuObject* const& object, int no) {
     object->changeNodeAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
 }
 
-static inline void changeVis(MuObject* object, int no) {
+static inline void changeVis(MuObject* const& object, int no) {
     object->changeVisAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
 }
 
-static inline void changeTexPat(MuObject* object, int no) {
+static inline void changeTexPat(MuObject* const& object, int no) {
     object->changeTexPatAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
 }
 
-static inline void changeClr(MuObject* object, int no) {
+static inline void changeClr(MuObject* const& object, int no) {
     object->changeClrAnimNIf((muVCTrialName<65>(getMdlName(object)).separated() + no).m_str);
 }
 
@@ -203,25 +203,22 @@ void muVCTrialTask::createModel() {
     root->add(gfSceneRoot::Layer_Info, m_bg->m_sceneModel);
 
     m_info.reset(MuObject::create(&m_resFile, "MenTrial0001_TopN", 0x11, NULL, Heaps::MenuInstance));
-    MuObject* info = m_info.get();
-    changeNode(info, 0);
-    info = m_info.get();
-    changeVis(info, 0);
+    changeNode(m_info.get(), 0);
+    changeVis(m_info.get(), 0);
     m_info->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
 
     nw4r::g3d::ScnMdl* infoMdl = m_info->m_sceneModel;
-    m_expand.reset(nw4r::g3d::ScnMdlExpand::Construct(gfHeapManager::getMEMAllocator(Heaps::MenuInstance), NULL, 0x10, infoMdl));
+    nw4r::g3d::ScnMdlExpand* expand = nw4r::g3d::ScnMdlExpand::Construct(gfHeapManager::getMEMAllocator(Heaps::MenuInstance), NULL, 0x10, infoMdl);
+    m_expand.reset(expand);
     // BYTES: gfSceneRoot::add takes a ScnMdl (the symbol says so); the original passes the expanded group to it.
-    root->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_expand.get()));
+    root->add(gfSceneRoot::Layer_Info, reinterpret_cast<nw4r::g3d::ScnMdl*>(expand));
 
     for (u32 i = 0; i < NumPanels; i++) {
         muAutoPtr<MuObject>& slot = m_panels[i];
         slot.reset(MuObject::create(&m_resFile, "MenTrial0002_TopN", 0x12, NULL, Heaps::MenuInstance));
-        MuObject* panel = slot.get();
-        changeTexPat(panel, 0);
+        changeTexPat(slot.get(), 0);
         slot->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
-        panel = slot.get();
-        changeVis(panel, 0);
+        changeVis(slot.get(), 0);
         slot->m_modelAnim->m_anmObjVisRes->SetUpdateRate(0.0f);
     }
 
@@ -231,8 +228,7 @@ void muVCTrialTask::createModel() {
         slot.reset(MuObject::create(&m_resFile, "MenTrial0003_TopN", 0x12, NULL, Heaps::MenuInstance));
         muVCTrialName<17> node = pos + (int)(i + NumPanels);
         m_expand->PushBack(slot->m_sceneModel, node.m_str);
-        MuObject* icon = slot.get();
-        changeTexPat(icon, 0);
+        changeTexPat(slot.get(), 0);
         slot->m_modelAnim->m_anmObjTexPatRes->SetUpdateRate(0.0f);
         slot->setFrameTex(iconFrames[i]);
     }
@@ -393,16 +389,20 @@ void muVCTrialTask::update() {
     main();
 }
 
+// HYPOTHESIS: the numbers of the flags in the save data; the value after the last one stands for a title without a flag.
+enum PlayedFlag {
+    PlayedFlag_None = 17
+};
+
 // Sets the "played" flag of a title in the save data (the flags have two bits for each entry); false if it was set.
 // HYPOTHESIS: an inline helper of GameGlobal.
 static inline bool setPlayedFlag(int no) {
     u32* flags = reinterpret_cast<u32*>(g_GameGlobal->getHideEtcAppFlag());
     int bit = no * 2;
-    u32 mask = 1 << (bit % 32);
-    if (flags[bit / 32] & mask) {
+    if (flags[bit / 32] & (1 << (bit % 32))) {
         return false;
     }
-    flags[bit / 32] |= mask;
+    flags[bit / 32] |= 1 << (bit % 32);
     return true;
 }
 
@@ -500,7 +500,7 @@ void muVCTrialTask::main() {
             if (m_notice->m_step != 3) {
                 break;
             }
-            u8 selected = m_notice->m_selected;
+            const u8 selected = m_notice->m_selected;
             m_notice.reset(NULL);
             g_sndSystem->playSE(static_cast<SndID>(6), -1, 0, 0, -1);
             int i = 0;
@@ -523,9 +523,9 @@ void muVCTrialTask::main() {
         m_selected = getCurTitleNo();
         m_fade.reset(utility::FadeOutTask::create(Heaps::MenuInstance));
         // The flag in the save data that tells that a title was played.
-        // HYPOTHESIS: the "no flag" value is a plain local in the original (the table in .data has 0 in its entries and
-        // the code stores it after copying the table).
-        int noFlag = 17;
+        // HYPOTHESIS: the "no flag" value is a local of an enum type in the original (the table in .data has 0 in its entries,
+        // the code stores it after copying the table and compares the flag with the register).
+        PlayedFlag noFlag = PlayedFlag_None;
         int playedFlags[NumTitles] = { noFlag, noFlag, 14, noFlag, noFlag, noFlag, 15, 16,
                                        12, noFlag, noFlag, noFlag, noFlag, noFlag, 13, noFlag };
         int flag = playedFlags[getCurTitleNo()];
@@ -558,7 +558,10 @@ void muVCTrialTask::main() {
         m_state = State_FadeOut;
         break;
     case State_FadeOut:
-        if (m_fade.get() == NULL || m_fade->isEnd()) {
+        if (m_fade.get() == NULL) {
+            goto end;
+        }
+        if (m_fade->isEnd()) {
             goto end;
         }
         break;

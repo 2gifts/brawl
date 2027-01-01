@@ -27,8 +27,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_jungle/gr_jungle.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -58,8 +59,6 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 #include <ef/ef_id.h>
 #include <memory.h>
 #include <mt/mt_trig.h>
@@ -93,17 +92,17 @@ grJungleAshiba03* grJungleAshiba03::create(int mdlIndex, const char* tgtNodeName
 }
 
 grJungleAshiba03::~grJungleAshiba03() {
-    // MATCH-ONLY: the original frees these two arrays without an array cookie; deleting through u8* suppresses the cookie that a typed delete[] of a Vec3f-holding element adds
+    // The hit arrays are raw storage (see setHit): freed without destructors or an array cookie.
     if (m_hitData != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitData);
+        operator delete[](m_hitData);
     }
     m_hitData = NULL;
     if (m_hitSimple != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitSimple);
+        operator delete[](m_hitSimple);
     }
     m_hitSimple = NULL;
     if (m_hitSet != NULL) {
-        delete[] reinterpret_cast<u8*>(m_hitSet);
+        operator delete[](m_hitSet);
     }
     m_hitSet = NULL;
     if (m_dataGroup != NULL) {
@@ -214,9 +213,9 @@ bool grJungleAshiba03::setNode() {
 
 // The hit objects of the platform: two hit spheres (the button and the spikes); there is no attack.
 void grJungleAshiba03::setHit() {
-    m_hitData = reinterpret_cast<soCollisionHitData*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData) * 2]);
-    m_hitSimple = reinterpret_cast<soCollisionHitData::Simple*>(new (Heaps::StageInstance) u8[sizeof(soCollisionHitData::Simple) * 2]);
-    m_hitSet = reinterpret_cast<soSet<soCollisionHitData::Simple>*>(new (Heaps::StageInstance) u8[sizeof(soSet<soCollisionHitData::Simple>) * 2]);
+    m_hitData = static_cast<soCollisionHitData*>(operator new[](sizeof(soCollisionHitData) * 2, Heaps::StageInstance));
+    m_hitSimple = static_cast<soCollisionHitData::Simple*>(operator new[](sizeof(soCollisionHitData::Simple) * 2, Heaps::StageInstance));
+    m_hitSet = static_cast<soSet<soCollisionHitData::Simple>*>(operator new[](sizeof(soSet<soCollisionHitData::Simple>) * 2, Heaps::StageInstance));
     m_dataGroup = new (Heaps::StageInstance) ykDataGroup[2];
     m_data = new (Heaps::StageInstance) ykData;
 

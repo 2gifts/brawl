@@ -14,6 +14,7 @@
 #include <gf/gf_task.h>
 #include <gf/gf_heap_manager.h>
 #include <mu/mu_object.h>
+#include <mu/mu_vc_trial_name.h>
 #include <nw4r/g3d/g3d_obj.h>
 #include <string.h>
 #include <stdio.h>
@@ -45,8 +46,6 @@ namespace jj_47EB8 {
 
 extern "C" {
 extern char __vt__14muAdvSavePoint[];
-extern char lbl_40_data_18454[];
-extern char lbl_40_data_18450[];
 extern void* g_IfAdvMngr;
 extern int* lbl_805A0348;
 void* __ct__6gfTaskFPCcQ26gfTask8Categoryiib(void*, const char*, int, int, int, bool);
@@ -75,11 +74,29 @@ class DelObject : public DelBase {
 public:
     virtual void destroy(int);
 };
-struct Name { char text[65]; };
 struct Arguments { int value[7]; };
 struct ResTemp { int value; };
+// The three animations of the model of the menu; node animation 1 is the one of the warp room.
+// HYPOTHESIS: inlines of the original without names in the map.
+static inline muVCTrialName<65> appendFlag(muVCTrialName<65> name, int& on) {
+    // BYTES: the flag is made 0 or 1 in its own variable, after the name was copied and before its length is taken.
+    on = on != 0;
+    name.append(on);
+    return name;
+}
+static inline void setNodeAnimOn(MuObject* object, int& on) {
+    object->changeNodeAnimNIf(appendFlag(muVCTrialName<65>(getMdlName(object)).separated(), on).m_str);
+}
+static inline void setMenuAnims(MuObject** holder, int& on) {
+    MuObject* object = *holder;
+    setNodeAnimOn(object, on);
+    object = *holder;
+    setClrAnim(object, 2);
+    object = *holder;
+    setVisAnim(object, 0);
+}
+
 extern "C" void* fn_40_47EB8(char* p, const Arguments* a) {
-    Name n12, n11, n10, n9, n8, n7, n6, n5, n4, n3, n2, n1;
     __ct__6gfTaskFPCcQ26gfTask8Categoryiib(p, "muAdvSavePoint", 8, 15, 8, true);
     *(char**)(p + 0x3c) = __vt__14muAdvSavePoint;
     *(int*)(p + 0x40) = 0x40;
@@ -119,42 +136,7 @@ extern "C" void* fn_40_47EB8(char* p, const Arguments* a) {
     MuObject* current = *(MuObject**)(p + 0x224);
     scene->slot11(*(int*)((char*)scene + 0xe4), *(int*)((char*)current + 0x10));
     obj = *(MuObject**)(p + 0x224);
-    char* model = *(char**)((char*)obj + 8);
-    int off = *(int*)(model + 0x3c);
-    const char* source = off ? model + off : 0;
-    n1.text[0] = 0;
-    strcat(n1.text, source);
-    n2 = n1;
-    strcat(n2.text, lbl_40_data_18454);
-    n3 = n2;
-    selected = selected != 0;
-    sprintf(n3.text + strlen(n3.text), lbl_40_data_18450, selected);
-    n4 = n3;
-    obj->changeNodeAnimNIf(n4.text);
-    MuObject* clrObj = *(MuObject**)(p + 0x224);
-    model = *(char**)((char*)clrObj + 8);
-    off = *(int*)(model + 0x3c);
-    source = off ? model + off : 0;
-    n5.text[0] = 0;
-    strcat(n5.text, source);
-    n6 = n5;
-    strcat(n6.text, lbl_40_data_18454);
-    n7 = n6;
-    sprintf(n7.text + strlen(n7.text), lbl_40_data_18450, 2);
-    n8 = n7;
-    clrObj->changeClrAnimNIf(n8.text);
-    MuObject* visObj = *(MuObject**)(p + 0x224);
-    model = *(char**)((char*)visObj + 8);
-    off = *(int*)(model + 0x3c);
-    source = off ? model + off : 0;
-    n9.text[0] = 0;
-    strcat(n9.text, source);
-    n10 = n9;
-    strcat(n10.text, lbl_40_data_18454);
-    n11 = n10;
-    sprintf(n11.text + strlen(n11.text), lbl_40_data_18450, 0);
-    n12 = n11;
-    visObj->changeVisAnimNIf(n12.text);
+    setMenuAnims((MuObject**)(p + 0x224), selected);
     obj = *(MuObject**)(p + 0x224);
     ((Object_vptr_0*)*(void**)((char*)obj->m_modelAnim + 8))->slot8(0.0f);
     obj = *(MuObject**)(p + 0x224);

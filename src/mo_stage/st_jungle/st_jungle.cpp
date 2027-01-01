@@ -86,8 +86,7 @@ stJungle::~stJungle() {
         g_cmAIController->unk8 = 0;
     }
     if (m_ladderData != NULL) {
-        // MATCH-ONLY: the array is freed as raw bytes, so delete[] emits no element-count cookie adjustment
-        delete[] reinterpret_cast<u8*>(m_ladderData);
+        operator delete[](m_ladderData);
     }
     releaseArchive();
 }
@@ -696,8 +695,7 @@ void grJungleWater::setEnableWork(u8* enableWork) {
 
 // The three ladders (ids 0x3C to 0x3E), each created right after its data.
 void stJungle::createObjHashigo() {
-    // TODO: clean up: MATCH-ONLY raw storage (no cookie, no element constructor), as in stDonkey
-    m_ladderData = reinterpret_cast<grGimmickLadderData*>(new (Heaps::StageResource) u8[sizeof(grGimmickLadderData) * 3]);
+    m_ladderData = static_cast<grGimmickLadderData*>(operator new[](sizeof(grGimmickLadderData) * 3, Heaps::StageResource));
 
     if (m_ladderData != NULL) {
         JUNGLE_INIT_LADDER(0, 0x3C, "StgJungle00LV05Ladder1", 24.0f, 10.0f, 48.0f);

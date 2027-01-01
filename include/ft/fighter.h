@@ -1554,7 +1554,7 @@ public:
 #else
     virtual u32 getChangeSucceedOption();
 #endif
-    virtual void changeSucceedCore(void*, int);
+    virtual void changeSucceedCore(const void*, int);
     virtual void setupChangeSucceedWork(void*);
 #ifdef FT_MODULE_BUILDER
     virtual bool setupChangeSucceedEffect() { return false; }
@@ -1574,7 +1574,7 @@ public:
 #else
     virtual void onHitReflector(soModuleAccesser* moduleAccesser, bool);
 #endif
-    virtual void dropItemCheck(soDamage *, bool);
+    virtual void dropItemCheck(const soDamage *, bool);
     virtual bool isHeartSwapEnableCondition() const;
     void activateControllerLog(bool active); // sora_melee fn_27_12AE90
     void activateController(bool active);
@@ -1584,7 +1584,7 @@ public:
     void fixedScaling(bool isSet, int kind, int status, int frames, float scale); // sora_melee fn_27_137EA4
     void deactivate();
     bool isAcceptFinal();
-    bool isEnableWarp(); // sora_melee fn_27_13C984
+    bool isEnableWarp() const; // sora_melee fn_27_13C984
     void attachItemHoldAnim(int holdKind, u32 index); // sora_melee fn_27_13C530
     void detachItemHoldAnim(bool detachItem); // sora_melee fn_27_13C684
 #ifdef FT_MODULE_BUILDER
@@ -1596,6 +1596,8 @@ public:
 #ifdef FT_COLLISION_ATTACK_FIGHTER_POWER_ARG
     // BYTES: Meta Knight's native callback preserves and forwards the damage power.
     virtual void notifyEventCollisionAttackFighter(float, soCollisionLog*, soModuleAccesser*) { }
+#elif defined(FT_COLLISION_ATTACK_FIGHTER_NATIVE)
+    virtual void notifyEventCollisionAttackFighter(float, const soCollisionLog*, soModuleAccesser*) { }
 #elif defined(FT_MODULE_BUILDER)
     virtual void notifyEventCollisionAttackFighter(soCollisionLog*, soModuleAccesser*) { }
 #elif defined(FT_FIGHTER_FIELDS)

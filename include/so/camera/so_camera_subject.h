@@ -82,7 +82,7 @@ public:
     void setPlayerNo(u8 playerNo);
     u8 getPlayerNo();
     void getCameraRangeGlobalRect(Rect2D* outRange);
-    void setCameraRangeGlobalRect(Rect2D* range, soModuleAccesser* moduleAccesser);
-    void setOffsetGlobalRectCenter(Rect2D* range, soModuleAccesser* moduleAccesser);
+    void setCameraRangeGlobalRect(const Rect2D* range, soModuleAccesser* moduleAccesser);
+    void setOffsetGlobalRectCenter(const Rect2D* range, soModuleAccesser* moduleAccesser);
 };
 static_assert(sizeof(soCameraSubject) == 0x44, "Class is wrong size!");

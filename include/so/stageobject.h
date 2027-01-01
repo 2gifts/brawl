@@ -17,7 +17,7 @@ class soModuleAccesser;
 #endif
 #include <so/link/so_link_event_presenter.h>
 #include <so/so_null.h>
-#if defined(YK_STAGE_FULL) || defined(WN_WEAPON_BUILDER) || defined(FT_INPUT_UNIT)
+#if defined(YK_STAGE_FULL) || defined(WN_WEAPON_BUILDER) || defined(FT_INPUT_UNIT) || defined(SO_STAGE_OBJECT_GET_INPUT_INLINE) || defined(SO_STAGE_OBJECT_UNIT)
 #include <ip/ip_null.h>
 #endif
 #include <types.h>
@@ -70,7 +70,11 @@ public:
 #if defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL)
     virtual void processGameProc() { }
 #else
+#ifdef SO_STAGE_OBJECT_UNIT
+    virtual void processGameProc() { }
+#else
     virtual void processGameProc();
+#endif
 #endif
     virtual void processEnd();
     virtual void renderPre();
@@ -81,7 +85,7 @@ public:
     // TODO: Verify params?
     virtual void updatePosture(bool);
     virtual void processFixPositionPreAnimCmd();
-#if (defined(YK_STAGE_FULL) && !defined(YK_STAGE_GETINPUT_EXTERN)) || defined(WN_WEAPON_BUILDER) || defined(FT_INPUT_UNIT) // YK_STAGE_GETINPUT_EXTERN (opt-in): a stage unit that is not the first definer of the weak getInput leaves it undefined
+#if (defined(YK_STAGE_FULL) && !defined(YK_STAGE_GETINPUT_EXTERN)) || defined(WN_WEAPON_BUILDER) || defined(FT_INPUT_UNIT) || defined(SO_STAGE_OBJECT_GET_INPUT_INLINE) || defined(SO_STAGE_OBJECT_UNIT) // YK_STAGE_GETINPUT_EXTERN (opt-in): a stage unit that is not the first definer of the weak getInput leaves it undefined
     virtual Input* getInput() {
         static IpNull sNullInput;
         return &sNullInput;
@@ -90,6 +94,15 @@ public:
     virtual Input* getInput();
 #endif
     virtual float getCollisionLr(soModuleAccesser*);
+#ifdef SO_STAGE_OBJECT_UNIT
+    virtual soKind soGetKind() = 0;
+    virtual int soGetSubKind() = 0;
+    virtual bool isActive() { return m_isActive; }
+    virtual bool checkTransitionStatus(u32) { return true; }
+    virtual void updateNodeSRT();
+    virtual void adjustParentGroundCollision(int unk1, float* unk2) { }
+    virtual bool isTreadPassive() const { return false; }
+#else
     virtual soKind soGetKind();
     virtual int soGetSubKind();
 #if defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL)
@@ -113,6 +126,7 @@ public:
 #else
     virtual bool isTreadPassive() const;
 #endif
+#endif
     virtual void notifyLostGround(soModuleAccesser*);
 
     virtual bool isObserv(char unk1);
@@ -122,6 +136,11 @@ public:
 #else
     virtual bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, int unk3);
 #endif
+#ifdef SO_STAGE_OBJECT_ANIMCMD_LONG_NAME
+    // NAMES: symbols.txt gives StageObject's copy a long index and Weapon's an int one, though both fill one slot in the
+    // original. The Weapon unit (opt-in) reaches the base copy by its long name through this plain overload.
+    bool notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesser* moduleAccesser, long unk3);
+#endif
     virtual void notifyEventLink(soLinkEventArgs *eventInfo, soModuleAccesser* moduleAccesser, StageObject*, int unk4);
 
     virtual void notifyArticleEventRemove(int unk1, int* unk2);
@@ -129,7 +148,7 @@ public:
     virtual void updateRoughPos();
 
     // Order as in BrawlHeaders: Enemy::activate evaluates pos (r4) before the two floats.
-    void activate(Vec3f* pos, float lr, float, bool);
+    void activate(const Vec3f* pos, float lr, float, bool);
     void deactivate(bool);
 };
 static_assert(sizeof(StageObject) == 0x64, "Class is wrong size!");

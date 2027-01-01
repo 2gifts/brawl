@@ -1,4 +1,5 @@
 #include <ms/ms_char_writer.h>
+#include <ms/ms_resfont.h>
 #include <nw4r/ut/ut_Font.h>
 #include <revolution/GX.h>
 #include <types.h>
@@ -45,11 +46,8 @@ ms::CharWriter::CharWriter()
 
 ms::CharWriter::~CharWriter() { }
 
-// HYPOTHESIS: looks the font resource up by id and keeps the per-font scale of the large font (id 4).
-extern "C" void* fn_8006CBA0(int);
-
 void SetFontResource(ms::CharWriter* w, int id) {
-    w->m_font = static_cast<nw4r::ut::Font*>(fn_8006CBA0(id));
+    w->m_font = FontData::getFontResource(id);
     switch (id) {
     case 4:
         w->m_adjustFontScale = 1.73f;
@@ -291,19 +289,20 @@ void ms::CharWriter::PrintGlyph(float x, float y, float z, const void* pGlyph) {
     float zOffset;
     if (m_isDrawScaled) {
         float drawScale = m_drawScale;
+        x1 = x * drawScale;
+        y1 = -y * drawScale;
         float h = m_scale.y * ((float)rGlyph.height * m_adjustFontScale);
         float w = m_unknownFontWidthModifier * (m_scale.x * ((float)rGlyph.widths.glyphWidth * m_adjustFontScale));
-        x1 = x * drawScale;
+        y += h;
+        y2 = drawScale * -y;
         x2 = drawScale * (x + w);
-        y1 = -y * drawScale;
-        y2 = drawScale * -(y + h);
         zOffset = 0.01f;
     } else {
         float h = m_scale.y * ((float)rGlyph.height * m_adjustFontScale);
         float w = m_unknownFontWidthModifier * (m_scale.x * ((float)rGlyph.widths.glyphWidth * m_adjustFontScale));
+        y1 = y;
         x1 = x;
         x2 = x + w;
-        y1 = y;
         y2 = y + h;
         zOffset = 0.0f;
     }
@@ -335,8 +334,8 @@ void ms::CharWriter::PrintGlyph(float x, float y, float z, const void* pGlyph) {
             float drawScale = m_isDrawScaled ? m_drawScale : 1.0f;
             float edgeX = drawScale * (m_unknownFontWidthModifier * (m_adjustFontScale * (m_edgeWidth * m_scale.x)));
             float edgeY = drawScale * (m_unknownFontWidthModifier * (m_adjustFontScale * (m_edgeWidth * m_scale.y)));
-            float edgeXNeg = -edgeX;
             float edgeYNeg = -edgeY;
+            float edgeXNeg = -edgeX;
             nw4r::ut::Color edgeColor = m_edgeColor;
             u32 color = edgeColor;
             float edgeZ = z + zOffset;

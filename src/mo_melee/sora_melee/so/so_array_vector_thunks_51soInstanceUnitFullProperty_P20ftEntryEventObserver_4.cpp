@@ -1,7 +1,0 @@
-#define SO_ARRAY_VECTOR_NATIVE
-#pragma force_active off
-#include <so/so_array.h>
-#include <so/templates/so_instance_unit.h>
-class ftEntryEventObserver;
-
-template soArrayVector<soInstanceUnitFullProperty<ftEntryEventObserver*>, 4>::soArrayVector();

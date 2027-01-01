@@ -27,7 +27,11 @@ public:
 #ifdef SO_COLOR_BLEND_MODULE_IMPL_UNIT
     virtual ~soColorBlendModule() { }                                    // 0xc
 #else
+#ifndef SO_COLOR_BLEND_MODULE_IS_NULL_INHERITED
+    // SO_COLOR_BLEND_MODULE_IS_NULL_INHERITED (opt-in, the Enemy): isNull is soNullable's, as in the module's own unit; a call
+    // on the module then asks for soNullable::isNull's weak copy right after the caller.
     virtual bool isNull() const = 0;                                     // 0x8
+#endif
     virtual ~soColorBlendModule();                                       // 0xc
 #endif
     virtual void activate() = 0;                                         // 0x10

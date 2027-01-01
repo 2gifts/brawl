@@ -35,6 +35,24 @@ static inline hkReal hkVector4_sqrtInverse(hkReal x) {
 #endif
 }
 
+// The same reciprocal square root with the estimate kept in a double local before it is rounded: the form inlined by
+// hkVector4::lengthInverse3 and hkSweptTransformUtil::_stepMotionState. HYPOTHESIS: a second helper; the name is ours.
+static inline hkReal hkVector4_sqrtInverseEstimate(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
+// The square root by that estimate. MATCH-ONLY / HYPOTHESIS: a helper of its own (the name is ours); its inlined return value
+// sets the registers in hkCapsuleShape::castRay and hkCylinderShape::castRay.
+static inline hkReal hkVector4_sqrtEstimate(hkReal x) {
+    return 1.0f / hkVector4_sqrtInverseEstimate(x);
+}
+
 // 16-byte aligned 4-float vector (x, y, z, w). Layout from the hk*Class reflection units.
 // Member names are the usual Havok names for x/y/z/w (HYPOTHESIS: the original names are not in the image).
 // MATCH-ONLY: taking the lane through an inline gives the registers of the weak setAbs4 copy.
@@ -110,7 +128,12 @@ struct hkVector4 {
         w = -a.w;
     }
     void setAdd4(const hkVector4& a, const hkVector4& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
+#ifdef HK_VECTOR4_SUB4_BY_INDEX
+    // MATCH-ONLY: the lanes through operator()(int). Same difference; opt-in per unit.
+    void setSub4(const hkVector4& a, const hkVector4& b) { x = a(0) - b(0); y = a(1) - b(1); z = a(2) - b(2); w = a(3) - b(3); }
+#else
     void setSub4(const hkVector4& a, const hkVector4& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+#endif
     // HYPOTHESIS: vector-first overload (no image evidence for this argument order).
     void setMul4(const hkVector4& a, hkReal s) { set(a.x * s, a.y * s, a.z * s, a.w * s); }
     // this = s * a. Scalar-first products, lane order x..w: hkSolver's out-of-line weak copy (vector in r4,
@@ -125,9 +148,16 @@ struct hkVector4 {
     // weak copy in hkSimpleContactConstraintInfo.o and the inlined copies in hkGsk, hkGskManifoldUtil,
     // hkCollideTriangleUtil and hkContinuousGsk.
     void setCross(const hkVector4& a, const hkVector4& b) {
+#ifdef HK_VECTOR4_CROSS_BY_INDEX
+        // MATCH-ONLY: the lanes read through operator()(int), like dot3Lanes. Same product; opt-in per unit.
+        hkReal nx = a(1) * b(2) - a(2) * b(1);
+        hkReal ny = a(2) * b(0) - a(0) * b(2);
+        hkReal nz = a(0) * b(1) - a(1) * b(0);
+#else
         hkReal nx = a.y * b.z - a.z * b.y;
         hkReal ny = a.z * b.x - a.x * b.z;
         hkReal nz = a.x * b.y - a.y * b.x;
+#endif
         set(nx, ny, nz, 0.0f);
     }
     // TODO: clean up: the same product with each lane passed straight to set(). Some near-miss callers (hkMatrix3's
@@ -143,6 +173,41 @@ struct hkVector4 {
         z = a.x * b.y - a.y * b.x;
         w = 0.0f;
     }
+#ifdef HK_VECTOR4_LANE_VARIANTS
+    // HYPOTHESIS: the math with every lane, read or written, through operator()(int); opt-in per unit. The convex
+    // units that define the macro only match with these forms, next to the plain ones above.
+    void setSub4Lanes(const hkVector4& a, const hkVector4& b) {
+        (*this)(0) = a(0) - b(0);
+        (*this)(1) = a(1) - b(1);
+        (*this)(2) = a(2) - b(2);
+        (*this)(3) = a(3) - b(3);
+    }
+    void setCrossByLane(const hkVector4& a, const hkVector4& b) {
+        (*this)(0) = a(1) * b(2) - a(2) * b(1);
+        (*this)(1) = a(2) * b(0) - a(0) * b(2);
+        (*this)(2) = a(0) * b(1) - a(1) * b(0);
+        (*this)(3) = 0.0f;
+    }
+    void mul4Lanes(hkReal s) {
+        (*this)(0) *= s;
+        (*this)(1) *= s;
+        (*this)(2) *= s;
+        (*this)(3) *= s;
+    }
+    void setAllLanes(hkSimdReal v) {
+        (*this)(0) = v;
+        (*this)(1) = v;
+        (*this)(2) = v;
+        (*this)(3) = v;
+    }
+    // Each lane is stored before the next one is read.
+    void setAbs4Lanes(const hkVector4& a) {
+        x = hkAbsLane(a.x);
+        y = hkAbsLane(a.y);
+        z = hkAbsLane(a.z);
+        w = hkAbsLane(a.w);
+    }
+#endif
     // In place, lane order x..w (the out-of-line weak copy in hkSimpleContactConstraintInfo loads x first).
     void mul4(hkReal s) {
         x *= s;
@@ -151,10 +216,24 @@ struct hkVector4 {
         w *= s;
     }
     void add4(const hkVector4& a) {
+#ifdef HK_VECTOR4_ADD4_BY_INDEX
+        // MATCH-ONLY: the lanes through operator()(int). Same sum; opt-in per unit.
+        (*this)(0) += a(0);
+        (*this)(1) += a(1);
+        (*this)(2) += a(2);
+        (*this)(3) += a(3);
+#elif defined(HK_VECTOR4_ADD4_ARG_BY_INDEX)
+        // MATCH-ONLY: only the argument's lanes through operator()(int).
+        x += a(0);
+        y += a(1);
+        z += a(2);
+        w += a(3);
+#else
         x += a.x;
         y += a.y;
         z += a.z;
         w += a.w;
+#endif
     }
     void sub4(const hkVector4& a) {
         x -= a.x;
@@ -253,7 +332,15 @@ struct hkVector4 {
     // Component access by index (x, y, z, w).
     hkReal& operator[](int i) { return (&x)[i]; }
     hkReal getSimdAt(int i) const { return (&x)[i]; }
+    // HYPOTHESIS: the solver sums three indexed lanes with an hkSimdReal result.
+    hkSimdReal horizontalAdd3() const { return ((*this)(0) + (*this)(1)) + (*this)(2); }
     hkReal dot3(const hkVector4& a) const { return x * a.x + y * a.y + z * a.z; }
+    // dot3 read through the const element accessor and returned as hkSimdReal. HYPOTHESIS: a second form of the same
+    // product, name ours. BYTES: hkMatrix3::invert and the weak hkQuaternion::setMul in hkPoweredChainData match only
+    // with this form (accessor and return type together); other units match only with dot3 above.
+    hkSimdReal dot3Lanes(const hkVector4& a) const {
+        return (*this)(0) * a(0) + (*this)(1) * a(1) + (*this)(2) * a(2);
+    }
     // Element access (out of line at 0x800966A4, __cl__9hkVector4Fi).
     hkReal& operator()(int i) { return (&x)[i]; }
     // Const element access (out-of-line copy in hkSolver.o, map name hkVector4::operator() 1).
@@ -290,26 +377,33 @@ struct hkVector4 {
         index = i;
         return mask;
     }
+#ifdef HK_VECTOR4_LENGTH_SQUARED_DOT3
+    // BYTES: the contact builder emits the out-of-line dot product with lengthSquared3, before normalize3.
+    hkSimdReal lengthSquared3() const { return dot3(*this); }
+#else
     hkSimdReal lengthSquared3() const { return x * x + y * y + z * z; }
-    hkSimdReal lengthSquared4() const { return dot3(*this) + w * w; }
+#endif
+    hkSimdReal lengthSquared4() const { return x * x + y * y + z * z + w * w; }
     // 1 / (approximate reciprocal square root): the out-of-line copy in hkSimpleContactConstraintInfo.o.
+#ifdef HK_SIMULATION_OUTLINE_VECTOR_LENGTH
+    // BYTES: hkSimulation uses the contact builder's copies without emitting their constants here.
+    hkSimdReal length3() const;
+#else
     hkSimdReal length3() const { return 1.0f / hkVector4_sqrtInverse(lengthSquared3()); }
+#endif
     // 1 / length3 by the estimate and one Newton step, 0 for a zero vector. BYTES: the estimate stays a double local
     // here (hkVector4_sqrtInverse rounds it at once). HYPOTHESIS: the name (public Havok SDK).
     hkReal lengthInverse3() const {
         hkReal lenSq = lengthSquared3();
         if (lenSq) {
-            if (lenSq <= 0.0f) {
-                u32 bits = 0x7f800000;
-                return *(hkReal*)&bits;
-            }
-            double estimate = __frsqrte(lenSq);
-            hkReal r = (hkReal)estimate;
-            return (0.5f * r) * -(r * (lenSq * r) - 3.0f);
+            return hkVector4_sqrtInverseEstimate(lenSq);
         }
         return 0.0f;
     }
     // All four lanes are scaled; a zero vector stays zero (out-of-line copy in hkSimpleContactConstraintInfo.o).
+#ifdef HK_SIMULATION_OUTLINE_VECTOR_LENGTH
+    void normalize3();
+#else
     void normalize3() {
 #ifdef HK_VECTOR4_PLAIN_OPERANDS
         // BYTES: opt-in, see hkVector4_sqrtInverse; here the estimate stays in one register.
@@ -329,6 +423,7 @@ struct hkVector4 {
         mul4(lengthInverse3());
 #endif
     }
+#endif
 
     // Transforms by a rigid transform / rotation. Asm-verified in src/havok/hkVector4.cpp (once matched).
     // setTransformedPos: this = R * v + t.   setRotatedDir: this = R * v.

@@ -75,23 +75,21 @@ static inline int sqGetTeamCostume(int kind, int teamColor) {
     return costume < 0 ? 0 : costume;
 }
 
-#ifndef SC_MELEE_FULL // that layout of stLoaderPlayer names the bits of 0x5D
 // Tells the loader of a player whether it has a fighter to load.
 static inline void sqSetLoaderActive(int index, bool isActive) {
     if (isActive) {
         if (g_stLoaderManager->m_loaderPlayers[index]) {
-            g_stLoaderManager->m_loaderPlayers[index]->_0x5b[2] |= 4;
+            g_stLoaderManager->m_loaderPlayers[index]->m_5d_2 = true;
         }
         if (g_stLoaderManager->m_loaderPlayers[index]) {
-            g_stLoaderManager->m_loaderPlayers[index]->_0x5b[2] &= ~8;
+            g_stLoaderManager->m_loaderPlayers[index]->m_5d_3 = false;
         }
     } else {
         if (g_stLoaderManager->m_loaderPlayers[index]) {
-            g_stLoaderManager->m_loaderPlayers[index]->_0x5b[2] &= ~4;
+            g_stLoaderManager->m_loaderPlayers[index]->m_5d_2 = false;
         }
         if (g_stLoaderManager->m_loaderPlayers[index]) {
-            g_stLoaderManager->m_loaderPlayers[index]->_0x5b[2] |= 8;
+            g_stLoaderManager->m_loaderPlayers[index]->m_5d_3 = true;
         }
     }
 }
-#endif

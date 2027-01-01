@@ -6,6 +6,8 @@
 #define GR_COLL_LINE_MATERIAL_BYTE
 // BYTES: chk_goto_blk has the box of a danger zone built in place.
 #define MT_AABB2D_CORNER_CTOR
+// MATCH-ONLY: in get_safe_floor the squared lengths take their registers from Vec2f::length itself.
+#define MT_VEC2F_LENGTH_INLINE_SQ
 #include <ai/ai_cl_block.h>
 #include <ai/ai_enemy.h>
 #include <ai/ai_input.h>
@@ -35,10 +37,8 @@
 
 // The CPU player AI manager (aiMgr) and its helpers. HYPOTHESIS: the member names follow how the functions use them.
 
-extern "C" {
 // aiMgr readiness flag: -1 while the AI is disabled, 0.. once the floor information has been prepared
-extern s8 lbl_27_data_47BF8;
-}
+static s8 s_readyState = -1;
 
 // HYPOTHESIS: debug timings of aiMgr::processBegin (weapon pass, floor blocks, weapon/enemy update, fighter stats).
 extern s64 g_aiMgrProcTime[4];
@@ -75,7 +75,7 @@ void aiMgr::create(int enable) {
     if (g_aiMgr != NULL) {
         g_aiMgr->m_enable = enable;
         if (enable == 0) {
-            lbl_27_data_47BF8 = -1;
+            s_readyState = -1;
             if (g_aiMgr->m_weaponMgr != NULL) {
                 g_aiMgr->m_weaponMgr->reset();
             }
@@ -85,7 +85,7 @@ void aiMgr::create(int enable) {
             g_aiMgr->CrearWork();
         }
     }
-    lbl_27_data_47BF8 = -1;
+    s_readyState = -1;
 }
 
 // Takes the common AI pac: the refer and system parameter tables and the common script part.
@@ -189,17 +189,17 @@ aiMgr::~aiMgr() {
 }
 
 bool aiMgr::isReady() {
-    return lbl_27_data_47BF8 > 0;
+    return s_readyState > 0;
 }
 
 bool aiMgr::isReadyUpdate() {
-    return lbl_27_data_47BF8 >= 0;
+    return s_readyState >= 0;
 }
 
 void aiMgr::setEnable(int enable) {
     g_aiMgr->m_enable = enable;
     if (enable == 0) {
-        lbl_27_data_47BF8 = -1;
+        s_readyState = -1;
         if (g_aiMgr->m_weaponMgr != NULL) {
             g_aiMgr->m_weaponMgr->reset();
         }
@@ -325,7 +325,7 @@ void aiMgr::processBegin() {
         g_aiMgrProcTime[0] = OSGetTime() - start;
         start = OSGetTime();
         if (!update_cl_blocks()) {
-            lbl_27_data_47BF8 = 0;
+            s_readyState = 0;
             // HYPOTHESIS: refreshes the aiStat of every fighter and its sub-character, averages their m_unkC4 into
             // m_unk37C and counts the distinct m_unkCC values (teams). The bytes have it written out in both branches.
             m_numTeams = 0;
@@ -386,7 +386,7 @@ void aiMgr::processBegin() {
             if (count > 0) {
                 m_unk37C /= count;
             }
-            lbl_27_data_47BF8 = 1;
+            s_readyState = 1;
         }
     }
     m_frame++;
@@ -2121,13 +2121,6 @@ bool aiChkSegmentCross(const Vec2f* a, const Vec2f* b, const Vec2f* c, const Vec
 }
 
 #include <nw4r/ut/ut_algorithm.h>
-// TODO: clean up, give variables real names
-namespace jj_1ED054 {
-extern "C" void* getAIRange__5StageFv(void* self) {
-    return reinterpret_cast<u8*>(self) + 0x68;
-}
-}
-
 // The highest usable floor block under pos (its surface at pos's x) goes to block; with block NULL the first one found
 // ends the search. Blocks whose lowest point lies under f1 are skipped. unk1 (an AiClBlock**) additionally gets the block
 // that is nearest to pos by a score that prefers blocks below, usable edges and harmless blocks for the team.
@@ -2312,6 +2305,26 @@ u32 aiMgr::get_under_floor(Vec3f* pos, AiClBlock** block, void* unk1, int team, 
     return best != NULL;
 }
 
+// HYPOTHESIS: scores the way to a point: the nearer the better, and better still when it lies in the direction of speed.
+static inline void addWayScore(float& score, Vec2f* way, const Vec2f* speed) {
+    float distance = way->length();
+    if (distance < 200.0f) {
+        score += 0.5f * (200.0f - distance);
+    }
+    if (way->m_x * speed->m_x > 0.0f) {
+        score += 30.0f;
+    }
+}
+
+// HYPOTHESIS: how far a way leads, capped at 200, and half of its horizontal part, capped too.
+static inline float getAwayScore(Vec2f* away) {
+    float distance = away->length();
+    float bonus = 0.0f;
+    bonus += distance < 200.0f ? distance : 200.0f;
+    bonus += nw4r::math::FAbs(away->m_x) < 200.0f ? 0.5f * nw4r::math::FAbs(away->m_x) : 100.0f;
+    return 1.5f * bonus;
+}
+
 // The floor block the CPU of input (stat = its aiStat) lands on best: blocks above it or out of reach of its jump are
 // skipped, the others are scored by their distance to it and to the opponents, whether an opponent stands on the block or
 // in between, the way both move, and the hazards. HYPOTHESIS: the meaning of the scores.
@@ -2347,13 +2360,7 @@ AiClBlock* aiMgr::get_safe_floor(aiInput* input, aiStat* stat) {
         {
             continue;
         }
-        float dist = diff.length();
-        if (dist < 200.0f) {
-            score += 0.5f * (200.0f - dist);
-        }
-        if (diff.m_x * stat->m_speed.m_x > 0.0f) {
-            score += 30.0f;
-        }
+        addWayScore(score, &diff, &stat->m_speed);
         enemies = 0;
         for (j = 0; j < NumPlayers; j++) {
             aiChrIdx idx(j);
@@ -2376,7 +2383,8 @@ AiClBlock* aiMgr::get_safe_floor(aiInput* input, aiStat* stat) {
                 } else if (other->m_pos.m_x > block->m_edgeR.m_x) {
                     edge = block->m_edgeL;
                 } else {
-                    float mid = 0.5f * (block->m_edgeL.m_x + block->m_edgeR.m_x) - other->m_pos.m_x;
+                    float mid = 0.5f * (block->m_edgeL.m_x + block->m_edgeR.m_x);
+                    mid -= other->m_pos.m_x;
                     if (nw4r::math::FAbs(other->m_speed.m_x) < 0.8f || nw4r::math::FAbs(mid) > 40.0f) {
                         edge.m_x = (mid < 0.0f ? block->m_edgeL : block->m_edgeR).m_x;
                         edge.m_y = (mid < 0.0f ? block->m_edgeL : block->m_edgeR).m_y;
@@ -2387,11 +2395,7 @@ AiClBlock* aiMgr::get_safe_floor(aiInput* input, aiStat* stat) {
                 Vec2f away;
                 away.m_x = edge.m_x - other->m_pos.m_x;
                 away.m_y = edge.m_y - other->m_pos.m_y;
-                float awayDist = away.length();
-                float bonus = 0.0f;
-                bonus += awayDist < 200.0f ? awayDist : 200.0f;
-                bonus += nw4r::math::FAbs(away.m_x) < 200.0f ? 0.5f * nw4r::math::FAbs(away.m_x) : 100.0f;
-                score += 1.5f * bonus;
+                score += getAwayScore(&away);
                 if (away.m_x * other->m_speed.m_x > 0.0f) {
                     score += -30.0f;
                 }
@@ -2408,13 +2412,7 @@ AiClBlock* aiMgr::get_safe_floor(aiInput* input, aiStat* stat) {
                     }
                 }
                 away = Vec2f(edge.m_x - stat->m_pos.m_x, edge.m_y - stat->m_pos.m_y);
-                float edgeDist = away.length();
-                if (edgeDist < 200.0f) {
-                    score += 0.5f * (200.0f - edgeDist);
-                }
-                if (away.m_x * stat->m_speed.m_x > 0.0f) {
-                    score += 30.0f;
-                }
+                addWayScore(score, &away, &stat->m_speed);
             }
         }
         if (block->m_flags & 0x1000) {

@@ -61,10 +61,6 @@ void AXQuit();
 void srand(unsigned int seed);
 void fn_8020A37C();
 void fn_800244C4(const void* heapInfos);
-void fn_80026B14();
-
-
-void fn_80026CBC(gfModuleManager* manager);
 void fn_8002FDF4();
 void fn_800367C8();
 void fn_80036C5C(gfHomeMenu* homeMenu);
@@ -239,7 +235,7 @@ void gfApplication::init() {
     initGraphic();
     gfShutdownManager::initilize();
     gfFileIOManager::create();
-    fn_80026B14();
+    gfModuleManager::create();
     gfFileIOManager::ipSwitchCallback();
 
     s32 seed = OSGetTick() & 0x07FFFFFF;
@@ -319,8 +315,6 @@ void gfApplication::mainLoop() {
 }
 
 void gfApplication::mainLoopSub() {
-    // MATCH-ONLY: the flags are tested through a const view (the original loads their byte again at each test).
-    const gfApplication* self = this;
     for (int i = 0; i < 2; i++) {
         GXColor clear = { 0, 0, 0, 0 };
         GXSetCopyClear(clear, 0xFFFFFF);
@@ -368,17 +362,17 @@ void gfApplication::mainLoopSub() {
         frameStartInit();
         padSystem->updateSystem();
         fn_80147394();
-        if (m_errorSuspended || self->unkED_20 || !unkED_08 || g_gfShutdownManager.isShutdown()) {
+        if (m_errorSuspended || isUnkED_20() || !unkED_08 || g_gfShutdownManager.isShutdown()) {
             padSystem->m_frameCounter = 0;
             padSystem->clearPadQueue();
             m_skipLowEffect = false;
             g_gfFileIOManager->update();
         } else {
-            if (self->unkEE_80) {
+            if (isUnkEE_80()) {
                 padSystem->m_frameCounter = 0;
                 padSystem->clearPadQueue();
             }
-            if (self->m_unkEE_40) {
+            if (isUnkEE_40()) {
                 int passed;
                 if (m_lowEffectEnabled) {
                     if (ipSwitch::getInstance()->isPlaying()) {
@@ -438,7 +432,7 @@ void gfApplication::mainLoopSub() {
             lbl_8059FFB0->renderPre();
             lbl_8059FFB0->render();
             fn_800374DC(g_gfHomeMenu, &m_frameBuffer);
-            if (self->unkED_02) {
+            if (isUnkED_02()) {
                 unkED_02 = false;
             }
         } else {
@@ -461,14 +455,12 @@ void gfApplication::mainLoopSub() {
 }
 
 void gfApplication::frameStartInit() {
-    // MATCH-ONLY: the flag is tested through a const view (the original loads its byte again for the store below).
-    const gfApplication* self = this;
     nw4r::g3d::G3dReset();
     GXInvalidateVtxCache();
     GXInvalidateTexAll();
     gfPadSystem* padSystem = g_gfPadSystem;
     gfRumble* rumble = padSystem->m_gfRumble;
-    if (self->unkEE_80) {
+    if (isUnkEE_80()) {
         m_unkEE_40 = false;
         padSystem->m_flags34.f0 = 1;
         if (rumble) {
@@ -535,7 +527,7 @@ bool gfApplication::gameProc(int frame) {
     m_sceneManager->process();
     m_taskScheduler->process(unkED_01);
     gfFileIO::server();
-    fn_80026CBC(g_gfModuleManager);
+    g_gfModuleManager->update();
     m_taskScheduler->updateStatus();
     m_sceneManager->postProcess();
     return m_pauseState != 0;

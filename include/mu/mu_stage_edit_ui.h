@@ -106,6 +106,13 @@ public:
         Mirror_Off,
         Mirror_On
     };
+    // HYPOTHESIS: the four pages of the palette; an enumeration, because its copies are not folded away.
+    enum PartsCategory {
+        Category_0,
+        Category_1,
+        Category_2,
+        Category_3
+    };
     // HYPOTHESIS: the size that the parts are put with.
     enum PartsSize {
         Size_Small,
@@ -154,7 +161,7 @@ public:
     u8 unk6D730[0x7D15C - 0x6D730];
     int unk7D15C;
     int m_stageSize; // 7D160: small/medium/large
-    int m_paletteCategory;
+    PartsCategory m_paletteCategory;
     MirrorState unk7D168;        // HYPOTHESIS: the mirrored parts are shown
     int unk7D16C;                // HYPOTHESIS: the size of the parts (0..2)
     u32 m_paletteSelection;
@@ -358,16 +365,7 @@ public:
 
     class Work : public muCollectionViewer::Work {
     public:
-        Work(const char* name)
-            : muCollectionViewer::Work(0x1F, 6, name), m_scene(NULL), m_exitMode(-1), m_unk1D4C(0), m_newDataSel(0), m_newDataBgm(-1) {
-            m_newData.unk0 = 0;
-            m_newData.unk4 = 0;
-            m_newData.unk8 = 0;
-            m_newData.unkC = 0;
-            m_pad = 0;
-            m_extraPanel = 1;
-            m_unk1CF8 = 0x32;
-        }
+        Work(const char* name);
         virtual ~Work();
 
         utility::AutoFile m_soundMsg;   // 0x1D0C the texts of the music (loadResource)

@@ -2,8 +2,10 @@
 
 #include <havok/hkArray.h>
 #include <havok/hkMap.h>
-#include <havok/hkRegistry.h>
+#include <havok/hkMemory.h>
 #include <havok/hkVersion.h>
+
+struct hkTypeInfo;
 
 // Everything a loaded packfile owns: the name, the tracked objects with their type infos, raw allocations,
 // and the import/export tables.

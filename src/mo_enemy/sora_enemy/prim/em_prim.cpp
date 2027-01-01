@@ -70,7 +70,7 @@ bool emPrim::activeArticle1(wnemSimple* article, soModuleAccesser* moduleAccesse
         StageObject* owner = moduleAccesser->m_stageObject;
         soPostureModule& posture = moduleAccesser->getPostureModule();
         founderTaskId = owner->m_taskId;
-        fn_41_3091C(article, &lbl_41_bss_504, founderTaskId, ownerId, 0, flag.m_value, &pos, posture.getLr(),
+        article->activate(&lbl_41_bss_504, founderTaskId, ownerId, 0, flag.m_value, &pos, posture.getLr(),
                     soExternalValueAccesser::getTeamNo(owner), param->m_speed, -1,
                     soValueAccesser::getValueFloat(moduleAccesser, ValueFloat_LevelScale, 0), -1);
     } else {

@@ -1,5 +1,6 @@
 #define MU_SELCHAR_UNIT_DECLS // the byte of the rule is read whole (gmSetRule::m_ruleByte)
 #include <gf/gf_application.h>
+#include <gf/gf_archive.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_pad_system.h>
 #include <gm/gm_common.h>
@@ -16,8 +17,6 @@
 #include <types.h>
 
 // main.dol functions with names that the shared headers do not declare.
-// The loading of a pack (archive, path, heap, offset, size, id)
-extern "C" void fn_800151FC(gfArchive* archive, const char* path, Heaps::HeapType heap, int offset, int size, u32 id);
 // The random numbers of main.dol: an integer from 0 up to the argument
 long randi(long max);
 // GameGlobal::checkHideMenuRandomStageSW(): the random stage switch of the menus is hidden
@@ -255,8 +254,8 @@ muTourRuleTask::muTourRuleTask(int mode)
     m_archiveA = new (Heaps::MenuResource) gfArchive;
     m_archiveB = new (Heaps::MenuResource) gfArchive;
     readRequest(this);
-    fn_800151FC(m_archiveA, "/menu/tournament/TourRule.pac", Heaps::MenuResource, 0, 0, 0xFF);
-    fn_800151FC(m_archiveB, "/menu/main/MenuRule.pac", Heaps::MenuResource, 0, 0, 0xFF);
+    m_archiveA->readFileRequest("/menu/tournament/TourRule.pac", Heaps::MenuResource, 0, false, static_cast<Heaps::HeapType>(0xFF));
+    m_archiveB->readFileRequest("/menu/main/MenuRule.pac", Heaps::MenuResource, 0, false, static_cast<Heaps::HeapType>(0xFF));
     muMenu::loadMenuSound();
 
     m_msg = MuMsg::create(1, Heaps::MenuInstance, Heaps::MenuResource);
@@ -315,12 +314,17 @@ void muTourRuleTask::pushbackPanel(int mode) {
     }
 }
 
+// HYPOTHESIS: accessor of the model of an object.
+static inline nw4r::g3d::ScnMdl* scnMdlOf(const MuObject* object) {
+    return object->m_scnMdl;
+}
+
 // The slots of the models of the scene (the groups) are cleared and filled again in a few places.
 static inline void resetSlotModels(muTourRuleTask* task, int slot) {
     nw4r::g3d::ScnMdl *handicap, *icon, *face;
-    face = task->m_objs[OBJ_SLOT_FACE + slot]->m_scnMdl;
-    icon = task->m_objs[OBJ_SLOT_ICON + slot]->m_scnMdl;
-    handicap = task->m_objs[OBJ_SLOT_HANDICAP + slot]->m_scnMdl;
+    face = scnMdlOf(task->m_objs[OBJ_SLOT_FACE + slot]);
+    icon = scnMdlOf(task->m_objs[OBJ_SLOT_ICON + slot]);
+    handicap = scnMdlOf(task->m_objs[OBJ_SLOT_HANDICAP + slot]);
     task->m_mdls[8 + slot]->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(face));
     task->m_mdls[8 + slot]->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(icon));
     task->m_mdls[8 + slot]->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(handicap));
@@ -367,11 +371,42 @@ static inline void setPlayersFrames(MuObject** objs, u32 players) {
     objs[OBJ_ENTRANTS]->setFrameFlg((float)players, 6);
 }
 
+// HYPOTHESIS: small helpers of the menu; the values they return get the original's registers.
+static inline float absf(float x) {
+    return __fabs(x);
+}
+
+// HYPOTHESIS: a list slides a quarter of the way to its place in every frame; the result tells whether it still moves.
+static inline bool slideTo(MuObject* object, float target) {
+    bool moving = true;
+    Vec3f pos;
+    tourGetTrans(object, &pos);
+    if (absf(target - (pos.m_x + (target - pos.m_x) / 4.0f)) < 0.05f) {
+        pos.m_x = target;
+        moving = false;
+    } else {
+        pos.m_x = pos.m_x + (target - pos.m_x) / 4.0f;
+    }
+    object->setTrans(&pos);
+    return moving;
+}
+
+// HYPOTHESIS: opens the menu of the rules on top of this one.
+static inline void openRuleMenu(muTourRuleTask* task, int kind) {
+    muPanelCtrlTask* panel = static_cast<muPanelCtrlTask*>(task->m_panel);
+    gfArchive* archive = task->m_archiveB;
+    nw4r::g3d::ScnGroup* scene = task->m_root->scene;
+    muRuleTask* rule = new (Heaps::MenuInstance) muRuleTask(scene, archive, panel, kind, 0x17);
+    rule->init();
+    task->m_ruleTask = rule;
+}
+
 void muTourRuleTask::processAnim() {
     u8 i;
     bool moved;
     bool extra;
     int newKind;
+    u8 number; // the first free number of a kind of slot
     if (m_transition && m_state != State_Load && m_state != State_Setup) {
         // A screen is changing: when its animation is over the next one is drawn.
         if (m_objs[OBJ_TITLE]->m_modelAnim->getFrame() >= 5.0f) {
@@ -668,15 +703,7 @@ void muTourRuleTask::processAnim() {
                 if (m_cursor == 0) {
                     // The rules of the matches are set in the menu of the rules.
                     m_state = State_RuleMenu;
-                    nw4r::g3d::ScnGroup* scene;
-                    gfArchive* archive;
-                    muPanelCtrlTask* panel;
-                    panel = static_cast<muPanelCtrlTask*>(m_panel);
-                    archive = m_archiveB;
-                    scene = m_root->scene;
-                    muRuleTask* rule = new (Heaps::MenuInstance) muRuleTask(scene, archive, panel, 1, 0x17);
-                    rule->init();
-                    m_ruleTask = rule;
+                    openRuleMenu(this, 1);
                     tourDetach(m_root, m_objs[0]->m_scnMdl);
                     tourDetach(m_root, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_mdls[0]));
                     tourAttach(m_root, m_objs[OBJ_OPTION]->m_scnMdl);
@@ -752,8 +779,8 @@ void muTourRuleTask::processAnim() {
             }
             break;
         case State_SelectFighters: {
-            int kind;
             int dir = 0;
+            int kind;
             u8 onPaging = m_onPaging;
             u8 onCpuLevel = m_onCpuLevel;
             if (status.m_buttonsPressedThisFrame.bits & PAD_X) {
@@ -898,7 +925,7 @@ void muTourRuleTask::processAnim() {
                             // A slot that was not named by the player gets the first free number of its new kind.
                             if (m_slots[m_slotCursor].m_named == 0) {
                                 if (newKind == 1) {
-                                    for (u8 number = 0; number < (u32)m_entrants; number++) {
+                                    for (number = 0; number < (u32)m_entrants; number++) {
                                         u8 other;
                                         for (other = 0; other < (u32)m_entrants; other++) {
                                             if (m_slots[other].m_kind == 1 && m_slots[other].m_named == 0 && number == m_slots[other].m_index &&
@@ -913,7 +940,7 @@ void muTourRuleTask::processAnim() {
                                         }
                                     }
                                 } else if (kind == 1) {
-                                    for (u8 number = 0; number < (u32)m_entrants; number++) {
+                                    for (number = 0; number < (u32)m_entrants; number++) {
                                         u8 other;
                                         for (other = 0; other < (u32)m_entrants; other++) {
                                             if (m_slots[other].m_kind != 1 && m_slots[other].m_named == 0 && number == m_slots[other].m_index &&
@@ -1090,19 +1117,7 @@ void muTourRuleTask::processAnim() {
                 }
             }
             if (m_pageMoving == true) {
-                MuObject* object = m_objs[OBJ_PAGE_COUNT];
-                float target = m_pageY;
-                bool moving = true;
-                Vec3f pos;
-                tourGetTrans(object, &pos);
-                float x = pos.m_x + (target - pos.m_x) / 4.0f;
-                if ((float)__fabs(target - x) < 0.05f) {
-                    pos.m_x = target;
-                    moving = false;
-                } else {
-                    pos.m_x = x;
-                }
-                object->setTrans(&pos);
+                bool moving = slideTo(m_objs[OBJ_PAGE_COUNT], m_pageY);
                 m_pageMoving = moving;
                 if (!moving) {
                     m_pageY = 0.0f;
@@ -1304,19 +1319,7 @@ void muTourRuleTask::processAnim() {
                 }
             }
             if (m_charScrollMoving == true) {
-                MuObject* object = m_objs[14];
-                float target = m_charScrollX;
-                bool moving = true;
-                Vec3f pos;
-                tourGetTrans(object, &pos);
-                float x = pos.m_x + (target - pos.m_x) / 4.0f;
-                if ((float)__fabs(target - x) < 0.05f) {
-                    pos.m_x = target;
-                    moving = false;
-                } else {
-                    pos.m_x = x;
-                }
-                object->setTrans(&pos);
+                bool moving = slideTo(m_objs[14], m_charScrollX);
                 m_charScrollMoving = moving;
                 if (!moving) {
                     m_charScrollX = 0.0f;
@@ -1436,15 +1439,7 @@ void muTourRuleTask::processAnim() {
                 break;
             case 3:
                 m_state = State_StageRuleMenu;
-                nw4r::g3d::ScnGroup* scene;
-                gfArchive* archive;
-                muPanelCtrlTask* panel;
-                panel = static_cast<muPanelCtrlTask*>(m_panel);
-                archive = m_archiveB;
-                scene = m_root->scene;
-                muRuleTask* rule = new (Heaps::MenuInstance) muRuleTask(scene, archive, panel, 4, 0x17);
-                rule->init();
-                m_ruleTask = rule;
+                openRuleMenu(this, 4);
                 tourDetach(m_root, m_objs[0]->m_scnMdl);
                 tourDetach(m_root, reinterpret_cast<nw4r::g3d::ScnMdl*>(m_mdls[0]));
                 tourAttach(m_root, m_objs[OBJ_OPTION]->m_scnMdl);

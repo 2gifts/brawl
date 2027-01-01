@@ -55,6 +55,16 @@ emPatapata::emPatapata(u32 p1, emCreate* create) :
 
 emPatapata::~emPatapata() { }
 
+// HYPOTHESIS: names; inline getters of the original (as em_aroaros). Read through a const item, the ids are loaded
+// before the work / link module (a plain local is read after it).
+static inline u32 getItemInstanceId(const BaseItem* item) {
+    return item->m_instanceId;
+}
+
+static inline int getItemTaskId(const BaseItem* item) {
+    return item->m_taskId;
+}
+
 // Creates the shell two units above a node of the model (the unit's literal pool holds 2.0f, not the Auroros's 1.0f),
 // with the enemy's facing and its current speed, and constrains the enemy to it; nothing happens while the enemy still
 // communicates with an item.
@@ -75,7 +85,7 @@ bool emPatapata::emShootItem(itKind kind, int variation, void* param, float lr, 
         Vec3f offset;
         Vec3f speed;
         soModelModule& model = moduleAccesser.getModelModule();
-        // MATCH-ONLY: the offset is copied member by member (the original copies floats; `offset = m_offset` scores lower).
+        // The offset is copied member by member (float moves, as in wn_em_simple); the copy constructor copies words.
         offset.m_x = shootParam->m_offset.m_x;
         offset.m_y = shootParam->m_offset.m_y;
         offset.m_z = shootParam->m_offset.m_z;
@@ -90,16 +100,13 @@ bool emPatapata::emShootItem(itKind kind, int variation, void* param, float lr, 
         item->resetLr(lr);
         item->updateNodeSRT();
         item->addSpeed(&speed, true);
-        // MATCH-ONLY: the ids bound to const references of the other integer type are converting temporaries that MWCC
-        // evaluates before the work / link module; a plain local, a cast or an inline accessor is forwarded into the
-        // call, after it. The same shape as the Auroros's link (where the instance id is passed directly).
-        const u32& itemInstanceId = item->m_instanceId;
+        u32 itemInstanceId = getItemInstanceId(item);
         moduleAccesser.getWorkManageModule().setInt(itemInstanceId, WorkInt_CommunicationItemId);
         m_moduleAccesser->getLinkModule().removeModelConstraint(true);
         if (m_moduleAccesser->getLinkModule().isLink(LinkNo_Item) == true) {
             m_moduleAccesser->getLinkModule().unlink(LinkNo_Item);
         }
-        const int& itemTaskId = item->m_taskId;
+        int itemTaskId = getItemTaskId(item);
         if (m_moduleAccesser->getLinkModule().link(LinkNo_Item, itemTaskId) == true) {
             m_moduleAccesser->getLinkModule().setModelConstraintPosOrt(LinkNo_Item, 0, 0, 1, true);
         }

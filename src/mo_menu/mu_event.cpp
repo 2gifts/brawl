@@ -152,30 +152,26 @@ void muEventTask::initProc(nw4r::g3d::ScnGroup* group, const muEventSetting* set
 // Copies what the player did in each event from the data of the game: the high bits of the word say how far the player got, the
 // rest is the score. The level is cleared when the player got further than the level.
 void muEventTask::setEventRecord() {
-    muEventRecord* records;
+    typedef u32 EventData[3][0x33]; // the words of the 0x33 events for each level
+    int set;
     int i;
     u32 level;
-    u32* levelData;
-    int set;
-    muEventLevel* record;
-    muEventEntry* entries;
     int eventNo;
-    u32* data = reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
-    for (set = 0; set < 2; set++, data += 0x99) {
-        records = m_records[set];
-        entries = m_lists[set].m_entries;
-        for (i = 0; i < m_lists[set].m_count; i++) {
-            levelData = data;
+    muEventRecord* record;
+    muEventRecord* records = m_records[0];
+    EventData* data = reinterpret_cast<EventData*>(reinterpret_cast<u8*>(g_GameGlobal->m_record) + 0x32C);
+    for (set = 0; set < 2; set++, records += 0x40) {
+        record = records;
+        muEventEntry* entries = m_lists[set].m_entries;
+        for (i = 0; i < m_lists[set].m_count; i++, record++) {
             for (level = 0; level < 3; level++) {
                 eventNo = entries[i].m_eventNo;
-                record = &records[i].m_levels[level];
-                if ((levelData[eventNo] >> 30) > level) {
-                    record->m_cleared = 1;
+                if ((data[set][level][eventNo] >> 30) > level) {
+                    record->m_levels[level].m_cleared = 1;
                 } else {
-                    record->m_cleared = 0;
+                    record->m_levels[level].m_cleared = 0;
                 }
-                record->m_score = levelData[eventNo] & 0x3FFFFFFF;
-                levelData += 0x33;
+                record->m_levels[level].m_score = data[set][level][eventNo] & 0x3FFFFFFF;
             }
         }
     }
@@ -593,40 +589,35 @@ void muEventTask::makeEventList(muEventList* lists) {
 // The best level that was cleared in an event (3: none).
 static inline int getClearedLevel(const muEventRecord* record) {
     int level = 3;
-    if (record->m_levels[0].m_cleared == 1) {
-        level = 0;
-    }
-    if (record->m_levels[1].m_cleared == 1) {
-        level = 1;
-    }
-    if (record->m_levels[2].m_cleared == 1) {
-        level = 2;
+    for (int i = 0; i < 3; i++) {
+        if (record->m_levels[i].m_cleared == 1) {
+            level = i;
+        }
     }
     return level;
 }
 
+// HYPOTHESIS: a getter of one of the models of the menu.
+static inline MuObject* getObject(muEventTask* task, int index) {
+    MuObject* object = task->m_objects[index];
+    return object;
+}
+
 // Puts the icons of the events of the list on the panel: the icon is lit when the event was cleared.
 void muEventTask::initPanel(int mode) {
-    nw4r::g3d::ScnGroup* panel = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[0]);
+    nw4r::g3d::ScnGroup* panel = static_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[0]);
     MuObject* icon;
-    for (int i = 0; i < 0x40; i++) {
+    int i;
+    for (i = 0; i < 0x40; i++) {
         panel->Remove(reinterpret_cast<nw4r::g3d::ScnObj*>(m_objects[0x11 + i]->m_sceneModel));
     }
-    for (int i = 0; i < m_lists[mode].m_count; i++) {
+    for (i = 0; i < m_lists[mode].m_count; i++) {
         char name[8];
         sprintf(name, "pos%02d", i + 1);
-        icon = m_objects[0x11 + i];
+        icon = getObject(this, 0x11 + i);
         PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjPCc(panel, icon->m_sceneModel, name);
         int level = getClearedLevel(&m_records[mode][i]);
         icon->setFrameTex(level != 3 ? 1.0f : 0.0f);
-    }
-}
-
-// Puts the thumbnails of the events around the cursor on the list (the cursor is the fifth row), with their numbers and the
-// mark of the level that was cleared.
-static inline void popBack(nw4r::g3d::ScnGroup* list) {
-    if (list->sceneItemsCount != 0) {
-        list->Remove(static_cast<u32>(list->sceneItemsCount - 1));
     }
 }
 
@@ -639,6 +630,8 @@ static inline void setLevelMark(MuObject* thumb, int level) {
     thumb->setFrameVisible(getLevelMark(level));
 }
 
+// Puts the thumbnails of the events around the cursor on the list (the cursor is the fifth row), with their numbers and the
+// mark of the level that was cleared.
 void muEventTask::pasteThumb(int pos, int mode) {
     nw4r::g3d::ScnGroup* list;
     int back;
@@ -654,9 +647,7 @@ void muEventTask::pasteThumb(int pos, int mode) {
     list = reinterpret_cast<nw4r::g3d::ScnGroup*>(m_scnMdls[1]);
     object = 3;
     msg = 4;
-    while (list->sceneItemsCount != 0) {
-        popBack(list);
-    }
+    list->Clear();
     record = &m_records[mode][pos];
     int index = pos;
     row = 5;

@@ -10,6 +10,24 @@ class gfSysRecorder2;
 struct DWCstAccUserData;
 typedef struct DWCstAccUserData DWCAccUserData;
 
+// HYPOTHESIS: the status data a friend publishes, as the friend save keeps one for every friend; the split into
+// members follows the way fn_8014A3A0 (nt_match.cpp) copies it; the first ten bytes are the head that the Wi-Fi
+// interface task's FriendStatusEntry calls unk0.
+struct NtFriendStatusData {
+    struct {
+        u8 unk0[8];
+        u8 unk8;
+        u8 unk9;
+    } unk0;
+    u8 unkA[0x28];
+    u8 unk32[8];
+    u8 unk3A;
+    u8 unk3B[0x4C];
+    u8 unk87;
+    u8 unk88;
+};
+static_assert(sizeof(NtFriendStatusData) == 0x89, "friend status data");
+
 // TODO: ntFriendInfoSave?
 class UnkFriendInfo {
     struct UnkClass1 {
@@ -74,6 +92,10 @@ public:
             FriendStatusEntry unk581[FriendRosterLimit];
         };
     };
+#elif defined(NT_FRIEND_STATUS_DATA)
+    // The matching unit reads and writes whole status records.
+    u8 unk450[0x131];
+    NtFriendStatusData unk581[FriendRosterLimit];
 #else
     u8 unk450[0x163];
     UnkClass2 unk5B3[FriendRosterLimit];

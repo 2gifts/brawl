@@ -162,6 +162,7 @@ public:
     static int mainStepExitConfirmMain(tyFigDisp2Task* task);
 
     void createModel();
+    inline void createModels();
     void changeBG(int bgNo, nw4r::g3d::ResFile* resFile);
     void setFigSlotIconCursorState(int slot, bool isOn);
     void dispCommandCursor(int row, int slot);
@@ -968,74 +969,83 @@ struct lbl_2_rodata_2A8_t {
     u8 unk8;
 };
 
-void tyFigDisp2Task::createModel() {
-    MEMAllocator* allocator;
-    MuObject* object;
-    const char* name;
-    int j;
-    int count;
-    int i;
-    allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
-    {
-        nw4r::g3d::ResFile resFile((void*)NULL);
-        void* buffer;
-        if (unk264[0].getReturnStatus() == 0x15) {
-            buffer = NULL;
-        } else {
-            buffer = unk264[0].getBuffer();
-            unk264[0].release();
-        }
-        if (buffer != NULL) {
-            resFile = nw4r::g3d::ResFile(buffer);
-            nw4r::g3d::ResFile::Init(&resFile);
-        }
-        unk9C = resFile;
+// Takes the buffer that a handle has read (null when the read failed); as in ty_fig_disp1.
+static inline void* takeBuffer(muFileIOHandle* handle) {
+    void* buffer;
+    if (handle->getReturnStatus() == 0x15) {
+        buffer = NULL;
+    } else {
+        buffer = handle->getBuffer();
+        handle->release();
     }
-    static const lbl_2_rodata_2A8_t models[14] = {
-        { "MenDisplay2If0000_TopN", 12, 12, 0x14 },
-        { "MenDisplay2If0001_TopN", 13, 17, 0x14 },
-        { "MenDisplay2If0010_TopN", 17, 17, 0x12 },
-        { "MenDisplay2Mv0000_TopN", 18, 18, 0x13 },
-        { "MenDisplay2Mv0001_TopN", 19, 23, 0x13 },
-        { "MenDisplay2Sc0000_TopN", 23, 23, 0x15 },
-        { "MenDisplay2Sc0001_TopN", 24, 24, 0x16 },
-        { "InfPause0000_TopN", 25, 25, 0x14 },
-        { "InfPause0010_TopN", 26, 26, 0x14 },
-        { "InfPause0011_TopN", 27, 27, 0x14 },
-        { "InfPause0013_TopN", 28, 28, 0x14 },
-        { "InfPause0012_TopN", 29, 29, 0x14 },
-        { "InfPause0019_TopN", 30, 30, 0x14 },
-        { "InfPause0001_TopN", 31, 31, 0x14 },
-    };
-    for (i = 0; i < 14; i++) {
-        const lbl_2_rodata_2A8_t* model = &models[i];
-        count = model->m_first < model->m_end ? model->m_end - model->m_first : 1;
+    return buffer;
+}
+
+// Takes the model file that a handle has read and prepares it for use.
+static inline nw4r::g3d::ResFile loadResFile(muFileIOHandle* handle) {
+    nw4r::g3d::ResFile file(static_cast<void*>(NULL));
+    void* buffer = takeBuffer(handle);
+    if (buffer != NULL) {
+        file = nw4r::g3d::ResFile(buffer);
+        nw4r::g3d::ResFile::Init(&file);
+    }
+    return file;
+}
+
+// Gives an object its "__0" animation, standing still.
+static inline void setDefaultAnim(MuObject* object, const char* name) {
+    char animName[0x40];
+    strcpy(animName, name);
+    strcat(animName, "__0");
+    object->changeAnimN(animName);
+    if (object->m_modelAnim != NULL) {
+        object->m_modelAnim->setUpdateRate(0.0f);
+    }
+}
+
+static const lbl_2_rodata_2A8_t s_models[14] = {
+    { "MenDisplay2If0000_TopN", 12, 12, 0x14 },
+    { "MenDisplay2If0001_TopN", 13, 17, 0x14 },
+    { "MenDisplay2If0010_TopN", 17, 17, 0x12 },
+    { "MenDisplay2Mv0000_TopN", 18, 18, 0x13 },
+    { "MenDisplay2Mv0001_TopN", 19, 23, 0x13 },
+    { "MenDisplay2Sc0000_TopN", 23, 23, 0x15 },
+    { "MenDisplay2Sc0001_TopN", 24, 24, 0x16 },
+    { "InfPause0000_TopN", 25, 25, 0x14 },
+    { "InfPause0010_TopN", 26, 26, 0x14 },
+    { "InfPause0011_TopN", 27, 27, 0x14 },
+    { "InfPause0013_TopN", 28, 28, 0x14 },
+    { "InfPause0012_TopN", 29, 29, 0x14 },
+    { "InfPause0019_TopN", 30, 30, 0x14 },
+    { "InfPause0001_TopN", 31, 31, 0x14 },
+};
+
+// Creates the menu objects and the four figure stands.
+// HYPOTHESIS: an inline part of createModel (the registers are those of an inlined function's locals).
+inline void tyFigDisp2Task::createModels() {
+    int i; // shared by both loops
+    int j;
+    const lbl_2_rodata_2A8_t* model;
+    u32 size;
+    void* standBuffer;
+    const char* name;
+    void* copy;
+    MuObject* object;
+    unk9C = loadResFile(&unk264[0]);
+    model = s_models;
+    for (i = 0; i < 14; i++, model++) {
+        int count = model->m_first < model->m_end ? model->m_end - model->m_first : 1;
         name = model->m_name;
         int first = model->m_first;
         for (j = 0; j < count; j++) {
             object = MuObject::create(&unk9C, name, model->unk8, NULL, Heaps::MenuInstance);
-            {
-                char animName[0x40];
-                strcpy(animName, name);
-                strcat(animName, "__0");
-                object->changeAnimN(animName);
-                if (object->m_modelAnim != NULL) {
-                    object->m_modelAnim->setUpdateRate(0.0f);
-                }
-            }
+            setDefaultAnim(object, name);
             unkE8[model->m_first + j] = object;
         }
     }
-    u32 size = unk264[1].getSize();
-    void* standBuffer;
-    if (unk264[1].getReturnStatus() == 0x15) {
-        standBuffer = NULL;
-    } else {
-        standBuffer = unk264[1].getBuffer();
-        unk264[1].release();
-    }
-    for (int i = 0; i < 4; i++) {
-        void* copy;
+    size = unk264[1].getSize();
+    standBuffer = takeBuffer(&unk264[1]);
+    for (i = 0; i < 4; i++) {
         if (i == 0) {
             copy = standBuffer;
         } else {
@@ -1046,6 +1056,12 @@ void tyFigDisp2Task::createModel() {
         nw4r::g3d::ResFile::Init(&unkB4[i]);
         unkE8[i + 8] = MuObject::create(&unkB4[i], 0x11, NULL, 0, Heaps::MenuInstance);
     }
+}
+
+void tyFigDisp2Task::createModel() {
+    MEMAllocator* allocator;
+    allocator = gfHeapManager::getMEMAllocator(Heaps::MenuResource);
+    createModels();
     char nodeName[8];
     unk178 = nw4r::g3d::ScnMdlExpand::Construct(allocator, NULL, 4, unkE8[12]->m_sceneModel);
     for (int i = 0; i < 4; i++) {
@@ -1068,59 +1084,12 @@ void tyFigDisp2Task::createModel() {
     for (int i = 0; i < 4; i++) {
         unkE8[i + 19]->m_modelAnim->m_anmObjMatClrRes->SetUpdateRate(1.0f);
     }
-    {
-        nw4r::g3d::ResFile resFile((void*)NULL);
-        void* buffer;
-        if (unk264[2].getReturnStatus() == 0x15) {
-            buffer = NULL;
-        } else {
-            buffer = unk264[2].getBuffer();
-            unk264[2].release();
-        }
-        if (buffer != NULL) {
-            resFile = nw4r::g3d::ResFile(buffer);
-            nw4r::g3d::ResFile::Init(&resFile);
-        }
-        unkA4 = resFile;
-    }
-    {
-        nw4r::g3d::ResFile resFile((void*)NULL);
-        void* buffer;
-        if (unk264[3].getReturnStatus() == 0x15) {
-            buffer = NULL;
-        } else {
-            buffer = unk264[3].getBuffer();
-            unk264[3].release();
-        }
-        if (buffer != NULL) {
-            resFile = nw4r::g3d::ResFile(buffer);
-            nw4r::g3d::ResFile::Init(&resFile);
-        }
-        unkA8 = resFile;
-    }
+    unkA4 = loadResFile(&unk264[2]);
+    unkA8 = loadResFile(&unk264[3]);
     void* soundBuffer;
-    if (unk264[4].getReturnStatus() == 0x15) {
-        soundBuffer = NULL;
-    } else {
-        soundBuffer = unk264[4].getBuffer();
-        unk264[4].release();
-    }
+    soundBuffer = takeBuffer(&unk264[4]);
     unkAC = soundBuffer;
-    {
-        nw4r::g3d::ResFile resFile((void*)NULL);
-        void* buffer;
-        if (unk264[5].getReturnStatus() == 0x15) {
-            buffer = NULL;
-        } else {
-            buffer = unk264[5].getBuffer();
-            unk264[5].release();
-        }
-        if (buffer != NULL) {
-            resFile = nw4r::g3d::ResFile(buffer);
-            nw4r::g3d::ResFile::Init(&resFile);
-        }
-        m_resFile = resFile;
-    }
+    m_resFile = loadResFile(&unk264[5]);
     unk18C = fn_801AB6CC(gfHeapManager::getMEMAllocator(Heaps::MenuResource), NULL, 6);
 }
 

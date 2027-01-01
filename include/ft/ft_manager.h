@@ -302,8 +302,8 @@ public:
 
     bool isValidEntryId(int entryId) const;
     bool isExistEntry() const;
-    int enumEntryId(int entryId) const;
-    int enumIncludeEntryId(int entryId) const;
+    int enumEntryId(int* entryIds) const;
+    int enumIncludeEntryId(float* rect, int* entryIds, Vec3f* outs, int includeSub) const;
     int getEntryIdFromAreaId(int areaId, int* instanceIndex) const;
     bool isEnableDiscretionFinal() const;
     void start();
@@ -353,7 +353,7 @@ public:
     void onKirbyResourceUnLoaded(int slotIndex, int index);
     void exitFighter(int slotIndex, int unk);
     void setTemporaryCamera(int entryId, Rect2D* range, Vec3f* pos, float lr, int frame);
-    void setInterporateTemporaryCamera(int entryId, float unk1, float unk2, int unk3, int unk4);
+    void setInterporateTemporaryCamera(int entryId, float lr, float rate, Vec3f* pos, int frame);
     int getCoin(int entryId) const;
     void lostCoin(int entryId, int amount, bool unk);
     void generateCoin(int entryId, int amount);
@@ -377,7 +377,7 @@ public:
     void setMode(int mode);
     static void create();
     void stopGame();
-    void getCameraRange(int characterKind, float lr, float scale, Vec3f* pos, float* range, Vec3f* outPos);
+    void getCameraRange(int characterKind, float lr, float scale, const Vec3f* pos, float* range, Vec3f* outPos);
     void startSubFighter(int entryId, float lr, Vec3f* pos);
     void startInputEvent();
     int getBeatPointDiffFromTop(int entryId) const;

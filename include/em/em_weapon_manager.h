@@ -63,7 +63,7 @@ public:
     emWeaponManager();
     virtual ~emWeaponManager();
     // Starts a pooled article: lr and speed, the founder and owner ids, the shot work block and the position (see
-    // fn_41_3091C, wnemSimple's activation). Does nothing without a work block.
+    // wnemSimple::activate, wnemSimple's activation). Does nothing without a work block.
     virtual void activateObject(wnemSimple* wnem, int founderTaskId, int ownerId, wnemSimple_Data* work, int p7, Vec3f* pos,
                                 float lr, int team, float speed, int p10, bool flag, int life, s16 p13);
     virtual void deactivateObject(wnemSimple* wnem);
@@ -74,6 +74,8 @@ public:
     wnemSimple* GetManagedWeaponFromTaskID(u32 taskId);
     // The same search among the active pool articles.
     wnemSimple* findWeapon(int taskId, u32 linkId, u32 index);
+    // HYPOTHESIS: the search by task id among the pool articles; stripped from the REL (nothing calls it).
+    wnemSimple* findWeaponFromTaskID(u32 taskId);
     // Fills the first free entry of the proc table.
     void RegisterProcFnc(void* proc, s32 id);
     void* GetProcFncPtr(s32 id);

@@ -79,7 +79,8 @@ extern "C" Self* __ct__22soWorkManageModuleImplFP16soModuleAccesserPv(Self* self
 }
 }
 
-// MATCH-ONLY: the original inlines the empty base destructor here (the header only declares it).
+// The empty base destructor is inlined here; the header only declares it (defined inline the same way in
+// so/null/so_work_manage_module_null.h and, for other bases, in ft_captain and wn_em_simple).
 inline soWorkManageModule::~soWorkManageModule() { }
 soWorkManageModuleImpl::~soWorkManageModuleImpl() { }
 
@@ -353,8 +354,9 @@ bool soWorkManageModuleImpl::notifyEventAnimCmd(acAnimCmd* acmd, soModuleAccesse
             return true;
         }
         int maxValue;
-        // MATCH-ONLY: the original reads the second argument once more without using it (one extra list lookup).
-        acGetCmdArg(args, 1);
+        // BYTES: unused (as ft_dedede's unused angle): the second argument is copied like the third, then read through
+        // acGetCmdArg again (one extra list lookup).
+        acCmdArg maxArg = acGetCmdArg(args, 1);
         if (acGetCmdArg(args, 1).getArgType() == 0) {
             maxValue = acGetCmdArg(args, 1).getIntData();
         } else if (acGetCmdArg(args, 1).getArgType() == 5) {

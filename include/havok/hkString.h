@@ -10,6 +10,10 @@ struct hkString {
         int m_capacity; // 0x04
         int unk8;       // 0x08
 
+#ifdef HK_STRING_INLINE_CTOR
+        char* getData() { return (char*)(this + 1); }
+#endif
+
         static void freeMemory(Rep* rep);
         static Rep* create(int length);
     };
@@ -18,6 +22,7 @@ struct hkString {
 
 #ifdef HK_STRING_INLINE_CTOR // opt-in: both are inlined into ph2ndaryContainer's constructor
     hkString(const char* s);
+    static char* alloc(int length);
     ~hkString();
 #endif
 
@@ -40,13 +45,18 @@ struct hkString {
 extern hkString::Rep lbl_80532470; // HYPOTHESIS: the shared representation of a null string (bss)
 
 // Copies s into a new representation; a null s shares the empty one.
+// Returns the characters of a new representation.
+inline char* hkString::alloc(int length) {
+    return (char*)(Rep::create(length) + 1);
+}
+
 inline hkString::hkString(const char* s) {
     if (s) {
         int length = strLen(s);
-        m_string = (char*)(Rep::create(length) + 1);
+        m_string = Rep::create(length)->getData();
         memCpy(m_string, s, length + 1);
     } else {
-        m_string = (char*)(&lbl_80532470 + 1);
+        m_string = lbl_80532470.getData();
         lbl_80532470.unk8++;
     }
 }

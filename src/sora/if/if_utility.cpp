@@ -3,6 +3,7 @@
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_keep_fb.h>
 #include <gf/gf_task.h>
+#include <gf/gf_3d_scene.h>
 #include <ef/ef_screen.h>
 #include <gm/gm_global.h>
 #include <gf/gf_pad_system.h>
@@ -24,6 +25,11 @@ bool utility::Loader::isLoadFinish() {
         if (!static_cast<Loader*>(node)->loading()) return false;
     }
     return true;
+}
+
+// inline in the class declaration; this is the only copy.
+inline bool utility::AutoFile::loading() {
+    return m_handle.isReady();
 }
 
 bool utility::AutoResFile::loading() {
@@ -96,7 +102,7 @@ float utility::adjustStick(int stick, float low, float high) {
             speed = -speed;
         }
     } else {
-        ramp = (magnitude - 0.1f) / 0.6f;
+        ramp = (magnitude - 0.1f) / (0.7f - 0.1f);
         weighted = ramp / 4.0f;
         sign = 1.0f;
         blend = weighted / (weighted + (1.0f - ramp));
@@ -161,14 +167,13 @@ utility::StandardTask::~StandardTask() {
 
 utility::DepthScaler::~DepthScaler() { }
 
-// TODO: clean up, give variables real names
-extern "C" s32 fn_800FB3A4(void) {
-    return 0x1;
+// The defaults of the steps of the task that a menu can replace.
+bool utility::StandardTask::preLoad() {
+    return true;
 }
 
-// TODO: clean up, give variables real names
-extern "C" s32 fn_800FB3AC(void) {
-    return 0x1;
+bool utility::StandardTask::checkLoadFinish() const {
+    return true;
 }
 
 // TODO: clean up, give variables real names
@@ -191,26 +196,12 @@ extern "C" void processDefault__Q27utility12StandardMenuFv(unsigned char* self)
 }
 }
 
-namespace jj_800FB3B4 {
-extern "C" {
-void* GetResAnmScn__Q34nw4r3g3d7ResFileFi(void*, int);
-void Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(void*, void*);
-void setInfoCamResAnm__11gfSceneRootFPQ34nw4r3g3d9ResAnmScn(void*, void*);
-extern void* g_gfSceneRoot;
-
-// TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
-void setupScene__Q27utility12StandardTaskFv(void* self) {
-    char* p = (char*)self;
-    if (*(void**)(p + 0x48)) {
-        void* spC;
-        void* sp8;
-        spC = GetResAnmScn__Q34nw4r3g3d7ResFileFi(p + 0x48, 0);
-        sp8 = spC;
-        Bind__Q34nw4r3g3d9ResAnmScnFQ34nw4r3g3d9ResAnmScn(&spC, &sp8);
-        setInfoCamResAnm__11gfSceneRootFPQ34nw4r3g3d9ResAnmScn(g_gfSceneRoot, &spC);
+void utility::StandardTask::setupScene() {
+    if (m_cameraRes.ptr() != NULL) {
+        nw4r::g3d::ResAnmScn camera = m_cameraRes.GetResAnmScn(0);
+        camera.Bind();
+        g_gfSceneRoot->setInfoCamResAnm(&camera);
     }
-}
-}
 }
 
 // TODO: clean up, give variables real names
@@ -271,7 +262,7 @@ void __dl__FPv(void*);
 void removeExist__6utListFP10utListNode(void*, void*);
 
 extern char lbl_8045C41C[];
-extern char lbl_8045C4BC[];
+extern char __vt__Q27utility11AutoResFile[];
 extern char __vt__Q27utility8AutoFile[];
 extern char* g_gfApplication;
 extern char* g_gfSceneRoot;
@@ -290,8 +281,8 @@ void* fn_800FB8BC(void* self, int arg1) {
             removeInfoCamResAnm__11gfSceneRootFv(g_gfSceneRoot);
 
             if ((void*)(s + 0x48) != 0) {
-                *(void**)(s + 0x78) = lbl_8045C4BC;
-                *(char**)(s + 0x58) = lbl_8045C4BC + 8;
+                *(void**)(s + 0x78) = __vt__Q27utility11AutoResFile;
+                *(char**)(s + 0x58) = __vt__Q27utility11AutoResFile + 8;
 
                 if (*(unsigned char*)(s + 0x70) != 0) {
                     if (isReady__14gfFileIOHandleCFv(s + 0x6C)) {

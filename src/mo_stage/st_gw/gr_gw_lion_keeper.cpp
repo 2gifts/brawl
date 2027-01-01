@@ -15,9 +15,9 @@
 #include <yk/yk_no_hit_normal.h>
 
 #include <st_gw/gr_gw_item.h>
-// MATCH-ONLY: the original completes soArrayVector<soCollisionAttackPart, 1> before the grGWLionKeeper class (its vtable and RTTI come
-// out after the ground's); naming the type ahead of the stage header reproduces that .data order. Emits no code or data.
-enum { kAttackPartsBeforeStage = sizeof(soArrayVector<soCollisionAttackPart, 1>) };
+// BYTES: instantiation order. The original completes soArrayVector<soCollisionAttackPart, 1> before the grGWLionKeeper class, which moves their
+// vtables and RTTI against it in .data; the size check comes first (as gr_norfair_wall, so_null's sizeof order).
+static_assert(sizeof(soArrayVector<soCollisionAttackPart, 1>) == 0x9C, "Class is wrong size!");
 #include <st_gw/gr_gw_lion_keeper.h>
 
 grGWLionKeeper* grGWLionKeeper::create(int mdlIndex, const char* tgtNodeName, const char* taskName) {

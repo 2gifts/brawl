@@ -7,17 +7,7 @@
 
 class soModuleAccesser;
 
-enum SituationKind {
-    Situation_None = -0x1,
-    Situation_Ground = 0x0,
-    Situation_Cliff = 0x1,
-    Situation_Air = 0x2,
-    Situation_Water = 0x3,
-    Situation_Restraint = 0x4,
-    Situation_Outfield = 0x5,
-    Situation_Ladder = 0x6,
-    Situation_ODD = 0x7
-};
+#include <so/situation/so_situation_kind.h>
 
 class soSituationEventObserver : public soEventObserver<soSituationEventObserver> {
 public:

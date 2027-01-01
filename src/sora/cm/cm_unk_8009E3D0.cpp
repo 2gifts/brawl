@@ -35,15 +35,35 @@ static inline bool cmIsInside(const Vec3f& pos, const float& left, const float& 
 
 static inline float cmClamp(float value, float low, float high) {
     float diff = value - low;
-    value = nw4r::math::FSelect(diff, value, low);
-    diff = value - high;
-    return nw4r::math::FSelect(diff, high, value);
+    float result = nw4r::math::FSelect(diff, value, low);
+    diff = result - high;
+    return nw4r::math::FSelect(diff, high, result);
+}
+
+// BYTES: the parameter clamps of fn_8009E3F4 take the value by reference (register choice of the clamp).
+static inline float cmClampParam(const float& value, float low, float high) {
+    float diff = value - low;
+    float result = nw4r::math::FSelect(diff, value, low);
+    diff = result - high;
+    return nw4r::math::FSelect(diff, high, result);
+}
+
+static inline int cmAbs(int value) {
+    return value < 0 ? -value : value;
 }
 
 static inline void cmMaxAbs(int& x, int& y, int stickX, int stickY) {
-if (__abs(stickX) > __abs(x)) { x = stickX; }
-if (__abs(stickY) > __abs(y)) { y = stickY; }
+    if (cmAbs(x) < cmAbs(stickX)) {
+        x = stickX;
+    }
+    if (cmAbs(y) < cmAbs(stickY)) {
+        y = stickY;
+    }
 }
+
+#pragma push
+// BYTES: the original keeps one register per variable.
+#pragma opt_lifetimes off
 extern "C" void fn_8009E3F4(cmUnkParam* param) {
     int i;
     int y;
@@ -89,11 +109,11 @@ extern "C" void fn_8009E3F4(cmUnkParam* param) {
             if (bits & 0x800) {
                 pressed |= 8;
             }
-int stickY;
-int stickX;
-stickX = status.m_stickX;
-stickY = status.m_stickY;
-cmMaxAbs(x, y, stickX, stickY);
+            int stickY;
+            int stickX;
+            stickX = status.m_stickX;
+            stickY = status.m_stickY;
+            cmMaxAbs(x, y, stickX, stickY);
             break;
         }
         case gfPadType::WIIMOTE: {
@@ -129,10 +149,10 @@ cmMaxAbs(x, y, stickX, stickY);
                     }
                 }
             } else {
-int stickX;
- int stickY;
- stickY = 0;
- stickX = 0;
+                int stickX;
+                int stickY;
+                stickY = 0;
+                stickX = 0;
                 if (bits & 0x2) {
                     stickX = 127;
                 }
@@ -176,9 +196,9 @@ int stickX;
             if (bits & 0x10) {
                 pressed |= 8;
             }
-int stickX = status.m_stickX;
-int stickY = status.m_stickY;
-cmMaxAbs(x, y, stickX, stickY);
+            int stickX = status.m_stickX;
+            int stickY = status.m_stickY;
+            cmMaxAbs(x, y, stickX, stickY);
             break;
         }
         }
@@ -237,9 +257,12 @@ cmMaxAbs(x, y, stickX, stickY);
                 }
             }
         }
-        param->m_pitch = cmClamp(-0.08726647f, minPitch, maxPitch);
-        param->m_dist = cmClamp(80.0f, minDist, maxDist);
-        param->m_zero = cmClamp(0.0f, minYaw, maxYaw);
+        param->m_pitch = -0.08726647f;
+        param->m_dist = 80.0f;
+        param->m_zero = 0.0f;
+        param->m_dist = cmClampParam(param->m_dist, minDist, maxDist);
+        param->m_pitch = cmClampParam(param->m_pitch, minPitch, maxPitch);
+        param->m_zero = cmClampParam(param->m_zero, minYaw, maxYaw);
     }
     if (param->m_mode & 7) {
         if (held & 0xC) {
@@ -248,19 +271,17 @@ cmMaxAbs(x, y, stickX, stickY);
             } else if (held & 8) {
                 param->m_dist *= 1.04f;
             }
-            param->m_dist = cmClamp(param->m_dist, minDist, maxDist);
+            param->m_dist = cmClampParam(param->m_dist, minDist, maxDist);
         }
         if (x != 0 || y != 0) {
-            param->m_pitch = cmClamp(param->m_pitch + 0.00023622048f * -y, minPitch, maxPitch);
-            param->m_zero = cmClamp(param->m_zero + 0.00047244097f * x, minYaw, maxYaw);
+            param->m_pitch = cmClampParam(param->m_pitch + 0.00023622048f * -y, minPitch, maxPitch);
+            param->m_zero = cmClampParam(param->m_zero + 0.00047244097f * x, minYaw, maxYaw);
         }
     }
 }
 
 // HYPOTHESIS: the debug view that follows the targeted fighter: it places the camera on the parameters and keeps the
 // centre inside the stage limits.
-#pragma push
-#pragma opt_lifetimes off
 extern "C" void fn_8009EA18(cmUnkParam* param, gfCamera* camera) {
     if (camera == NULL) {
         return;

@@ -83,7 +83,8 @@ public:
     virtual void updateCameraPosTarget();
 
     void reset();
-    void setQuakeAtOffset(float distance, float fov, int atFlag);
+    // BYTES: update and updateMeleeFix call it.
+    void setQuakeAtOffset(float distance, float fov, int atFlag) __attribute__((never_inline));
     void resetInternalCameraParam();
     // HYPOTHESIS: tuning values are floats; range and shift-state layouts remain unresolved.
     void setCameraParam(const float* param);
@@ -93,6 +94,7 @@ public:
     void correctRangeEyeAt(Vec3f* eye, Vec3f* at, Rect2D* range, float fovy, float aspect, float xScale, float yScale);
     float getXZAngle(const Range* range);
     inline float getMinDistance() const;
+    inline float getQuakeBlend(float distance) const;
     void getEyeAtTargetNormal(float aspect, float xScale, float yScale, cmCameraParam* param, const Range* range, const Rect2D* bounds);
     float getYAngle(const Range* range, int disabled);
     void setUserDistMin(float distance);

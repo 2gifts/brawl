@@ -241,6 +241,18 @@ static inline u16 tableUnits(const u16& blocks) {
     return units;
 }
 
+// The blocks in use by both saves, plus two more.
+static inline u16 usedBlocksOf(u16 blocks, u16 adventureBlocks) {
+    blocks += adventureBlocks;
+    return blocks + 2;
+}
+
+// HYPOTHESIS: what is left of the 0x400 blocks once both saves (two copies each) and five more blocks are taken.
+static inline u32 freeBytesOf(u32 systemSize, u32 adventureSize) {
+    u16 used = usedBlocksOf(blocksOf(systemSize) * 2, blocksOf(adventureSize) * 2);
+    return (0x400 - (u16)(used + 3)) << 14;
+}
+
 void gfSysRecorder2::getRequire(int kind, int* files, int* blocks, bool noExtra) {
     u32 systemSize = GameGlobal::getSaveDataSize() + 4;
     if (systemSize & 0x1F) {
@@ -250,14 +262,13 @@ void gfSysRecorder2::getRequire(int kind, int* files, int* blocks, bool noExtra)
     if (adventureSize & 0x1F) {
         adventureSize += 0x20 - (adventureSize & 0x1F);
     }
+    u32 freeBytes = freeBytesOf(systemSize, adventureSize);
+    int adventurePair = (u16)((adventureSize + 0x3FFF) >> 14) * 2;
     int systemPair = (u16)((systemSize + 0x3FFF) >> 14) * 2;
-    int adventureBlocks = ((adventureSize + 0x3FFF) >> 14);
-    u16 used = (u16)(blocksOf(systemSize) * 2) + (u16)(blocksOf(adventureSize) * 2) + 2;
-    u32 freeBytes = (0x400 - (u16)(used + 3)) << 14;
     int systemBlocks = ((systemSize + 0x3FFF) >> 14);
     u32 extraBytes = noExtra ? 0 : 0x10;
-    int adventurePair = (u16)((adventureSize + 0x3FFF) >> 14) * 2;
     int extraFiles = noExtra ? 0 : 1;
+    int adventureBlocks = ((adventureSize + 0x3FFF) >> 14);
     switch (kind) {
     case 8:
         *files = extraFiles + 8;
@@ -753,15 +764,14 @@ void gfSysRecorder2::_processRenew() {
         if (adventureSize & 0x1F) {
             adventureSize += 0x20 - (adventureSize & 0x1F);
         }
-        int systemPair = (u16)((systemSize + 0x3FFF) >> 14) * 2;
-        u32 adventureBlocks = ((adventureSize + 0x3FFF) >> 14);
-        u32 systemBlocks = ((systemSize + 0x3FFF) >> 14);
-        u16 used = (u16)(((systemSize + 0x3FFF) >> 14) * 2) + (u16)(((adventureSize + 0x3FFF) >> 14) * 2) + 2;
-        u32 freeBytes = (0x400 - (u16)(used + 3)) << 14;
+        u32 freeBytes = freeBytesOf(systemSize, adventureSize);
         int adventurePair = (u16)((adventureSize + 0x3FFF) >> 14) * 2;
+        int systemPair = (u16)((systemSize + 0x3FFF) >> 14) * 2;
+        u32 systemBlocks = ((systemSize + 0x3FFF) >> 14);
+        u32 adventureBlocks = ((adventureSize + 0x3FFF) >> 14);
         if (m_isKind8) {
             files = 8;
-            blocks = adventurePair + systemPair + blocksOf(freeBytes) + 4;
+            blocks = adventurePair + systemPair + 4 + blocksOf(freeBytes);
             if (!m_unkF8_4) {
                 files = 9;
                 blocks++;

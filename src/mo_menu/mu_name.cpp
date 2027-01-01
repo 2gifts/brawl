@@ -4,9 +4,7 @@
 #define MU_MENU_CONTROLLER_TRIVIAL_DTOR
 
 // TODO(link): this is the second of the three translation units of the naming screen (see mu_select_character_name_entry.cpp). The
-// .data and the .rodata of this file link byte-identical to the original's. One function is one register-allocation step from
-// exact: deleteName (the original keeps index * 4 in a lower saved register than the name number and g_GameGlobal, and the pointer
-// of the last loop in r6; reading the name number through a conditional expression fixes the name number but not the other two).
+// .data and the .rodata of this file link byte-identical to the original's.
 
 #include <gf/gf_3d_scene.h>
 #include <gf/gf_application.h>
@@ -493,13 +491,23 @@ static inline void shiftSlotNameNo(muNameSlot* slot, int nameNo) {
     }
 }
 
-void muNameTask::deleteName(int index) {
-    GameGlobal* global = g_GameGlobal;
-    int nameNo = -1;
-    s16 rawNameNo = m_slots[index].m_nameNo;
-    if (static_cast<u16>(rawNameNo + 2) > 1) {
-        nameNo = rawNameNo;
+// BYTES: the global is read through an inline accessor; read directly it takes another register.
+static inline GameGlobal* getGameGlobal() {
+    return g_GameGlobal;
+}
+
+// The number of the name in a slot, or -1 for the slots without a name (-1 and -2).
+static inline int getSlotNameNo(const muNameSlot* slot) {
+    s16 nameNo = slot->m_nameNo;
+    if (nameNo == -2 || nameNo == -1) {
+        return -1;
     }
+    return nameNo;
+}
+
+void muNameTask::deleteName(int index) {
+    GameGlobal* global = getGameGlobal();
+    int nameNo = getSlotNameNo(&m_slots[index]);
     int count = global->getNumName();
     gmGlobalRecord::NameData* dst;
     for (int i = nameNo; i < count - 1; i++) {

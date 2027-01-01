@@ -13,7 +13,15 @@ struct soAnimCmdAddressPackConv;
 #endif
 
 // Fighter RELs: the real class. The vtable lives in sora_melee; the constructor and destructor are inline.
+// SO_ANIM_CMD_INTERPRETER_PRIVATE_BASE (opt-in, the unit that emits the type information, so_anim_cmd_interpreter.cpp):
+// BYTES: the original type information lists soEventPresenter<soAnimCmdEventObserver> as the only base, so the command
+// interpreter is a private base (soAnimCmdInterpreterEffect, which derives publicly, does list acCmdInterpreter). The
+// other units reach the interpreter's members through this class, so only that unit sees the base as private.
+#ifdef SO_ANIM_CMD_INTERPRETER_PRIVATE_BASE
+class soAnimCmdInterpreter : private acCmdInterpreter, public soEventPresenter<soAnimCmdEventObserver> {
+#else
 class soAnimCmdInterpreter : public acCmdInterpreter, public soEventPresenter<soAnimCmdEventObserver> {
+#endif
 public:
     int m_kind; // 0x40
     soModuleAccesser* m_moduleAccesser; // 0x44: set by interpretCmd, read by dispatchCmdIf
@@ -34,7 +42,7 @@ public:
         m_kind(kind), m_moduleAccesser(nullptr), unk48(0), unk4C(0) { }
     ~soAnimCmdInterpreter() { }
     virtual bool dispatchCmdIf(const acAnimCmd* cmd);
-    virtual s32 dispatchCmdSwitch(const acAnimCmd* cmd) const;
+    virtual s32 dispatchCmdSwitch(const acAnimCmd* cmd);
     virtual void interpretNotSystemCmd();
     virtual bool isBreakInterpret();
     virtual bool isSleepStackData(s32 kind) const;

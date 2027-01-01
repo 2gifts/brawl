@@ -224,7 +224,7 @@ static inline void hkBvTreeAgent_expandByPath(hkAabb& aabb, const hkRotation& ro
 // The same for the linear cast: A's aabb grown along the cast path (turned into B's space) always replaces the cached
 // aabb, and the hits are sorted before either update (HYPOTHESIS: the first sort is redundant in the unsorted mode).
 void hkBvTreeAgent::prepareCollisionPartnersLinearCast(const hkCdBody& bodyA, const hkCdBody& bodyB,
-                                                       const hkLinearCastCollisionInput& input) {
+                                                       hkLinearCastCollisionInput& input) {
     hkTransform bTa;
     bTa.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
     hkAabb aabb;
@@ -239,14 +239,12 @@ void hkBvTreeAgent::prepareCollisionPartnersLinearCast(const hkCdBody& bodyA, co
     hkAgentDispatchUtilHelper helper(bodyB);
     helper.m_collection = collection;
     if (lbl_805A0F10) {
-        // HYPOTHESIS: the const input is handed to the templates through a cast (the const parameter colours the
-        // registers as in the target; a non-const one shifts every saved register by one).
-        hkBvTreeAgentDispatchUtil::fastUpdate(m_entries, hitList, bodyA, bodyB, (hkCollisionInput&)input,
-                                              (hkContactMgr*)unk8, helper);
+        hkBvTreeAgentDispatchUtil::fastUpdate(m_entries, hitList, bodyA, bodyB, input, (hkContactMgr*)unk8,
+                                              helper);
     } else {
         hkAlgorithm::quickSort(hitList.begin(), hitList.getSize());
-        hkBvTreeAgentDispatchUtil::update(m_entries, hitList, bodyA, bodyB, (hkCollisionInput&)input,
-                                          (hkContactMgr*)unk8, helper);
+        hkBvTreeAgentDispatchUtil::update(m_entries, hitList, bodyA, bodyB, input, (hkContactMgr*)unk8,
+                                          helper);
     }
 }
 
@@ -500,12 +498,15 @@ int hkBvTreeAgent::calcAabbAndQueryTree(const hkCdBody& bodyA, const hkCdBody& b
         tolerance.setAll(0.5f * input.unk8);
         aabb.m_min.sub4(tolerance);
         aabb.m_max.add4(tolerance);
+        // BYTES: both factors as non-const locals (literals in the calls colour the float registers differently).
+        hkReal backwardScale = -2.0f;
+        hkReal maxFraction = 0.4f;
         hkVector4 growMin;
-        growMin.setMul4(-2.0f, pathMax);
+        growMin.setMul4(backwardScale, pathMax);
         hkVector4 growMax;
-        growMax.setMul4(-2.0f, pathMin);
+        growMax.setMul4(backwardScale, pathMin);
         hkVector4 limit;
-        limit.setMul4(0.4f, extent);
+        limit.setMul4(maxFraction, extent);
         growMax.setMin4(growMax, limit);
         hkVector4 negLimit;
         negLimit.setNeg4(limit);

@@ -40,9 +40,9 @@ public:
             strcat(m_str, str);
             return *this;
         }
+        char* getEnd() { return m_str + strlen(m_str); }
         Name& operator+=(int no) {
-            char* end = m_str + strlen(m_str);
-            sprintf(end, "%d", no);
+            sprintf(getEnd(), "%d", no);
             return *this;
         }
         Name separated() const {
@@ -98,6 +98,9 @@ public:
     void updateScroll();
     void show();
     void add(u32 id, int num, Entry* list, u32 max, u16* count, const char* title);
+    // HYPOTHESIS: the names. The texts are the kinds of the lists ("figure" and "seal" in Shift-JIS).
+    void addFigure(u32 id, int num) { add(id, num, unk3A4, 0x400, &unk13A4, "\x83\x74\x83\x42\x83\x4D\x83\x85\x83\x41"); }
+    void addSeal(u32 id, int num) { add(id, num, unk13A6, 0x400, &unk23A6, "\x83\x56\x81\x5B\x83\x8B"); }
     // HYPOTHESIS: true once the message and the sticker and trophy lists are loaded (map name IfRewardListTask::isLoadFinish).
     bool isLoadFinish() const;
 

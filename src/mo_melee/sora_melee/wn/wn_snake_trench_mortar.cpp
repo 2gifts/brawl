@@ -1,15 +1,18 @@
 #define SO_VISIBILITY_WHOLE_BOOL
 #define SO_EVENT_OBSERVER_DTOR_INLINE
-#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: the muzzle direction is copied as an aggregate (word moves), see mt_vector.h
+#define MT_VEC3F_IMPLICIT_ASSIGN // BYTES: the shell's rotation is copied as an aggregate (word moves), see mt_vector.h
 #define SO_ARTICLE_EVENT_OBSERVER_FULL // BYTES: the 16-byte article event observer with its out-of-line constructor (so/article/so_article.h)
 #define FT_MODULE_BUILDER
 #define WN_PARAM_CUSTOMIZE_INLINE_DTOR // BYTES: the builder destructors expand the empty param customize module destructor
 #define WN_PARAM_ACCESSER_INLINE_DTOR // BYTES: the article destructor expands the empty soParamAccesser base destructor
 #define WN_ANIMCMD_UNIT5_SELECT
 #define WN_WEAPON_BUILDER
+#define WN_WEAPON_NO_COMMON_ENERGIES
+#define SO_BUILD_DATA_SLOPE_LIMIT_EXTERNAL // BYTES: the unit has no copy of the 20.0f default (see so/so_module_accesser_build_data.h)
 #define WN_ARTICLE_NATIVE_BUILDERS
 #define WN_SHARED_ARRAYS_1
 #define WN_ARTICLE_ANIMCMD_INT
+#define SO_GENERATE_ARTICLE_MANAGE_MODULE_FULL // the unit emits the table of a class derived from the article manage module
 #define FT_REL_LINK_EXTERN
 #define SO_SHAKE_TERM_CTOR
 #define SO_EFFECT_CONTINUAL_CTOR
@@ -87,6 +90,9 @@ inline soModuleAccesserBuilder<wnSnakeTrenchMortarBulletModuleAccesserBuildConfi
 
 inline soModuleAccesserBuilder<wnSnakeTrenchMortarModuleAccesserBuildConfig>::~soModuleAccesserBuilder() { }
 
+template <>
+inline wnWeaponBuilder<wnSnakeTrenchMortarModuleAccesserBuildConfig>::~wnWeaponBuilder() { }
+
 wnSnakeTrenchMortar::wnSnakeTrenchMortar(s32 articleId, const wnArticleBuildInfo& info, const wnSnakeTrenchMortarData* data) :
     wnWeaponBuilder<wnSnakeTrenchMortarModuleAccesserBuildConfig>(
         "SnakeTrenchMortar", articleId, info,
@@ -97,14 +103,6 @@ wnSnakeTrenchMortar::wnSnakeTrenchMortar(s32 articleId, const wnArticleBuildInfo
     unk7CE0(0.0f), unk7CE4(0.0f) {
     Weapon::deactivate(false);
 }
-
-
-// The article constructor calls the generate-article builder constructor out of line (a copy of its own in the unit).
-template <class Mediator>
-soGenerateArticleManageModuleBuilder<soGenerateArticleManageModuleBuildConfig<Mediator> >::soGenerateArticleManageModuleBuilder(
-    soModuleAccesser* acc) :
-    m_articles(), m_observers(BC::ArticleCount, 0), m_mediator(acc),
-    m_module(acc, &m_articles, m_mediator.getMediator(), &m_observers) { }
 
 // HYPOTHESIS: parameter meanings from the fighter's activator call (resource id, team, facing, founder task id).
 void wnSnakeTrenchMortar::activate(int etcResourceId, int team, float lr, int founderTaskId) {
@@ -181,11 +179,12 @@ soArticle* soArticleMediatorImpl<PoolTL, AssignTL, KindInfo, Extra>::generate(s3
         wnSnakeTrenchMortar* mortar = dynamic_cast<wnSnakeTrenchMortar*>(acc->m_stageObject);
         if (mortar != NULL) {
             float speed = mortar->unk7CE4;
-            Vec3f dir;
-            dir = Vec3f(1.0f, 0.0f, 0.0f);
+            // The shell keeps it as its rotation (posture module, slot 2).
+            Vec3f shellRotation;
+            shellRotation = Vec3f(-90.0f, 0.0f, 0.0f);
             float lr = mortar->unk7CE0;
             bullet->activate(acc->getStageObject().getTaskId(), acc->getResourceModule().getResourceIdAccesser()->getAnmResId(),
-                             acc->getTeamModule().getTeam()->getNo(), &pos, &dir, lr, speed);
+                             acc->getTeamModule().getTeam()->getNo(), &pos, &shellRotation, lr, speed);
         }
         return wnGetNullArticle();
     }

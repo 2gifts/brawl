@@ -393,9 +393,15 @@ void stDxGreens::updateBlockDamage(float deltaFrame) {
 // the others towards the middle.
 void stDxGreens::updateJoint(float deltaFrame) {
     if (m_joint[0] != NULL && m_joint[1] != NULL && m_joint[2] != NULL) {
-        u16 flags0 = 0;
-        u16 flags1 = 0;
-        u16 flags2 = 0;
+        // BYTES: as fields of one local the three flag words take their registers before the other locals.
+        struct {
+            u16 m_0;
+            u16 m_1;
+            u16 m_2;
+        } jointFlags;
+        jointFlags.m_0 = 0;
+        jointFlags.m_1 = 0;
+        jointFlags.m_2 = 0;
         for (u8 column = 0; column < 6; column++) {
             u8 row = 0;
             while (row != 5) {
@@ -406,31 +412,31 @@ void stDxGreens::updateJoint(float deltaFrame) {
                 switch (column) {
                     case 0:
                         if (m_block[column][row].m_index == 0) {
-                            flags0 |= 0x4000;
+                            jointFlags.m_0 |= 0x4000;
                         }
                         break;
                     case 2:
                         if (m_block[column][row].m_index <= 1) {
-                            flags1 |= 0x2000;
+                            jointFlags.m_1 |= 0x2000;
                         }
                         break;
                     case 3:
                         if (m_block[column][row].m_index <= 1) {
-                            flags1 |= 0x4000;
+                            jointFlags.m_1 |= 0x4000;
                         }
                         break;
                     case 5:
                         if (m_block[column][row].m_index == 0) {
-                            flags2 |= 0x2000;
+                            jointFlags.m_2 |= 0x2000;
                         }
                         break;
                 }
                 row++;
             }
         }
-        m_joint[0]->m_0x52 = flags0;
-        m_joint[1]->m_0x52 = flags1;
-        m_joint[2]->m_0x52 = flags2;
+        m_joint[0]->m_0x52 = jointFlags.m_0;
+        m_joint[1]->m_0x52 = jointFlags.m_1;
+        m_joint[2]->m_0x52 = jointFlags.m_2;
     } else {
         grCollision* collision = getCollision(0);
         if (collision != NULL) {

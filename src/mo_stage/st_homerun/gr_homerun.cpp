@@ -1,9 +1,5 @@
+#define GR_GROUND_SET_MDL_INDEX // BYTES: Ground::setMdlIndex comes first in this unit (gr/ground.h, as gr_plankton_bg)
 #include <st_homerun/gr_homerun.h>
-
-// MATCH-ONLY: deadstripped function that makes this unit emit Ground::setMdlIndex first (as in gr_famicom.cpp)
-static void emitSetMdlIndex(grHomerun* ths, s32 mdlIndex) {
-    ths->setMdlIndex(mdlIndex);
-}
 
 grHomerun::grHomerun(const char* taskName) : grYakumono(taskName) {
     m_state = 0;

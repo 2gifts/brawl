@@ -16,6 +16,9 @@ struct hkConvexShape : hkSphereRepShape {
         m_radius = radius;
     }
 
+    // The collision radius (always inlined). HYPOTHESIS: the accessor; hkSphereTriangleAgent's processCollision shows its
+    // return value as a separate copy.
+    hkReal getRadius() const { return m_radius; }
 
     virtual int getType() const;                                             // 0x10
     virtual hkReal getMaximumProjection(const hkVector4& direction) const;   // 0x18

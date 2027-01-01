@@ -62,7 +62,11 @@ public:
         m_ints[5] = &param->unk30;
         m_ints[6] = &param->unk34;
     }
+#ifdef FT_LINK_ORDER
+    virtual ~wnPokeTrainerMBallParamAccesser() { }
+#else
     virtual ~wnPokeTrainerMBallParamAccesser();
+#endif
 };
 static_assert(sizeof(wnPokeTrainerMBallParamAccesser) == 0x68, "Poke Ball parameter accesser extent");
 
@@ -76,6 +80,9 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<1, 2, 3, 0, 0,
     soAnimCmdAddressPackArraySeparate m_pack;                                        // +0x14
     soAnimCmdInterpreter m_interpreter;                                              // +0x30
 public:
+#ifdef WN_POKE_TRAINER_M_BALL_STACK_UNIT_CTOR_LATE
+    inline soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot());
+#else
     soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot()) :
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_pack(&m_table.m_member, (soArrayFixed<const acAnimCmdConv*>*)&soSingletonConcrete<soArrayContractibleNull<const acAnimCmdConv*> >::ms_instance,
@@ -87,6 +94,7 @@ public:
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
         acc->getAnimCmdModule().registInterpreter(unit, attr);
     }
+#endif
     ~soAnimCmdControlUnitBuilder() { }
 };
 
@@ -102,6 +110,10 @@ class soAnimCmdControlUnitBuilder<soAnimCmdControlUnitBuildConfig<0, 1, 9, 0, 0,
     soAnimCmdAddressPackArraySeparate m_pack;
     soAnimCmdInterpreter m_interpreter;
 public:
+#ifdef WN_POKE_TRAINER_M_BALL_STACK_UNIT_CTOR_LATE
+    // The unit defines this constructor after its own functions (the original creates its singleton registration record there).
+    inline soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot());
+#else
     soAnimCmdControlUnitBuilder(soModuleAccesser* acc, void* data0, void* data1, void* data2, const ftResetSlot& slot = ftResetSlot()) :
         m_table((const acAnimCmdConv**)data0, BC::Capacity),
         m_stack(),
@@ -112,6 +124,7 @@ public:
         soAnimCmdControlUnit unit = { &m_interpreter, &m_pack };
         acc->getAnimCmdModule().registInterpreter(unit, attr);
     }
+#endif
     ~soAnimCmdControlUnitBuilder() { }
 };
 
@@ -142,7 +155,11 @@ public:
 };
 
 template <>
+#ifdef FT_LINK_ORDER // BYTES: the fighter unit leaves nothing of the empty base in the teardown
+class soModuleAccesserBuilder<wnPokeTrainerMBallModuleAccesserBuildConfig> {
+#else
 class soModuleAccesserBuilder<wnPokeTrainerMBallModuleAccesserBuildConfig> : public utUnCopyable {
+#endif
 public:
     typedef wnPokeTrainerMBallModuleAccesserBuildConfig BC;
     WN_ZELDA_LIGHTING_BOW_BUILDER_MEMBERS
@@ -151,6 +168,13 @@ public:
     ~soModuleAccesserBuilder();
     soModuleAccesser* getModuleAccesser();
 };
+
+#ifdef FT_LINK_ORDER
+// BYTES: the fighter unit expands this in the teardown of the article; the destructors of its members stay out of line.
+#pragma dont_inline on
+inline soModuleAccesserBuilder<wnPokeTrainerMBallModuleAccesserBuildConfig>::~soModuleAccesserBuilder() { }
+#pragma dont_inline reset
+#endif
 
 class wnPokeTrainerMBall : public wnWeaponBuilder<wnPokeTrainerMBallModuleAccesserBuildConfig> {
 public:
@@ -186,7 +210,11 @@ private:
 public:
     wnPokeTrainerMBall(s32 articleId, const wnArticleBuildInfo& info, const wnPokeTrainerMBallData* data);
     virtual void processUpdate();
+#ifdef FT_LINK_ORDER
+    virtual ~wnPokeTrainerMBall() __attribute__((never_inline)) { }
+#else
     virtual ~wnPokeTrainerMBall();
+#endif
     virtual void processFixPosition();
     virtual void updateNodeSRT();
     virtual void onDeactivate();

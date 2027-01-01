@@ -1,74 +1,10 @@
-// TODO: clean up - MATCH-ONLY (compiler workaround): MWCC hits an internal compiler error (CTemplateTools.c:256) on the
-// explicit builder instantiations of ft_builder_noinline.h depending on how many preprocessor names the unit has seen
-// (adding or removing an unused #ifdef name flips it). This unused name keeps the unit compiling; change it if the ICE returns.
-#ifdef FT_POKETRAINER_ICE_DODGE_0
-#endif
-#ifdef FT_POKETRAINER_ICE_DODGE_WAND_X0
-#endif
-#ifdef FT_POKETRAINER_ICE_DODGE_WAND_X1
-#endif
-#ifdef FT_POKETRAINER_ICE_DODGE_WAND_X2
-#endif
-#ifdef FT_POKETRAINER_ICE_DODGE_HX0
-#endif
-#define FT_FIGHTER_ANIMCMD_LONG
-#define FT_POKETRAINER_DISGUISE_PUSH_RANGE
-#define FT_POKETRAINER_ARTICLE_POOLS
-#define FT_ANIMCMD_ARRAY_NULL_INLINE_CTOR
-#define WN_WEAPON_ANIMCMD_LONG
-#define WN_ARTICLE_MANAGE_BUILDER_OUT_OF_LINE
-#define SO_EVENT_PRESENTER_STORE_NULL_LIST
-#define FT_PRESENTER_RELOAD_MANAGE_ID
-#define FT_POKETRAINER_PRESENTER_CHECK_MANAGE_ID
-#define FT_NULL_TAIL_MODULES
-#define FT_SOUND_GENERATOR_DTOR_INLINE
-#define FT_GIMMICK_POOL_INLINE_DTOR
-#define FT_VIRTUAL_NODE_POOL_INLINE_DTOR
-#define FT_GENERAL_WORK_ABSTRACT_DTOR_INLINE
-#define FT_TEAM_INLINE_DTOR
-#define FT_MODULE_BUILDER
-#define FT_POKETRAINER_NULL_SHAKE
-#define FT_POKETRAINER_AREA_CONFIG
-#define FT_POKETRAINER_MOTION
-#define FT_POKETRAINER_HIT_CATEGORY
-#define FT_POKETRAINER_ARRAY_NULL_INLINE
-#define FT_POKETRAINER_MOTION_DTOR
-#define FT_POKETRAINER_ATTACK_SEVEN
-#define SO_OTHER_ANIM_CTOR
-#define SO_INSTANCE_UNIT_EXTERNAL_FULL_PROPERTY_DTOR
-#define SO_COLLISION_GROUP_ALIGNED
-#define WN_WEAPON_BUILDER
-#define SO_NULLABLE_INLINE_CTOR
-#define SO_GENERAL_WORK_BOUNDED_CLEAR
-#define FT_EXTEND_PARAM_EX_SETUP_OUT_OF_LINE
-#define SO_GENERAL_WORK_SIMPLE_CTOR_INLINE
-#define FT_EXTEND_PARAM_EX_DTOR_OUT_OF_LINE
 #define MT_VEC3F_SUB_FRESH_REGS
+#include <ft/poke/ft_poke_trainer_unit.h>
 #include <mt/mt_vector.h>
-#include <ft/builder/ft_dol_array_list.h>
-#include <ft/ft_event_unit_instance.h>
-#include <ft/poke/ft_poke_trainer.h>
-#pragma force_active on
-#pragma force_active off
-#include <ft/ft_common_data_accesser.h>
-#include <ft/ft_manager.h>
-#include <ft/ft_owner.h>
-#include <so/so_slow.h>
-#include <so/motion/so_motion_change_param.h>
-#include <mt/mt_prng.h>
 #include <so/article/so_article.h>
 #include <so/article/so_generate_article_manage_module.h>
-#include <so/so_external_value_accesser.h>
-#include <gf/gf_task_scheduler.h>
 #include <so/so_module_accesser.h>
-#include <so/so_value_accesser.h>
-#include <st/stage.h>
 #include <ai/ai_mgr.h>
-#include <types.h>
-#include <so/templates/so_array_value_wnPokeTrainerMBall_BallInfo.h>
-#define FT_NOINLINE_SKIP_SHARED_DEFS
-#define FT_BC ftPokeTrainerBuildConfig
-#include <ft/builder/ft_builder_noinline.h>
 #include <cm/cm_camera_controller.h>
 #include <nw4r/math/math_arithmetic.h>
 #include <ai/ai_cl_block.h>
@@ -76,17 +12,11 @@
 #include <gr/collision/gr_collision_line.h>
 #include <gr/collision/gr_collision_test_types.h>
 #include <so/ground/so_ground_util.h>
-#include <so/so_module_accesser.h>
-#include <types.h>
-
-// BYTES: the inline destructor emits the vtable here. The earlier ft_poke_trainer
-// unit supplies the destructor used by the linked module.
-inline ftPokeTrainerWanderingModule::~ftPokeTrainerWanderingModule() { }
 
 // ftPokeTrainerWanderingModule (sora_melee 0x387594..0x389D54): the Pokemon Trainer walking beside the stage.
 
-// TODO: clean up - MATCH-ONLY: placeholder labels (no map names) for four named constants at the start of the unit's
-// literal pool. No function refers to them by address.
+// BYTES: the original pool starts with four constants that no function reads (the functions load later copies); kept as
+// objects, as the unread pool words of ft_status_uniq_process_swallowed (no map names).
 extern const float lbl_27_rodata_7C78 = 200.0f;
 extern const int lbl_27_rodata_7C7C = 180;
 extern const float lbl_27_rodata_7C80 = 10.0f;
@@ -260,7 +190,7 @@ void ftPokeTrainerWanderingModule::start(ftPokeTrainer* trainer, const Vec3f* po
 }
 
 // Puts the trainer on its stage position again: the stage's trainer line, split in fifths by the slot.
-void ftPokeTrainerWanderingModule::replace(u8 index, ftPokeTrainer* trainer, soModuleAccesser* acc) {
+void ftPokeTrainerWanderingModule::replace(int index, ftPokeTrainer* trainer, soModuleAccesser* acc) {
     Vec3f pos = acc->getPostureModule().getPos();
     if (g_Stage->m_stageKind == Stages::Emblem) {
         ftManager* manager = g_ftManager;
@@ -478,7 +408,9 @@ s32 ftPokeTrainerWanderingModule::searchRebirthPointCandiate(soArray<s32>* candi
         dx = pointPos.m_x - pos->m_x;
         dy = pointPos.m_y - pos->m_y;
         float distanceSq = Vec2f(dx, dy).lengthSq();
-        float radiusSq; // MATCH-ONLY: the named square, set in the condition, fixes the two float registers
+        // BYTES: the square is declared first and assigned in the condition; that fixes the two float registers (as in
+        // ft_ike_transactor; a plain `distanceSq < radius * radius` is 99.83%).
+        float radiusSq;
         if (-1.0f == radius || distanceSq < (radiusSq = radius * radius)) {
             points[count].index = i;
             points[count].distanceSq = distanceSq;
@@ -561,7 +493,7 @@ bool ftPokeTrainerWanderingModule::checkWarpAdv(ftPokeTrainer* trainer, soModule
     Vec3f pos = acc->getPostureModule().getPos();
     Vec3f target(acc->getWorkManageModule().getFloat(0x11000013), acc->getWorkManageModule().getFloat(0x11000014), 0.0f);
     float lr = acc->getWorkManageModule().getFloat(0x11000015);
-    float unusedDistance = 3.4028235e+38f; // MATCH-ONLY: nobody reads it, but the original's literal pool has the value here
+    float unusedDistance = 3.4028235e+38f; // BYTES: unused; it puts the value at its place in the constant pool (as ft_dedede)
     Vec2f point;
     for (s32 i = m_visitedPoints.size() - 1; i > 0; i--) {
         Stage* const& stage = static_cast<Stage*>(g_Stage);

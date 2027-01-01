@@ -43,36 +43,6 @@ static_assert(sizeof(soArrayNull<soCollisionAttackAbsolute>) == 4, "soArrayNull<
 extern "C" BaseItem* fn_27_2A8A00(itManager* manager, int index); // itManager::getSafeItemFromIndex
 extern Stage* g_Stage;
 
-// MATCH-ONLY: views of parts of the item and of the item manager that the enemy reads (nothing names them: the holder
-// of the item (at 0x1a4 / 0x14) tells how the item is carried, 2 means it is held by a fighter; the list of the manager
-// (at 0x6d8) tells how many items there are).
-class famicomItemHolder {
-public:
-    virtual void unk8();
-    virtual void unkC();
-    virtual void unk10();
-    virtual int getCarryKind();
-};
-struct famicomItemHolderBox {
-    u8 _pad[0x14];
-    famicomItemHolder* m_holder;
-};
-struct famicomItemView {
-    u8 _pad[0x1A4];
-    famicomItemHolderBox* m_box;
-};
-class famicomItemList {
-public:
-    virtual void unk8();
-    virtual void unkC();
-    virtual void unk10();
-    virtual int getCount();
-};
-struct famicomItemManagerView {
-    u8 _pad[0x6D8];
-    famicomItemList* m_list;
-};
-
 // HYPOTHESIS: the clamp helper that the other stages use as well.
 static inline float famicomClamp(float value, float lo, float hi) {
     value = nw4r::math::FSelect(value - lo, value, lo);
@@ -784,7 +754,8 @@ soCollisionAttackAbsolute::~soCollisionAttackAbsolute() { }
 
 // A fighter hit the enemy from the side it is looking at or from behind: the side the hit came from is remembered, and a
 // walking enemy turns around (the rest of the states do nothing).
-// MATCH-ONLY: __restrict, the original loads the side before it saves the registers.
+// BYTES: the damage is __restrict, the original loads the side before it saves the registers (as gr_madein; a const
+// parameter would rename the virtual).
 void grFamicomEnemy::onDamage(int index, soDamage* __restrict damage, soDamageAttackerInfo* attackerInfo) {
     m_hitDir = damage->unk7c;
     switch (m_state) {
@@ -920,7 +891,7 @@ bool grFamicomEnemy::isRemoveItem() {
     if (!item->isPickUp()) {
         return false;
     }
-    if (reinterpret_cast<famicomItemView*>(item)->m_box->m_holder->getCarryKind() == 2) {
+    if (item->getEmbeddedModuleAccesser().getSituationModule().getKind() == Situation_Air) {
         return false;
     }
     return item->getParamFloat(0x3EE) == 0.0f;
@@ -982,7 +953,7 @@ bool grFamicomEnemy::isTurn() {
         BaseItem* item = items->getSafeItemFromIndex(j);
         if (item != NULL) {
             bool valid = true;
-            if (reinterpret_cast<famicomItemView*>(item)->m_box->m_holder->getCarryKind() == 2) {
+            if (item->getEmbeddedModuleAccesser().getSituationModule().getKind() == Situation_Air) {
                 valid = false;
             }
             if (item->getParamInt(0x10000008) & 0x4000) {

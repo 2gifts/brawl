@@ -86,7 +86,11 @@ public:
     class Data {
     public:
         void* unk0;
+#ifdef AUTO_PTR_CTOR_DEFAULT_ARG // Opt-in: like the library's smart pointers (see std/auto_ptr.h).
+        explicit Data(void* data = 0) : unk0(data) {}
+#else
         Data() : unk0(0) {}
+#endif
         ~Data();
         void reset(void* data);
     };

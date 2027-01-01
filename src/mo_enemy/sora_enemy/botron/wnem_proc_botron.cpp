@@ -25,11 +25,6 @@ static const u32 WorkInt_OwnerTaskId = 0x10000005;
 // The life of a ball without parameters.
 static const s32 DefaultLifeLimit = 8;
 
-extern "C" {
-// Map name wnemSimple::ShootItem.
-// HYPOTHESIS: parameters (the item kind and its parameter block from the ball's parameters).
-void fn_41_320F8(wnemSimple* wn, int itemKind, int, s32* itemParams);
-}
 
 // The ball's parameters (wnemSimple::unk2234). HYPOTHESIS: roles from the reads below.
 struct wnemBotronIronParam {
@@ -86,7 +81,7 @@ void wnemBotronProc::IronTouchGround(wnemSimple* wn, soModuleAccesser* acc) {
                 owner = dynamic_cast<Enemy*>(parent);
             }
             if (owner != NULL && owner->isCanCreateItem()) {
-                fn_41_320F8(wn, param->m_itemKind, 0, param->m_itemParams);
+                wn->ShootItem(param->m_itemKind, 0, param->m_itemParams);
             }
             lifeLimit = param->m_lifeLimit;
         }

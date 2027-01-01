@@ -2,7 +2,7 @@
 #include <types.h>
 
 extern "C" int fprintf(void* file, const char* format, ...);
-extern "C" void abort();
+extern "C" void abort() __attribute__((noreturn));
 extern "C" char __files[];
 
 // The library's bitset, as in include/sibling/MSL_C++/include/bitset (that copy needs headers this unit cannot reach).
@@ -718,17 +718,17 @@ void sqAdventure::setNext() {
             if (unk28->m_name1 > 0) {
                 advData->m_nameIndex = unk28->m_name1 - 1;
             }
-            if (g_GameGlobal->m_advData != NULL) {
-                g_GameGlobal->m_advData->m_padInfo[0].m_flag.m_isSet = false;
-                g_GameGlobal->m_advData->m_padInfo[0].m_padNo = unk28->m_pad1;
+            if (getAdvData() != NULL) {
+                getAdvData()->m_padInfo[0].m_flag.m_isSet = false;
+                getAdvData()->m_padInfo[0].m_padNo = unk28->m_pad1;
             }
             if (unk28->m_is2P) {
                 if (unk28->m_name2 > 0) {
                     advData->unk601 = unk28->m_name2 - 1;
                 }
-                if (g_GameGlobal->m_advData != NULL) {
-                    g_GameGlobal->m_advData->m_padInfo[1].m_flag.m_isSet = false;
-                    g_GameGlobal->m_advData->m_padInfo[1].m_padNo = unk28->m_pad2;
+                if (getAdvData() != NULL) {
+                    getAdvData()->m_padInfo[1].m_flag.m_isSet = false;
+                    getAdvData()->m_padInfo[1].m_padNo = unk28->m_pad2;
                 }
                 advData->m_flags.m_unk2 = 1;
             } else {
@@ -746,16 +746,16 @@ void sqAdventure::setNext() {
             case 1:
                 unk1C = 0;
                 unkC = 5;
-                if (g_GameGlobal->m_advData != NULL && g_GameGlobal->m_advData->_618 < 99999999) {
-                    g_GameGlobal->m_advData->_618 = g_GameGlobal->m_advData->_618 + 1;
+                if (getAdvData() != NULL && getAdvData()->_618 < 99999999) {
+                    getAdvData()->_618 = getAdvData()->_618 + 1;
                 }
                 srandi(OSGetTick());
                 advData->m_playFrames = g_GameGlobal->m_record->m_advTimeCount;
                 advData->m_playFramesTotal = g_GameGlobal->m_record->m_advTimeTotal;
-                g_GameGlobal->m_advData->m_playTicks = 0;
-                g_GameGlobal->m_advData->m_totalTicks = 0;
-                g_GameGlobal->m_advData->m_flags.m_unk3 = 0;
-                g_GameGlobal->m_advData->m_playStamp = OSGetTime();
+                getAdvData()->m_playTicks = 0;
+                getAdvData()->m_totalTicks = 0;
+                getAdvData()->m_flags.m_unk3 = 0;
+                getAdvData()->m_playStamp = OSGetTime();
                 break;
             case 2:
                 unkC = 3;
@@ -776,22 +776,22 @@ void sqAdventure::setNext() {
                 unk8 = 0x2B;
                 unkC = 6;
                 unk21 = 5;
-                if (g_GameGlobal->m_advData != NULL) {
-                    g_GameGlobal->m_advData->m_padInfo[1].m_flag.m_isSet = false;
-                    g_GameGlobal->m_advData->m_padInfo[1].m_padNo = -1;
+                if (getAdvData() != NULL) {
+                    getAdvData()->m_padInfo[1].m_flag.m_isSet = false;
+                    getAdvData()->m_padInfo[1].m_padNo = -1;
                 }
                 advData->unk601 = 0x78;
                 advData->m_flags.m_unk2 = 0;
                 advData->unk606_7 = 0;
                 unk18 = -1;
                 unk1C = 0;
-                if (g_GameGlobal->m_advData != NULL && g_GameGlobal->m_advData->_618 < 99999999) {
-                    g_GameGlobal->m_advData->_618 = g_GameGlobal->m_advData->_618 + 1;
+                if (getAdvData() != NULL && getAdvData()->_618 < 99999999) {
+                    getAdvData()->_618 = getAdvData()->_618 + 1;
                 }
                 srandi(OSGetTick());
                 advData->m_playFrames = g_GameGlobal->m_record->m_advTimeCount;
                 advData->m_playFramesTotal = g_GameGlobal->m_record->m_advTimeTotal;
-                g_GameGlobal->m_advData->m_playStamp = OSGetTime();
+                getAdvData()->m_playStamp = OSGetTime();
                 break;
             }
             isLoop = true;
@@ -801,7 +801,7 @@ void sqAdventure::setNext() {
             advData->unk4916 = 0;
             advData->unk4910 = 0;
             advData->m_difficultyLevel = advData->unk5FC * 3 + 2;
-            g_GameGlobal->m_advData->m_globalFlags[1001 / 32] &= ~(1 << (1001 % 32));
+            getAdvData()->m_globalFlags[1001 / 32] &= ~(1 << (1001 % 32));
             lbl_1_bss_1A5C = 0;
             {
                 int step = 0;
@@ -827,8 +827,8 @@ void sqAdventure::setNext() {
             {
                 gmAdvData::PadInfo none;
                 gmAdvData::PadInfo info;
-                if (g_GameGlobal->m_advData) {
-                    info = g_GameGlobal->m_advData->m_padInfo[0];
+                if (getAdvData()) {
+                    info = getAdvData()->m_padInfo[0];
                 } else {
                     none.m_flag.m_isSet = false;
                     none.m_padNo = -1;
@@ -840,8 +840,8 @@ void sqAdventure::setNext() {
             {
                 gmAdvData::PadInfo none;
                 gmAdvData::PadInfo info;
-                if (g_GameGlobal->m_advData) {
-                    info = g_GameGlobal->m_advData->m_padInfo[1];
+                if (getAdvData()) {
+                    info = getAdvData()->m_padInfo[1];
                 } else {
                     none.m_flag.m_isSet = false;
                     none.m_padNo = -1;
@@ -874,7 +874,7 @@ void sqAdventure::setNext() {
                     break;
                 }
             }
-            if ((g_GameGlobal->m_advData->m_globalFlags[992 / 32] >> (992 % 32)) & 1) {
+            if ((getAdvData()->m_globalFlags[992 / 32] >> (992 % 32)) & 1) {
                 advData->m_mapFlags = 0x1E;
                 for (int i = 0; i < 34; i++) {
                     advData->m_levels[i].m_hidden = 0;
@@ -904,24 +904,24 @@ void sqAdventure::setNext() {
             if (unk28->m_name1 > 0) {
                 advData->m_nameIndex = unk28->m_name1 - 1;
             }
-            if (g_GameGlobal->m_advData != NULL) {
-                g_GameGlobal->m_advData->m_padInfo[0].m_flag.m_isSet = false;
-                g_GameGlobal->m_advData->m_padInfo[0].m_padNo = unk28->m_pad1;
+            if (getAdvData() != NULL) {
+                getAdvData()->m_padInfo[0].m_flag.m_isSet = false;
+                getAdvData()->m_padInfo[0].m_padNo = unk28->m_pad1;
             }
             if (unk28->m_is2P) {
                 if (unk28->m_name2 > 0) {
                     advData->unk601 = unk28->m_name2 - 1;
                 }
-                if (g_GameGlobal->m_advData != NULL) {
-                    g_GameGlobal->m_advData->m_padInfo[1].m_flag.m_isSet = false;
-                    g_GameGlobal->m_advData->m_padInfo[1].m_padNo = unk28->m_pad2;
+                if (getAdvData() != NULL) {
+                    getAdvData()->m_padInfo[1].m_flag.m_isSet = false;
+                    getAdvData()->m_padInfo[1].m_padNo = unk28->m_pad2;
                 }
                 advData->m_flags.m_unk2 = 1;
             } else {
                 advData->m_flags.m_unk2 = 0;
-                if (g_GameGlobal->m_advData != NULL) {
-                    g_GameGlobal->m_advData->m_padInfo[1].m_flag.m_isSet = false;
-                    g_GameGlobal->m_advData->m_padInfo[1].m_padNo = -1;
+                if (getAdvData() != NULL) {
+                    getAdvData()->m_padInfo[1].m_flag.m_isSet = false;
+                    getAdvData()->m_padInfo[1].m_padNo = -1;
                 }
             }
             advData->m_difficultyLevel = unk28->m_difficulty;
@@ -951,7 +951,7 @@ void sqAdventure::setNext() {
                     if (levelPlace > 0x21) {
                         levelPlace = 0x21;
                     }
-                    int levelKind = g_GameGlobal->m_advData->m_levels[levelPlace].m_kind;
+                    int levelKind = getAdvData()->m_levels[levelPlace].m_kind;
                     bool isCleared;
                     if (levelKind == 3 || levelKind == 4) {
                         isCleared = true;
@@ -975,7 +975,7 @@ void sqAdventure::setNext() {
                     if (levelPlace > 0x21) {
                         levelPlace = 0x21;
                     }
-                    int levelKind = g_GameGlobal->m_advData->m_levels[levelPlace].m_kind;
+                    int levelKind = getAdvData()->m_levels[levelPlace].m_kind;
                     bool isCleared;
                     if (levelKind == 3 || levelKind == 4) {
                         isCleared = true;
@@ -983,15 +983,15 @@ void sqAdventure::setNext() {
                         isCleared = false;
                     }
                     if (isCleared) {
-                        g_GameGlobal->m_advData->m_globalFlags[1001 / 32] |= 1 << (1001 % 32);
+                        getAdvData()->m_globalFlags[1001 / 32] |= 1 << (1001 % 32);
                         lbl_1_bss_1A5C = 1;
                     } else {
-                        g_GameGlobal->m_advData->m_globalFlags[1001 / 32] &= ~(1 << (1001 % 32));
+                        getAdvData()->m_globalFlags[1001 / 32] &= ~(1 << (1001 % 32));
                         lbl_1_bss_1A5C = 0;
                     }
                 }
                 adKeepManager::getInstance()->useStageSelectTiming();
-                if ((g_GameGlobal->m_advData->m_globalFlags[992 / 32] >> (992 % 32)) & 1) {
+                if ((getAdvData()->m_globalFlags[992 / 32] >> (992 % 32)) & 1) {
                     advData->unk2B0 = place;
                 } else if (advData->unk2B0 < place) {
                     advData->unk2B0 = place;
@@ -1103,7 +1103,7 @@ void sqAdventure::setNext() {
                         if (place > 0x21) {
                             place = 0x21;
                         }
-                        int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
+                        int levelKind = getAdvData()->m_levels[place].m_kind;
                         bool isCleared;
                         if (levelKind == 3 || levelKind == 4) {
                             isCleared = true;
@@ -1123,16 +1123,16 @@ void sqAdventure::setNext() {
                         advData->m_levels[lbl_1_bss_1A4C].m_value = (advData->m_difficultyLevel - 2) / 3;
                     }
                 } else {
-                    if (g_GameGlobal->m_advData->m_levels[30].m_kind != 3 && g_GameGlobal->m_advData->m_levels[30].m_kind != 4) {
+                    if (getAdvData()->m_levels[30].m_kind != 3 && getAdvData()->m_levels[30].m_kind != 4) {
                         advData->m_levels[30].m_kind = 3;
                     }
-                    if (g_GameGlobal->m_advData->m_levels[31].m_kind != 3 && g_GameGlobal->m_advData->m_levels[31].m_kind != 4) {
+                    if (getAdvData()->m_levels[31].m_kind != 3 && getAdvData()->m_levels[31].m_kind != 4) {
                         advData->m_levels[31].m_kind = 3;
                     }
-                    if (g_GameGlobal->m_advData->m_levels[32].m_kind != 3 && g_GameGlobal->m_advData->m_levels[32].m_kind != 4) {
+                    if (getAdvData()->m_levels[32].m_kind != 3 && getAdvData()->m_levels[32].m_kind != 4) {
                         advData->m_levels[32].m_kind = 3;
                     }
-                    if (g_GameGlobal->m_advData->m_levels[33].m_kind != 3 && g_GameGlobal->m_advData->m_levels[33].m_kind != 4) {
+                    if (getAdvData()->m_levels[33].m_kind != 3 && getAdvData()->m_levels[33].m_kind != 4) {
                         advData->m_levels[33].m_kind = 3;
                     }
                     if (advData->m_levels[30].m_value < (advData->m_difficultyLevel - 2) / 3) {
@@ -1178,7 +1178,7 @@ void sqAdventure::setNext() {
                     if (place > 0x21) {
                         place = 0x21;
                     }
-                    int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
+                    int levelKind = getAdvData()->m_levels[place].m_kind;
                     bool isCleared;
                     if (levelKind == 3 || levelKind == 4) {
                         isCleared = true;
@@ -1243,12 +1243,12 @@ void sqAdventure::setNext() {
                 break;
             case 19:
                 unk8 = 8;
-                if ((((g_GameGlobal->m_advData->m_globalFlags[19 / 32] >> (19 % 32)) & 1) || adKeepManager::getInstance()->getGlobalFlag(19)) &&
-                    (((g_GameGlobal->m_advData->m_globalFlags[17 / 32] >> (17 % 32)) & 1) || adKeepManager::getInstance()->getGlobalFlag(17)) && !((g_GameGlobal->m_advData->m_globalFlags[940 / 32] >> (940 % 32)) & 1)) {
-                    g_GameGlobal->m_advData->m_globalFlags[940 / 32] |= 1 << (940 % 32);
+                if ((((getAdvData()->m_globalFlags[19 / 32] >> (19 % 32)) & 1) || adKeepManager::getInstance()->getGlobalFlag(19)) &&
+                    (((getAdvData()->m_globalFlags[17 / 32] >> (17 % 32)) & 1) || adKeepManager::getInstance()->getGlobalFlag(17)) && !((getAdvData()->m_globalFlags[940 / 32] >> (940 % 32)) & 1)) {
+                    getAdvData()->m_globalFlags[940 / 32] |= 1 << (940 % 32);
                     setFigureTeamMember();
                     {
-                        gmAdvData* figureData = g_GameGlobal->m_advData;
+                        gmAdvData* figureData = getAdvData();
                         std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                         for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                             if (figureData->unk4898[i]) {
@@ -1271,8 +1271,8 @@ void sqAdventure::setNext() {
                 break;
             case 20:
                 unk8 = 8;
-                if ((((g_GameGlobal->m_advData->m_globalFlags[25 / 32] >> (25 % 32)) & 1) || adKeepManager::getInstance()->getGlobalFlag(25)) && !((g_GameGlobal->m_advData->m_globalFlags[977 / 32] >> (977 % 32)) & 1)) {
-                    g_GameGlobal->m_advData->m_globalFlags[977 / 32] |= 1 << (977 % 32);
+                if ((((getAdvData()->m_globalFlags[25 / 32] >> (25 % 32)) & 1) || adKeepManager::getInstance()->getGlobalFlag(25)) && !((getAdvData()->m_globalFlags[977 / 32] >> (977 % 32)) & 1)) {
+                    getAdvData()->m_globalFlags[977 / 32] |= 1 << (977 % 32);
                     unk10 += (u8)lbl_1_rodata_1378[unk10].unk4;
                 } else {
                     unk10++;
@@ -1292,7 +1292,7 @@ void sqAdventure::setNext() {
                 break;
             case 29:
                 unk8 = 8;
-                if (!((g_GameGlobal->m_advData->m_globalFlags[992 / 32] >> (992 % 32)) & 1)) {
+                if (!((getAdvData()->m_globalFlags[992 / 32] >> (992 % 32)) & 1)) {
                     advData->m_levels[lbl_1_rodata_1378[unk10].unk4 - 1].m_hidden = 1;
                 }
                 unk10++;
@@ -1300,7 +1300,7 @@ void sqAdventure::setNext() {
                 break;
             case 30:
                 unk8 = 8;
-                if (!((g_GameGlobal->m_advData->m_globalFlags[992 / 32] >> (992 % 32)) & 1)) {
+                if (!((getAdvData()->m_globalFlags[992 / 32] >> (992 % 32)) & 1)) {
                     advData->m_levels[lbl_1_rodata_1378[unk10].unk4 - 1].m_hidden = 0;
                 }
                 unk10++;
@@ -1311,7 +1311,7 @@ void sqAdventure::setNext() {
                 if (!lbl_1_bss_1A5C) {
                     setTeamMember(lbl_1_bss_1A4C + 1);
                     {
-                        gmAdvData* figureData = g_GameGlobal->m_advData;
+                        gmAdvData* figureData = getAdvData();
                         std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                         for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                             if (figureData->unk4898[i]) {
@@ -1329,7 +1329,7 @@ void sqAdventure::setNext() {
                 } else {
                     setFigureTeamMember();
                     {
-                        gmAdvData* figureData = g_GameGlobal->m_advData;
+                        gmAdvData* figureData = getAdvData();
                         std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                         for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                             if (figureData->unk4898[i]) {
@@ -1356,14 +1356,14 @@ void sqAdventure::setNext() {
                     if (place > 0x21) {
                         place = 0x21;
                     }
-                    int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
+                    int levelKind = getAdvData()->m_levels[place].m_kind;
                     bool isCleared;
                     if (levelKind == 3 || levelKind == 4) {
                         isCleared = true;
                     } else {
                         isCleared = false;
                     }
-                    if (!isCleared || ((g_GameGlobal->m_advData->m_globalFlags[992 / 32] >> (992 % 32)) & 1)) {
+                    if (!isCleared || ((getAdvData()->m_globalFlags[992 / 32] >> (992 % 32)) & 1)) {
                         if (advData->unk607_3) {
                             advData->unk607_1 = 1;
                         } else {
@@ -1381,7 +1381,7 @@ void sqAdventure::setNext() {
                     if (place > 0x21) {
                         place = 0x21;
                     }
-                    int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
+                    int levelKind = getAdvData()->m_levels[place].m_kind;
                     bool isCleared;
                     if (levelKind == 3 || levelKind == 4) {
                         isCleared = true;
@@ -1406,7 +1406,7 @@ void sqAdventure::setNext() {
                     if (place > 0x21) {
                         place = 0x21;
                     }
-                    int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
+                    int levelKind = getAdvData()->m_levels[place].m_kind;
                     bool isCleared;
                     if (levelKind == 3 || levelKind == 4) {
                         isCleared = true;
@@ -1450,8 +1450,8 @@ void sqAdventure::setNext() {
             {
                 gmAdvData::PadInfo none;
                 gmAdvData::PadInfo info;
-                if (g_GameGlobal->m_advData) {
-                    info = g_GameGlobal->m_advData->m_padInfo[0];
+                if (getAdvData()) {
+                    info = getAdvData()->m_padInfo[0];
                 } else {
                     none.m_flag.m_isSet = false;
                     none.m_padNo = -1;
@@ -1464,8 +1464,8 @@ void sqAdventure::setNext() {
                 {
                     gmAdvData::PadInfo none;
                     gmAdvData::PadInfo info;
-                    if (g_GameGlobal->m_advData) {
-                        info = g_GameGlobal->m_advData->m_padInfo[1];
+                    if (getAdvData()) {
+                        info = getAdvData()->m_padInfo[1];
                     } else {
                         none.m_flag.m_isSet = false;
                         none.m_padNo = -1;
@@ -1580,7 +1580,7 @@ void sqAdventure::setNext() {
                     int selchKind = unk14;
                     int charKind;
                     if (selchKind == 0x1B) {
-                        gmAdvData* advData = g_GameGlobal->m_advData;
+                        gmAdvData* advData = getAdvData();
                         if (advData->unk4898[0x1D]) {
                             charKind = 0x1D;
                         } else if (advData->unk4898[0x21]) {
@@ -1701,7 +1701,7 @@ void sqAdventure::setNext() {
                     if (place > 0x21) {
                         place = 0x21;
                     }
-                    int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
+                    int levelKind = getAdvData()->m_levels[place].m_kind;
                     bool isCleared;
                     if (levelKind == 3 || levelKind == 4) {
                         isCleared = true;
@@ -1719,7 +1719,7 @@ void sqAdventure::setNext() {
                 adKeepManager::getInstance()->useQuitAdventureTiming();
                 setFigureTeamMember();
                 {
-                    gmAdvData* figureData = g_GameGlobal->m_advData;
+                    gmAdvData* figureData = getAdvData();
                     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                     for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                         if (figureData->unk4898[i]) {
@@ -1754,7 +1754,7 @@ void sqAdventure::setNext() {
                 adKeepManager::getInstance()->useReturnMapTiming();
                 setFigureTeamMember();
                 {
-                    gmAdvData* figureData = g_GameGlobal->m_advData;
+                    gmAdvData* figureData = getAdvData();
                     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                     for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                         if (figureData->unk4898[i]) {
@@ -1784,7 +1784,7 @@ void sqAdventure::setNext() {
                 adKeepManager::getInstance()->useQuitAdventureTiming();
                 setFigureTeamMember();
                 {
-                    gmAdvData* figureData = g_GameGlobal->m_advData;
+                    gmAdvData* figureData = getAdvData();
                     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                     for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                         if (figureData->unk4898[i]) {
@@ -1819,13 +1819,13 @@ void sqAdventure::setNext() {
                 isWin = true;
                 switch (lbl_1_bss_1A50) {
                 case 0:
-                    g_GameGlobal->m_advData->m_globalFlags[994 / 32] |= 1 << (994 % 32);
+                    getAdvData()->m_globalFlags[994 / 32] |= 1 << (994 % 32);
                     break;
                 case 1:
-                    g_GameGlobal->m_advData->m_globalFlags[996 / 32] |= 1 << (996 % 32);
+                    getAdvData()->m_globalFlags[996 / 32] |= 1 << (996 % 32);
                     break;
                 case 2:
-                    g_GameGlobal->m_advData->m_globalFlags[998 / 32] |= 1 << (998 % 32);
+                    getAdvData()->m_globalFlags[998 / 32] |= 1 << (998 % 32);
                     break;
                 }
             } else if (lbl_1_bss_1A50 >= 0 && lbl_1_bss_1A50 <= 2) {
@@ -1837,7 +1837,7 @@ void sqAdventure::setNext() {
             }
             setHideTeamMember();
             {
-                gmAdvData* figureData = g_GameGlobal->m_advData;
+                gmAdvData* figureData = getAdvData();
                 std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                 for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                     if (figureData->unk4898[i]) {
@@ -1886,7 +1886,7 @@ void sqAdventure::setNext() {
             adKeepManager::getInstance()->useStageClearOutTiming();
             setFigureTeamMember();
             {
-                gmAdvData* figureData = g_GameGlobal->m_advData;
+                gmAdvData* figureData = getAdvData();
                 std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                 for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                     if (figureData->unk4898[i]) {
@@ -1909,7 +1909,7 @@ void sqAdventure::setNext() {
                 if (place > 0x21) {
                     place = 0x21;
                 }
-                int levelKind = g_GameGlobal->m_advData->m_levels[place].m_kind;
+                int levelKind = getAdvData()->m_levels[place].m_kind;
                 bool isCleared;
                 if (levelKind == 3 || levelKind == 4) {
                     isCleared = true;
@@ -1918,20 +1918,20 @@ void sqAdventure::setNext() {
                 }
                 if (!isCleared) {
                     {
-                        gmAdvData* advData = g_GameGlobal->m_advData;
+                        gmAdvData* advData = getAdvData();
                         advData->m_charList.m_num = 0;
                         advData->m_charList.m_index = 0;
                         for (int i = 0; i < 3; i++) {
                             advData->m_charList._2[i] = -1;
                         }
                         for (int i = 0; i < 2; i++) {
-                            g_GameGlobal->m_advData->_4922[i] = -1;
+                            getAdvData()->_4922[i] = -1;
                         }
                         for (int i = 0; i < 0x27; i++) {
                             ((s8*)advData->m_charList.m_kinds)[i] = -1;
                         }
-                        g_GameGlobal->m_advData->unk5FA = 0;
-                        g_GameGlobal->m_advData->_5FB = 0;
+                        getAdvData()->unk5FA = 0;
+                        getAdvData()->_5FB = 0;
                         resetSlots();
                         advData->unk606_6 = 0;
                         advData->unk606_5 = 1;
@@ -1943,7 +1943,7 @@ void sqAdventure::setNext() {
                         gmAdvData::CharList* charList;
                         gmAdvData* listData;
                         kind = unk14;
-                        listData = g_GameGlobal->m_advData;
+                        listData = getAdvData();
                         charList = &listData->m_charList;
                         charList->m_kinds[charList->m_num++] = kind;
                         listData->m_slots[(s8)listData->unk5FA].m_id = 0;
@@ -1951,7 +1951,7 @@ void sqAdventure::setNext() {
                         listData->unk5FA++;
                         listData->_5FB++;
                     }
-                    gmAdvData* advData = g_GameGlobal->m_advData;
+                    gmAdvData* advData = getAdvData();
                     if (advData->m_flags.m_unk2) {
                         advData->m_charList.m_kinds[1] = unk14;
                     }
@@ -1965,7 +1965,7 @@ void sqAdventure::setNext() {
             break;
         case 0x20:
             {
-                gmAdvData* figureData = g_GameGlobal->m_advData;
+                gmAdvData* figureData = getAdvData();
                 std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                 for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                     if (figureData->unk4898[i]) {
@@ -2013,7 +2013,7 @@ void sqAdventure::setNext() {
             unk8 = 0x2A;
             break;
         case 0x2A:
-            g_GameGlobal->m_advData->m_globalFlags[992 / 32] |= 1 << (992 % 32);
+            getAdvData()->m_globalFlags[992 / 32] |= 1 << (992 % 32);
             setTeamMember(30);
             releaseHideElement();
             unk8 = 0x2B;
@@ -2045,8 +2045,8 @@ void sqAdventure::setNext() {
             adKeepManager::getInstance()->useGameOverInTiming();
             scAdvGameover* scene = dynamic_cast<scAdvGameover*>(manager->searchScene("scAdvGameover"));
             int place = lbl_1_bss_1A4C > 0x21 ? 0x21 : lbl_1_bss_1A4C;
-            if (lbl_1_bss_1A4C != 0 || g_GameGlobal->m_advData->m_levels[place].m_kind == 3 ||
-                g_GameGlobal->m_advData->m_levels[place].m_kind == 4) {
+            if (lbl_1_bss_1A4C != 0 || getAdvData()->m_levels[place].m_kind == 3 ||
+                getAdvData()->m_levels[place].m_kind == 4) {
                 scene->unkC = true;
             } else {
                 scene->unkC = false;
@@ -2177,7 +2177,7 @@ void sqAdventure::setNext() {
                 adKeepManager::getInstance()->useGameOverOutTiming();
                 setFigureTeamMember();
                 {
-                    gmAdvData* figureData = g_GameGlobal->m_advData;
+                    gmAdvData* figureData = getAdvData();
                     std::fill_n((u32*)&figureData->unk48A0, 2, lbl_1_data_7F20);
                     for (u32 i = 0; i < figureData->unk4898.size(); i++) {
                         if (figureData->unk4898[i]) {
@@ -2250,12 +2250,12 @@ void sqAdventure::setNext() {
             lbl_805A01D8->m_category = 45;
             if (isTimeCounted) {
                 // The play time in whole frames, as in adAutoSave::init.
-                gmAdvData* timeData = g_GameGlobal->m_advData;
+                gmAdvData* timeData = getAdvData();
                 if (!timeData->m_flags.m_unk1 && !timeData->m_flags.m_unk0) {
                     s64 playTicks = timeData->m_playTicks;
                     s64 totalTicks = timeData->m_totalTicks;
                     s64 now = OSGetTime();
-                    gmAdvData* stampData = g_GameGlobal->m_advData;
+                    gmAdvData* stampData = getAdvData();
                     s64 playElapsed = now - stampData->m_playStamp;
                     s64 totalElapsed = now - stampData->m_totalStamp;
                     playElapsed -= playElapsed % (OS_TIME_SPEED / 60);
@@ -2274,17 +2274,17 @@ void sqAdventure::setNext() {
                         totalTicks = limit;
                     }
                     stampData->m_playTicks = playTicks;
-                    g_GameGlobal->m_advData->m_totalTicks = totalTicks;
-                    g_GameGlobal->m_advData->m_playFrames += playElapsed / (OS_TIME_SPEED / 60);
-                    g_GameGlobal->m_advData->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
-                    if (g_GameGlobal->m_advData->m_playFrames > 2159996400U) {
-                        g_GameGlobal->m_advData->m_playFrames = 2159996400U;
+                    getAdvData()->m_totalTicks = totalTicks;
+                    getAdvData()->m_playFrames += playElapsed / (OS_TIME_SPEED / 60);
+                    getAdvData()->m_playFramesTotal += totalElapsed / (OS_TIME_SPEED / 60);
+                    if (getAdvData()->m_playFrames > 2159996400U) {
+                        getAdvData()->m_playFrames = 2159996400U;
                     }
-                    if (g_GameGlobal->m_advData->m_playFramesTotal > 2159996400U) {
-                        g_GameGlobal->m_advData->m_playFramesTotal = 2159996400U;
+                    if (getAdvData()->m_playFramesTotal > 2159996400U) {
+                        getAdvData()->m_playFramesTotal = 2159996400U;
                     }
-                    g_GameGlobal->m_advData->m_playStamp = OSGetTime();
-                    g_GameGlobal->m_advData->m_totalStamp = OSGetTime();
+                    getAdvData()->m_playStamp = OSGetTime();
+                    getAdvData()->m_totalStamp = OSGetTime();
                 }
                 g_GameGlobal->m_record->m_advTimeCount = advData->m_playFrames;
                 g_GameGlobal->m_record->m_advTimeTotal = advData->m_playFramesTotal;
@@ -2494,6 +2494,19 @@ static inline bool shiftSlots() {
         return false;
 }
 
+// HYPOTHESIS: the figure numbers are an enum; the original keeps the constant in a register.
+enum FigureKind { FigureKind_None = 0x23 };
+
+static inline int getFigure(int kind) {
+    int figure;
+    if (kind < 0 || kind > 0x2B) {
+        figure = 0x23;
+    } else {
+        figure = lbl_1_rodata_D70[kind];
+    }
+    return figure;
+}
+
 void sqAdventure::setAdventureCondition() {
     gmGlobalModeMelee* mode = g_GameGlobal->getGlobalVsMeleeCondition();
     gmAdvData* advData = getAdvData();
@@ -2641,15 +2654,8 @@ void sqAdventure::setAdventureCondition() {
             u8 index = list->m_index;
             list->m_index = index >= list->m_num ? 0 : index;
             if (g_GameGlobal->m_advData->unk606_7) {
-                const int& figure = 0x23;
-                int nextKind = list->m_kinds[list->m_index];
-                int nextFigure;
-                if (nextKind < 0 || nextKind > 0x2B) {
-                    nextFigure = 0x23;
-                } else {
-                    nextFigure = lbl_1_rodata_D70[nextKind];
-                }
-                if (figure == nextFigure) {
+                FigureKind figure = FigureKind_None;
+                if (figure == getFigure(list->m_kinds[list->m_index])) {
                     const u8& last = list->m_index;
                     u8 nextIndex = last + 1;
                     list->m_index = nextIndex >= list->m_num ? 0 : nextIndex;
@@ -2691,15 +2697,8 @@ void sqAdventure::setAdventureCondition() {
                     u8 index = list->m_index;
                     list->m_index = index >= list->m_num ? 0 : index;
                     if (g_GameGlobal->m_advData->unk606_7) {
-                        const int& figure = 0x23;
-                int nextKind = list->m_kinds[list->m_index];
-                        int nextFigure;
-                        if (nextKind < 0 || nextKind > 0x2B) {
-                            nextFigure = 0x23;
-                        } else {
-                            nextFigure = lbl_1_rodata_D70[nextKind];
-                        }
-                        if (figure == nextFigure) {
+                        FigureKind figure = FigureKind_None;
+                        if (figure == getFigure(list->m_kinds[list->m_index])) {
                             const u8& last = list->m_index;
                     u8 nextIndex = last + 1;
                             list->m_index = nextIndex >= list->m_num ? 0 : nextIndex;
@@ -2910,7 +2909,8 @@ void sqAdventure::setAdventureMeleeCondition() {
     mode->m_playersInitData[1].m_nameIndex = 0x78;
     mode->m_playersInitData[1].m_controllerNo = 0;
     u8 cpuRanks[] = { 0x5A, 0x55, 0x4E, 0x46, 0x41 };
-    u8 lost = (u8)(&advData->_607[1])[lbl_1_bss_1A50 % 3] % 5;
+    u8 lost = advData->unk608[lbl_1_bss_1A50 % 3];
+    lost %= 5;
     mode->m_playersInitData[1].m_cpuType = 0;
     mode->m_playersInitData[1].m_cpuRank = cpuRanks[lost];
     mode->m_meleeInitData.m_itSwitch.m_item.m_mask = itSwitch->m_item.m_mask;
@@ -3081,7 +3081,7 @@ void sqAdventure::setTeamMember(int step) {
     if (step >= 31) {
         step = 30;
     }
-    gmAdvData* advData = g_GameGlobal->m_advData;
+    gmAdvData* advData = getAdvData();
     advData->unk4898.reset();
     advData->unk48F8.reset();
     for (int team = 0; team < 10; team++) {
@@ -3133,9 +3133,9 @@ void sqAdventure::setTeamMember(int step) {
             }
             index++;
         }
+        setFigureTeamMember();
+        setHideTeamMember();
     }
-    setFigureTeamMember();
-    setHideTeamMember();
 }
 
 void sqAdventure::setFigureTeamMember() {
@@ -3308,7 +3308,7 @@ void gmSetBGMIDUseEnable__FUl(int);
 void gmSetRecSealRareBit__FUc(int);
 void setClearGetterOpen__Fi(int);
 int fprintf(void*, const char*, ...);
-void abort();
+void abort() __attribute__((noreturn));
 extern char __files[];
 }
 

@@ -2399,7 +2399,9 @@ void ph2ndaryWorld::setNodeWindArray(ph2ndaryLine* line) {
 // Wind of area (described by entry) at the line's tip: the blow direction (fixed angle, or away from the area centre)
 // with a periodic gust and random turbulence, divided by the line's weight; returns the wind strength.
 f32 ph2ndaryWorld::getNodeWindArray(ph2ndaryLine* line, gfArea* area, WindEntry* entry, nw4r::math::VEC3* wind) {
-    // MATCH-ONLY: the zeroes of period and gust are overwritten before their first use.
+    // BYTES: dead stores. The zeroes of period and gust (and the zero copied into angle) are overwritten before their
+    // first use; they give the shared zero its native register (f28). A dead default kept for its register footprint,
+    // as em_area_module_impl's rotSign (uninitialized: f30; declared at use, reordered or without the copy: 99.5-99.9%).
     f32 angle = 0.0f;
     f32 period = 0.0f;
     f32 gust = 0.0f;
@@ -2541,6 +2543,9 @@ void ph2ndaryWorld::operationExecuteSleep(ph2ndaryLine* line, const nw4r::math::
     operationExecuteSleepRestructuring(line, *matrix);
 }
 
+// HYPOTHESIS: name. The child line of a link, read through a pointer to const (a plain member read gives other registers).
+static inline ph2ndaryLine* getChild(const phOwnedBlock* link) { return link->m_child; }
+
 void ph2ndaryWorld::operationExecuteSleepCreateLocalSpace(ph2ndaryLine* line) {
     if (line->m_block) {
         nw4r::math::MTX34 parent = line->m_block->m_parent->unkDC;
@@ -2551,8 +2556,7 @@ void ph2ndaryWorld::operationExecuteSleepCreateLocalSpace(ph2ndaryLine* line) {
         line->unk10C = local;
     }
     for (int i = 0; i < line->m_array.getSize(); i++) {
-        // MATCH-ONLY: the comma makes the child a value of the call instead of a named one (register order)
-        operationExecuteSleepCreateLocalSpace((0, line->m_array[i]->m_child));
+        operationExecuteSleepCreateLocalSpace(getChild(line->m_array[i]));
     }
 }
 
@@ -2565,7 +2569,7 @@ void ph2ndaryWorld::operationExecuteSleepRestructuring(ph2ndaryLine* line, nw4r:
     for (int i = 0; i < line->m_array.getSize(); i++) {
         phOwnedBlock* link = line->m_array[i];
         if (link) {
-            ph2ndaryLine* child = (0, link->m_child); // MATCH-ONLY: comma as above
+            ph2ndaryLine* child = getChild(link);
             operationExecuteSleepRestructuring(child, line->unkDC);
         }
     }

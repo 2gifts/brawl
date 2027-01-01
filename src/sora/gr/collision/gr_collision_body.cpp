@@ -1481,6 +1481,63 @@ static inline void copyTouchLinesToStatus(grCollisionTest* test) {
     }
 }
 
+static inline Vec2f getTopEntryPoint(grCollSegmentEx& seg, u32 up) {
+    Vec2f entry;
+    if (up) {
+        if (seg.m_segment.m_p0Pos.m_x < seg.m_segment.m_p1Pos.m_x) {
+            entry = seg.m_segment.m_p0Pos;
+        } else {
+            entry = seg.m_segment.m_p1Pos;
+        }
+    } else {
+        if (seg.m_segment.m_p0Pos.m_x < seg.m_segment.m_p1Pos.m_x) {
+            entry = seg.m_segment.m_p1Pos;
+        } else {
+            entry = seg.m_segment.m_p0Pos;
+        }
+    }
+    return entry;
+}
+
+// The length of a line segment.
+static inline float getSegmentLength(const grCollSegmentEx& segment) {
+    return (segment.m_segment.m_p1Pos - segment.m_segment.m_p0Pos).length();
+}
+
+// The cosine of the slope of a line segment.
+static inline float getSegmentCos(const grCollSegmentEx& segment) {
+    return (segment.m_segment.m_p1Pos.m_x - segment.m_segment.m_p0Pos.m_x) / getSegmentLength(segment);
+}
+
+// Widens the box vertically to a line segment.
+static inline void widenBoxY(clAABBox2D& box, const grCollSegmentEx& segment) {
+    float minY = psMin(segment.m_segment.m_p0Pos.m_y, segment.m_segment.m_p1Pos.m_y);
+    float maxY = psMax(segment.m_segment.m_p0Pos.m_y, segment.m_segment.m_p1Pos.m_y);
+    box.m_unk2 = psMin(box.m_unk2, minY);
+    box.m_unk4 = psMax(box.m_unk4, maxY);
+}
+
+// The move of the shape (center to center) and the directions it goes in.
+static inline void calcMoveVec(grCollisionTest* test) {
+    Vec2f from = test->m_unk2bc->getCenterPos();
+    Vec2f to = test->m_unk2c4->getCenterPos();
+    Vec2f move = to - from;
+    test->m_moveVec = move;
+    test->m_unkE = 0;
+    if (move.m_x > 0.00001f) {
+        test->m_unkE |= grCollisionTest::DIR_RIGHT;
+    }
+    if (move.m_x < -0.00001f) {
+        test->m_unkE |= grCollisionTest::DIR_LEFT;
+    }
+    if (move.m_y > 0.00001f) {
+        test->m_unkE |= grCollisionTest::DIR_UP;
+    }
+    if (move.m_y < -0.00001f) {
+        test->m_unkE |= grCollisionTest::DIR_DOWN;
+    }
+}
+
 // The ground test: moves the shape along the ground line it stands on (m_unk224 / the down touch) towards its target,
 // following the line chain. At the end of a line it goes on to the next one (getNextGroundLine), stops at the edge
 // (stopEdgeCorrect), pushes out of an end wall (testGroundLRWallCorrect) or leaves the ground (setStAir, with the
@@ -1510,7 +1567,7 @@ int grCollisionTest::testGround() {
             return 0;
         }
         ground.m_collision->getSegment(&segment, ground.m_collisionLine, 0);
-        if ((segment.m_segment.m_p1Pos - segment.m_segment.m_p0Pos).length() < 0.01f) {
+        if (getSegmentLength(segment) < 0.01f) {
             m_collStatus->setStAir();
             return 0;
         }
@@ -1542,23 +1599,7 @@ int grCollisionTest::testGround() {
             downPos = m_unk2c4->getDownPos() + offset;
             m_unk2c4->setDownPos(downPos);
             m_unk2c0->set(*m_unk2c4);
-            Vec2f from = m_unk2bc->getCenterPos();
-            Vec2f to = m_unk2c4->getCenterPos();
-            Vec2f move = to - from;
-            m_moveVec = move;
-            m_unkE = 0;
-            if (move.m_x > 0.00001f) {
-                m_unkE |= grCollisionTest::DIR_RIGHT;
-            }
-            if (move.m_x < -0.00001f) {
-                m_unkE |= grCollisionTest::DIR_LEFT;
-            }
-            if (move.m_y > 0.00001f) {
-                m_unkE |= grCollisionTest::DIR_UP;
-            }
-            if (move.m_y < -0.00001f) {
-                m_unkE |= grCollisionTest::DIR_DOWN;
-            }
+            calcMoveVec(this);
         } else {
             m_unk2c0->set(*m_unk2c4);
         }
@@ -1593,10 +1634,7 @@ int grCollisionTest::testGround() {
     if (active) {
         // The status still has a down touch line: widen the swept box to it.
         down.m_collision->getSegment(&downSegment, down.m_collisionLine, 0);
-        float minY = psMin(downSegment.m_segment.m_p0Pos.m_y, downSegment.m_segment.m_p1Pos.m_y);
-        float maxY = psMax(downSegment.m_segment.m_p0Pos.m_y, downSegment.m_segment.m_p1Pos.m_y);
-        box.m_unk2 = psMin(box.m_unk2, minY);
-        box.m_unk4 = psMax(box.m_unk4, maxY);
+        widenBoxY(box, downSegment);
     }
     fn_801373E8(m_collStatus, &box);
     updateCollection(&box);
@@ -1614,7 +1652,7 @@ int grCollisionTest::testGround() {
         Vec2f lineSpeed = m_collStatus->m_touchLineSpeed;
         move = move - lineSpeed;
         float speed = fabsf(lineSpeed.m_x);
-        float lineLen = speed / ((lineSegment.m_segment.m_p1Pos.m_x - lineSegment.m_segment.m_p0Pos.m_x) / (lineSegment.m_segment.m_p1Pos - lineSegment.m_segment.m_p0Pos).length());
+        float lineLen = speed / getSegmentCos(lineSegment);
         if (lineSpeed.m_x * move.m_x > 0.0f) {
             m_unk10C = lineLen + fabsf(move.m_x);
             if (m_unk10C < 0.0f) {
@@ -1645,9 +1683,7 @@ int grCollisionTest::testGround() {
     }
     grCollSegmentEx groundSegment;
     ground.m_collision->getSegment(&groundSegment, ground.m_collisionLine, 0);
-    Vec2f onDown;
-    groundSegment.m_segment.projectionX(Vec2f(m_unk2bc->getDownPos()), onDown);
-    m_unk2bc->setDownPos(onDown);
+    snapDown(m_unk2bc, groundSegment);
     if (m_collStatus->m_unk9 == 2) {
         // Was in the air before: stop if the shape would turn around.
         float prevX = m_unk2b8->getDownPos().m_x;
@@ -1708,22 +1744,7 @@ int grCollisionTest::testGround() {
                     m_unk224 = ground;
                     updateTouchLine(3, &ground, 1.0f);
                     ground.m_collision->getSegment(&nextSegment, ground.m_collisionLine, 0);
-                    Vec2f entry;
-                    if (m_unkE & DIR_RIGHT) {
-                        if (nextSegment.m_segment.m_p0Pos.m_x < nextSegment.m_segment.m_p1Pos.m_x) {
-                            entry = nextSegment.m_segment.m_p0Pos;
-                        } else {
-                            entry = nextSegment.m_segment.m_p1Pos;
-                        }
-                    } else {
-                        if (nextSegment.m_segment.m_p0Pos.m_x < nextSegment.m_segment.m_p1Pos.m_x) {
-                            entry = nextSegment.m_segment.m_p1Pos;
-                        } else {
-                            entry = nextSegment.m_segment.m_p0Pos;
-                        }
-                    }
-                    Vec2f pos = entry;
-                    m_unk2bc->setDownPos(pos);
+                    m_unk2bc->setDownPos(getTopEntryPoint(nextSegment, m_unkE & DIR_RIGHT));
                     m_unk10C -= (m_unk2bc->getDownPos() - startPos).length();
                     if (m_unk10C <= 0.00001f) {
                         m_isFinished = true;
@@ -1767,9 +1788,7 @@ int grCollisionTest::testGround() {
         }
         grCollSegmentEx endSegment;
         ground.m_collision->getSegment(&endSegment, ground.m_collisionLine, 0);
-        Vec2f onDown;
-        endSegment.m_segment.projectionX(Vec2f(m_unk2bc->getDownPos()), onDown);
-        m_unk2bc->setDownPos(onDown);
+        snapDown(m_unk2bc, endSegment);
         m_unk224 = ground;
         lastCorrection();
         grCollisionLineWork lower;
@@ -1779,9 +1798,7 @@ int grCollisionTest::testGround() {
                 grCollSegmentEx lowerSegment;
                 const grCollisionLineWork& link = lower; // MATCH-ONLY: a reference reloads the line
                 lower.m_collision->getSegment(&lowerSegment, link.m_collisionLine, 0);
-                Vec2f onDown;
-                lowerSegment.m_segment.projectionX(Vec2f(m_unk2bc->getDownPos()), onDown);
-                m_unk2bc->setDownPos(onDown);
+                snapDown(m_unk2bc, lowerSegment);
                 m_touch[3].m_lineWork = lower;
             }
         } else {
@@ -2240,24 +2257,6 @@ int grCollisionTest::testLeftWallMain() {
         copyTouchLinesToStatus(this);
     }
     return touching;
-}
-
-static inline Vec2f getTopEntryPoint(grCollSegmentEx& seg, u32 up) {
-    Vec2f entry;
-    if (up) {
-        if (seg.m_segment.m_p0Pos.m_x < seg.m_segment.m_p1Pos.m_x) {
-            entry = seg.m_segment.m_p0Pos;
-        } else {
-            entry = seg.m_segment.m_p1Pos;
-        }
-    } else {
-        if (seg.m_segment.m_p0Pos.m_x < seg.m_segment.m_p1Pos.m_x) {
-            entry = seg.m_segment.m_p1Pos;
-        } else {
-            entry = seg.m_segment.m_p0Pos;
-        }
-    }
-    return entry;
 }
 
 static inline void widenBoxToLine(grCollisionTest* test, clAABBox2D& box, grCollisionLineWork& lineWork, grCollSegmentEx& lineSeg) {

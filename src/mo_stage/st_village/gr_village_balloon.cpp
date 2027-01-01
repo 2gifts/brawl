@@ -30,8 +30,9 @@ template <u32 N> struct ykDamageArray;
 #include <st_village/gr_village.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionHitPart;
 class soCollisionHitGroup;
@@ -61,10 +62,9 @@ inline s32 instantiateDamageArray(soArray<soDamage>* array) { return array->size
 #include <so/collision/so_collision_attack_event_presenter.h>
 #include <so/so_module_accesser.h>
 #include <yk/yakumono.h>
-// MATCH-ONLY: never called. The event unit's RTTI name follows the anim command observer's in .data.
-inline soEventUnit* toEventUnit(soEventObserver<soAnimCmdEventObserver>* observer) { return dynamic_cast<soEventUnit*>(observer); }
 
-// MATCH-ONLY: never called. In this REL the anim command wrapper's RTTI comes right after the yakumono's ...
+// BYTES: never called (no code; type record order, as so_motion_module_impl's instantiateMotionChangeParams). In this
+// REL the anim command wrapper's RTTI comes right after the yakumono's ...
 inline soEventUnitWrapper<soAnimCmdEventObserver>* toAnimCmdWrapper(soEventUnit* unit) { return dynamic_cast<soEventUnitWrapper<soAnimCmdEventObserver>*>(unit); }
 // ... and the link wrapper is instantiated here, ahead of the attack part vector (its RTTI follows that vector's).
 inline u32 sizeOfLinkWrapper() { return sizeof(soEventUnitWrapper<soLinkEventObserver>); }
@@ -400,7 +400,8 @@ void grVillageBalloon::onDamage(int index, soDamage* __restrict damage, soDamage
     }
 }
 
-// MATCH-ONLY: two small objects with a constructor (nothing reads them): the static initializer of the original unit.
+// HYPOTHESIS: two file-scope objects of the original (the constants {0xFF, 0} and {0xFF, 1}; nothing refers to them in
+// this file, they only make its static initializer), as in ft_area_module_impl and st_loader_info.
 struct grVillageBalloonDummy {
     int m_a;
     int m_b;

@@ -2,8 +2,9 @@
 // Functions in address order:
 //   0x8028F9AC   540  hkInternalConstraintUtils_calcRelativeAngle
 
+#define HK_VECTOR4_CROSS_BY_INDEX // MATCH-ONLY: indexed reads in the two basis cross products.
 #include <havok/hkMath.h>
-#include <havok/hkVector4.h>
+#include <havok/hkRotation.h>
 
 // Map name hkInternalConstraintUtils_calcRelativeAngle. The twist axis is the normalized sum of the two body axes
 // (axis B when the sum is too short); the angle is that of plane axis A in the frame built from axis and plane axis B.
@@ -11,9 +12,6 @@
 void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4& twistAxisA, const hkVector4& twistAxisB,
                                                  const hkVector4& planeAxisA, const hkVector4& planeAxisB, hkVector4& axisOut,
                                                  hkReal& angleOut) {
-    hkVector4 perp2;
-    hkVector4 perp;
-    hkVector4 a;
     hkVector4 axis;
     axis.setAdd4(twistAxisB, twistAxisA);
     hkReal len = axis.length3();
@@ -22,11 +20,12 @@ void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4& twistAxisA, co
     } else {
         axis = twistAxisB;
     }
-    a = axis;
-    perp.setCrossLegacy(a, planeAxisB);
-    perp2.setCross(perp, a);
-    hkReal s = perp.dot3(planeAxisA);
-    hkReal c = perp2.dot3(planeAxisA);
+    hkRotation basis;
+    basis.m_col0 = axis;
+    basis.m_col1.setCross(basis.m_col0, planeAxisB);
+    basis.m_col2.setCross(basis.m_col1, axis);
+    hkReal s = basis.m_col1.dot3(planeAxisA);
+    hkReal c = basis.m_col2.dot3(planeAxisA);
     angleOut = hkMathTypes::hkMath_atan2fApproximation(s, c);
     axisOut = axis;
 }

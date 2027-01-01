@@ -1,14 +1,8 @@
+#define GR_GROUND_SET_MDL_INDEX // BYTES: Ground::setMdlIndex comes first in this unit (gr/ground.h, as gr_plankton_bg)
 #include <st_greenhill/gr_greenhill.h>
 #include <gr/collision/gr_collision.h>
 #include <memory.h>
 #include <string.h>
-
-// MATCH-ONLY: the original emits the weak Ground::setMdlIndex before the constructor, as if a function using it came
-// first and was dropped; this unused static helper reproduces that position (a source-level cause was not found; same as
-// gr_pirates.cpp, gr_norfair.cpp).
-static void unusedSetMdlIndex(grGreenhill* ground) {
-    ground->setMdlIndex(0);
-}
 
 grGreenhill::grGreenhill(const char* taskName) : grYakumono(taskName) {
     m_state = 0;

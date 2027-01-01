@@ -24,7 +24,7 @@ struct soLinkEventArgs {
 #endif
     int m_eventKind;
     bool _0x4;
-#ifdef IT_ITEM_OBSERVER_CTORS
+#if defined(IT_ITEM_OBSERVER_CTORS) || defined(SO_LINK_EVENT_ARGS_FLAG5)
     bool unk5; // 0x5 BaseItem::notifyEventLink reads it for event 0x37
 #endif
 protected:
@@ -69,13 +69,21 @@ public:
 
     soLinkEventObserver(short unitID) : soEventObserver<soLinkEventObserver>(unitID) {};
     // HYPOTHESIS: unit id 7 is the link observer slot of a StageObject; registers with the given manager right away.
+#ifdef SO_STAGE_OBJECT_UNIT
+    soLinkEventObserver(short manageId, s8 p2) : soEventObserver<soLinkEventObserver>(7) { initialize(manageId, p2); }
+#else
     soLinkEventObserver(short manageId, s8 p2) : soEventObserver<soLinkEventObserver>(7) { addObserver(manageId, p2); }
+#endif
 
-#if defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE)
+#if defined(FT_MODULE_BUILDER) || defined(YK_STAGE_FULL) || defined(SO_EVENT_OBSERVER_INLINE) || defined(SO_EVENT_OBSERVER_ALL_INLINE)
     virtual void addObserver(short param1, s8 param2) { addObserverSub(param1, this, param2); } // BYTES: the owning unit's weak copy; the #else units call the sora_melee instance
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
+#ifdef SO_STAGE_OBJECT_UNIT
+    virtual void notifyEventLink(soLinkEventArgs* eventInfo, soModuleAccesser* moduleAccesser, StageObject*, int unk4) { }
+#else
     virtual void notifyEventLink(soLinkEventArgs *eventInfo, soModuleAccesser* moduleAccesser, StageObject*, int unk4);
+#endif
 };
 static_assert(sizeof(soLinkEventObserver) == 12, "Class is wrong size!");

@@ -68,6 +68,13 @@ public:
         initialize(-1, -1);
     }
 
+#ifdef SO_DISPOSE_INSTANCE_OBSERVER_INLINE
+    // BYTES: all virtuals are inline (opt-in): the unit writes a copy of this class's vtable.
+    virtual void addObserver(s16 manageId, s8 option);
+    virtual bool isObserv(u8 kind) { return true; }
+    virtual void notifyDisposeInstance(bool, int, int taskId) { }
+    virtual void notifyDrawDone() { }
+#else
     virtual void addObserver(short param1, s8 param2);
 #ifdef SO_DISPOSE_INSTANCE_MANAGER_BUILDER
     virtual bool isObserv(u8 kind);
@@ -80,6 +87,7 @@ public:
     virtual void notifyDisposeInstance(bool, int, int taskId);
 #endif
     virtual void notifyDrawDone(); // TODO
+#endif
     char _spacer1[2];
 };
 static_assert(sizeof(soDisposeInstanceEventObserver) == 12, "Class is wrong size!");

@@ -150,6 +150,12 @@ soSwitchDecideModule::~soSwitchDecideModule() { }
 
 emSwitchDecideModuleImpl::~emSwitchDecideModuleImpl() { }
 
+// HYPOTHESIS: an inline helper of the original. The converted axis binds to its const reference as an unnamed
+// temporary (a named local gets a frame slot of its own).
+static inline int getRotSpeedDirWithTouchGround(soModuleAccesser* moduleAccesser, const Vec2f& axis) {
+    return emKineticModuleImpl::getRotSpeedDirForAxisAdjustWithTouchGround(moduleAccesser, &axis, 0xFF);
+}
+
 // Answers a question of a script. The questions about an axis of a model node take 5 arguments: the node (index or
 // name), the target, the offset from the target's position (two floats) and whether the offset is adjusted by the
 // target's facing; the touch ground ones take only the node. A question with the wrong number of arguments gets
@@ -352,11 +358,12 @@ int emSwitchDecideModuleImpl::decideSwitch(int kind, const soArrayContractibleTa
         READ_FLOAT_ARG(args, 2, moduleAccesser, targetOffset.m_x)
         READ_FLOAT_ARG(args, 3, moduleAccesser, targetOffset.m_y)
         bool adjustByLr = getCmdArg(args, 4).getBoolData();
-        // MATCH-ONLY: the original tests the kinds of the first run one by one and the kinds of the last as a range.
         if (kind == SwitchKind_TargetRotSpeedDirNodeX || kind == SwitchKind_TargetRotSpeedDirNodeY ||
             kind == SwitchKind_TargetRotSpeedDirNodeZ || kind == SwitchKind_TargetRotSpeedDirNodeNameX ||
             kind == SwitchKind_TargetRotSpeedDirNodeNameY || kind == SwitchKind_TargetRotSpeedDirNodeNameZ ||
-            KIND_IN_RANGE(kind, SwitchKind_TargetRotSpeedDirNodeNegX, SwitchKind_TargetRotSpeedDirNodeNameNegZ)) {
+            kind == SwitchKind_TargetRotSpeedDirNodeNegX || kind == SwitchKind_TargetRotSpeedDirNodeNegY ||
+            kind == SwitchKind_TargetRotSpeedDirNodeNegZ || kind == SwitchKind_TargetRotSpeedDirNodeNameNegX ||
+            kind == SwitchKind_TargetRotSpeedDirNodeNameNegY || kind == SwitchKind_TargetRotSpeedDirNodeNameNegZ) {
             return emAreaModuleImpl::getTargetRotSpeedDirForAxisAdjust(moduleAccesser, target, targetOffset, Vec2f(axis.m_x, axis.m_y), adjustByLr);
         }
         if (kind == SwitchKind_TargetFoundRotSpeedDirNodeNameX || kind == SwitchKind_TargetFoundRotSpeedDirNodeNameY ||
@@ -421,9 +428,7 @@ int emSwitchDecideModuleImpl::decideSwitch(int kind, const soArrayContractibleTa
         }
         nodeMtx.mulVec(&axis, &axis);
         // (The call takes the xy projection of the axis: Vec2f has a converting constructor from Vec3f.)
-        // MATCH-ONLY: the cast makes the converted axis an unnamed temporary (a named local gets a frame slot of its own).
-        return emKineticModuleImpl::getRotSpeedDirForAxisAdjustWithTouchGround(
-            moduleAccesser, &static_cast<const Vec2f&>(Vec2f(axis)), 0xFF);
+        return getRotSpeedDirWithTouchGround(moduleAccesser, Vec2f(axis));
     }
     case SwitchKind_NearPostureParam:
     case SwitchKind_FarPostureParam: {

@@ -1,3 +1,4 @@
+#define GR_COLL_STATUS_FLAGS_73
 #include <so/so_module_accesser.h>
 #include <so/ground/so_ground_shape_impl.h>
 #include <st/stage.h>
@@ -7,13 +8,7 @@ struct GrStatusView {
     char _0[0x6C];
     s32 m_attach : 8;          // 0x6C: 1 while attached to a moving line
     u8 m_attachKind : 8;       // 0x6D
-    char _6E[5];
-    struct Flags {
-        u8 : 5;
-        u8 m_ledgeSomething : 1;
-        u8 : 2;
-    } m_flags;                 // 0x73
-    char _74[8];
+    char _6E[0xE];
     u32 m_noPreMap : 8;        // 0x7C: 0 = the pre-map test is on, 1 = off
     u32 : 24;
 };
@@ -155,7 +150,7 @@ void soGroundShapeImpl::initShape() {
         return;
     }
     m_shapeKind = (ShapeKind)m_data->m_kind;
-    // MATCH-ONLY: the reference keeps the second read of m_data.
+    // BYTES: the reference keeps the second read of m_data (as in reset).
     soGroundShapeData* const& data = m_data;
     switch (data->m_kind) {
     case 0:
@@ -190,12 +185,12 @@ void soGroundShapeImpl::reset(Vec2f* pos) {
     if (m_collStatus != NULL) {
         m_collStatus->resetStatus();
     }
-    // MATCH-ONLY: both coordinates are read (y first) before the flags are cleared.
+    // BYTES: both coordinates are read (y first) before the flags are cleared.
     float x;
     float y;
     y = pos->m_y;
     x = pos->m_x;
-    *(u16*)&m_flag = 0;
+    m_flag.m_bits = 0;
     m_posReset = false;
     m_savePos.m_x = x;
     m_savePos.m_y = y;
@@ -640,7 +635,7 @@ void soGroundShapeImpl::updateRhombusFollowNode(soModuleAccesser* moduleAccesser
     float lr = moduleAccesser->getPostureModule().getLr();
     float scale = moduleAccesser->getPostureModule().getScale();
     Vec2f offset;
-    // MATCH-ONLY: the scaled y (and the width below) are named locals; as unnamed temporaries they swap the registers
+    // BYTES: the scaled y (and the width below) are named locals; as unnamed temporaries they swap the registers
     // of lr and scale.
     float offsetY = m_offset.m_y;
     float scaledY = scale * offsetY;
@@ -725,10 +720,11 @@ void soGroundShapeImpl::update(soModuleAccesser* moduleAccesser, int state) {
         updateRhombusFollowNode(moduleAccesser);
         break;
     }
-    // MATCH-ONLY: the flag byte is copied, changed and written back; a direct bit store swaps r3 and r4.
-    GrStatusView::Flags flags = ((GrStatusView*)m_collStatus)->m_flags;
+    // BYTES: the flag byte is copied, changed and written back; a direct bit-field store computes the bit before it
+    // loads the status (r3 and r4 swapped).
+    grCollStatus::Flags73 flags = m_collStatus->m_flags73;
     flags.m_ledgeSomething = state != 1;
-    ((GrStatusView*)m_collStatus)->m_flags = flags;
+    m_collStatus->m_flags73 = flags;
 }
 
 void soGroundShapeImpl::getCorrectPos(Vec2f* out, float scale) {
@@ -840,7 +836,7 @@ void soGroundShapeImpl::modify(float up, float down, float width, int followNode
 }
 
 void soGroundShapeImpl::getRhombus(soModuleAccesser* moduleAccesser, float* up, float* down, float* width) {
-    // MATCH-ONLY: load/store interleaving
+    // BYTES: the locals give the original's load/store interleaving (two loads before the first store).
     float v0 = m_rhombusUp;
     float v1 = m_rhombusDown;
     *up = v0;
@@ -850,7 +846,7 @@ void soGroundShapeImpl::getRhombus(soModuleAccesser* moduleAccesser, float* up, 
 }
 
 void soGroundShapeImpl::getRhombus(soModuleAccesser* moduleAccesser, float* up, float* down, float* width, int* followNode) {
-    // MATCH-ONLY: load/store interleaving
+    // BYTES: the locals give the original's load/store interleaving (two loads before the first store).
     float v0 = m_rhombusUp;
     float v1 = m_rhombusDown;
     *up = v0;

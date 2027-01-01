@@ -60,7 +60,8 @@ void ftPokeZenigameStatusUniqProcessSpecialS::initStatus(soModuleAccesser* modul
     }
 }
 
-// MATCH-ONLY: the fighter units are built without inlining of the nw4r FSelect asm helper (as in the Pikachu units).
+// BYTES: the fighter units are built without inlining of the nw4r FSelect asm helper (a call results), so the clamp
+// is written with the instruction, as in ft_gkoopa_status_uniq_process_breath.cpp.
 static inline float clampf(register float value, register float low, register float high) {
     register float bounded; // BYTES: declared before the difference so the intermediate takes f2, as in the original.
     register float difference;

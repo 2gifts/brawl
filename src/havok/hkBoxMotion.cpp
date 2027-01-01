@@ -2,6 +2,7 @@
 #include <new>
 #include <havok/hkBoxMotion.h>
 #include <havok/hkRegistry.h>
+#include <havok/hkVector4ByIndex.h>
 
 // The 12 floats of the three columns: entry (row r, column c) is [c * 4 + r].
 static float* matrixElements(hkMatrix3& m) { return &m.m_col0.x; }
@@ -42,9 +43,10 @@ void hkBoxMotion::getInertiaLocal(hkMatrix3& out) const {
 }
 
 void hkBoxMotion::setInertiaLocal(const hkMatrix3& in) {
-    m_inertiaAndMassInv.x = 1.0f / matrixElements(in)[0];
-    m_inertiaAndMassInv.y = 1.0f / matrixElements(in)[5];
-    m_inertiaAndMassInv.z = 1.0f / matrixElements(in)[10];
+    hkReal ix = 1.0f / matrixElements(in)[0];
+    hkReal iy = 1.0f / matrixElements(in)[5];
+    hkReal iz = 1.0f / matrixElements(in)[10];
+    m_inertiaAndMassInv.set(ix, iy, iz, m_inertiaAndMassInv.w);
 }
 
 void hkBoxMotion::getInertiaInvLocal(hkMatrix3& out) const {
@@ -128,21 +130,18 @@ void hkBoxMotion::applyAngularImpulse(const hkVector4& impulse) {
 // Linear part: impulse times the inverse mass. Angular part: (point - center of mass) x impulse, applied like
 // applyAngularImpulse.
 void hkBoxMotion::applyPointImpulse(const hkVector4& impulse, const hkVector4& point) {
-    hkReal massInv = m_inertiaAndMassInv.w;
-    m_linearVelocity.x = massInv * impulse.x + m_linearVelocity.x;
-    m_linearVelocity.y = massInv * impulse.y + m_linearVelocity.y;
-    m_linearVelocity.z = massInv * impulse.z + m_linearVelocity.z;
-    m_linearVelocity.w = massInv * impulse.w + m_linearVelocity.w;
+    hkSimdReal massInv = m_inertiaAndMassInv.w;
+    m_linearVelocity.addMul4(massInv, impulse);
     hkVector4 relPos;
     relPos.setSub4(point, m_motionState.m_sweptTransform.m_centerOfMass1);
     hkVector4 angImpulse;
-    angImpulse.setCross(relPos, impulse);
+    hkSetCrossByIndex(angImpulse, relPos, impulse);
     const hkRotation& r = getTransform().m_rotation;
     hkVector4 impulseLocal;
-    impulseLocal._setRotatedInverseDir(r, angImpulse);
+    hkSetRotatedInverseDirByIndex(impulseLocal, r, angImpulse);
     hkVector4 dAngVelLocal;
     dAngVelLocal.setMul4(m_inertiaAndMassInv, impulseLocal);
     hkVector4 dAngVel;
-    dAngVel._setRotatedDir(r, dAngVelLocal);
+    hkSetRotatedDirByIndex(dAngVel, r, dAngVelLocal);
     m_angularVelocity.add4(dAngVel);
 }

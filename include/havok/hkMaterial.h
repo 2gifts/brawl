@@ -17,6 +17,8 @@ struct hkMaterial {
     hkReal m_friction;    // 0x04
     hkReal m_restitution; // 0x08
 
+    hkReal getFriction() const { return m_friction; }
+    hkReal getRestitution() const { return m_restitution; }
     void setResponseType(ResponseType t) { m_responseType = (s8)t; }
     void setFriction(hkReal friction) { m_friction = friction; }
     void setRestitution(hkReal restitution) { m_restitution = restitution; }

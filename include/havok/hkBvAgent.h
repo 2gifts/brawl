@@ -76,7 +76,7 @@ template <class T>
 struct hkSymmetricAgent : hkSymmetricAgentLinearCast<T> {
     hkSymmetricAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, hkContactMgr* contactMgr)
         : hkSymmetricAgentLinearCast<T>(bodyA, bodyB, input, contactMgr) {}
-#ifdef HK_BV_TREE_STREAM_AGENT_DEFER_INLINES
+#if defined(HK_BV_TREE_STREAM_AGENT_DEFER_INLINES) || defined(HK_MULTI_RAY_CONVEX_AGENT_DEFER_DTOR)
     virtual ~hkSymmetricAgent();
 #endif
     // For agents made from the contact manager alone (the bounding volume tree agents).

@@ -1,7 +1,8 @@
-// MATCH-ONLY: Vec2f assignments and Vec2f::length are calls to the weak copies another unit of the REL
-// carries.
+// BYTES: Vec2f assignments and Vec2f::length are calls to the weak copies another unit of the REL carries (as
+// em_kinetic_energy).
 #define MT_VEC2F_LENGTH_OUT_OF_LINE
 #define MT_VEC2F_ASSIGN_NOINLINE
+#define MT_VEC2F_COPY_MEMBERWISE // BYTES: Vec2f::copy moves the two floats one by one (as lucario special_hi)
 #include <em/duon/wnem_proc_duon.h>
 #include <em/em_scaled_value.h>
 #include <em/em_weapon_manager.h>
@@ -26,12 +27,6 @@ static const s32 Proc_LaserDead = 0x18;
 // The team number of an article without a team.
 static const int TeamNo_None = 10000;
 
-extern "C" {
-// Map name wnemSimple::getValueInt / wnemSimple::getValueFloat.
-// The value of a scaled parameter (base + rate * the level scale of the weapon's owner).
-int fn_41_33AD0(emScaledValue* value, soModuleAccesser* acc);
-float fn_41_33B6C(emScaledValue* value, soModuleAccesser* acc);
-}
 
 // The weapons' parameters (wnemSimple::unk2234). HYPOTHESIS: roles from the reads below.
 struct wnemDuonParam {
@@ -99,13 +94,6 @@ void wnemDuonProc::BombExplosion(wnemSimple* wn, soModuleAccesser* acc) {
     }
 }
 
-// MATCH-ONLY: the original copies the turned direction with the inline scalar copies, while it assigns the article's
-// speed and acceleration through the out-of-line operator=.
-static inline void copyVec2f(Vec2f& to, const Vec2f& from) {
-    to.m_x = from.m_x;
-    to.m_y = from.m_y;
-}
-
 void wnemDuonProc::MissileFly(wnemSimple* wn, soModuleAccesser* acc) {
     wnemDuonParam* param = NULL;
     if (wn->unk2234 != NULL) {
@@ -120,7 +108,7 @@ void wnemDuonProc::MissileFly(wnemSimple* wn, soModuleAccesser* acc) {
         acc->getSituationModule().setKind(Situation_Air, true);
         wn->executeAnimCmd(7u);
         wn->executeAnimCmd(8u);
-        wn->m_floatParams.at(0) = fn_41_33B6C(&param->m_startTurn, acc);
+        wn->m_floatParams.at(0) = wnemSimple::getValueFloat(&param->m_startTurn, acc);
         wn->m_intParams.at(0) = 0;
         wn->m_intParams.at(0) = 0;
         wn->m_intParams.at(1) = 0;
@@ -142,17 +130,17 @@ void wnemDuonProc::MissileFly(wnemSimple* wn, soModuleAccesser* acc) {
         wn->changeProcFnc(Proc_MissileExplosion, 1);
         return;
     }
-    u32 homingFrames = fn_41_33AD0(&param->m_homingFrames, acc);
-    float turnStep = fn_41_33B6C(&param->m_turnStep, acc);
-    float accel = fn_41_33B6C(&param->m_accel, acc);
-    float minSpeed = fn_41_33B6C(&param->m_minSpeed, acc);
+    u32 homingFrames = wnemSimple::getValueInt(&param->m_homingFrames, acc);
+    float turnStep = wnemSimple::getValueFloat(&param->m_turnStep, acc);
+    float accel = wnemSimple::getValueFloat(&param->m_accel, acc);
+    float minSpeed = wnemSimple::getValueFloat(&param->m_minSpeed, acc);
     float turnLimitLow = param->m_turnLimitLow;
     float turnLimitHigh = param->m_turnLimitHigh;
     float accelScale = param->m_accelScale;
     float turnStepB = param->m_turnStepB;
     float accelScaled = accel * accelScale;
     // BUG: the original also reads the start value here and drops the result (without the call the function does not match).
-    fn_41_33B6C(&param->m_startTurn, acc);
+    wnemSimple::getValueFloat(&param->m_startTurn, acc);
     if (wn->getFrameCounter(1) >= homingFrames) {
         // After the homing frames the missile only keeps its direction, at the length of its acceleration.
         float accelLength = wn->m_accel.length();
@@ -179,7 +167,7 @@ void wnemDuonProc::MissileFly(wnemSimple* wn, soModuleAccesser* acc) {
         target.m_x = pos.m_x + wn->m_speed.m_x;
         target.m_y = pos.m_y + wn->m_speed.m_y;
     }
-    float maxSpeed = fn_41_33B6C(&param->m_maxSpeed, acc);
+    float maxSpeed = wnemSimple::getValueFloat(&param->m_maxSpeed, acc);
     float turnAngle = wn->m_floatParams.at(0);
     Vec3f velocity(wn->m_speed.m_x, wn->m_speed.m_y, 0.0f);
     float speed = wn->m_speed.length();
@@ -194,8 +182,8 @@ void wnemDuonProc::MissileFly(wnemSimple* wn, soModuleAccesser* acc) {
             isTurnedOut = true;
         }
     } else {
-        copyVec2f(dir, wnemCommonProc::HormingTarget1(target, pos, &turnAngle, velocity, &isTurnedOut, turnStep,
-                                                      turnLimitLow, turnLimitHigh, turnStepB));
+        Vec2f::copy(dir, wnemCommonProc::HormingTarget1(target, pos, &turnAngle, velocity, &isTurnedOut, turnStep,
+                                                        turnLimitLow, turnLimitHigh, turnStepB));
         wn->m_floatParams.at(0) = turnAngle;
         wn->m_intParams.at(0) = 0;
         // HYPOTHESIS: the flag is kept in the second int parameter, as 0 or 1.

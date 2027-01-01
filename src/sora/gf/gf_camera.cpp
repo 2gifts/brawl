@@ -1,6 +1,8 @@
 #define MT_VEC3F_ADD_CONST
 #define MT_VEC3F_OPERATOR_SUB_FRESH_REGS
-#define MT_VEC3F_ADD_FRESH_REGS 3
+#define MT_VEC3F_ADD_FRESH_REGS
+#define MT_VEC3F_ADD_FRESH_REGS_RESULT_FIRST
+#define MT_VEC3F_OPERATOR_ADD_FRESH_REGS
 #define MT_VEC3F_SCALE_FRESH_REGS
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_UNARY_MINUS
@@ -29,7 +31,7 @@ void fn_8003F898(const void*, void*);
 struct CameraVideoView { u8 unk0[0x44]; float aspectCorrection; };
 extern CameraVideoView* lbl_805A0098;
 extern "C" void fn_800384CC(CameraVideoView*, bool);
-extern gfCameraManager* lbl_8059FFC0;
+gfCameraManager* lbl_8059FFC0;
 
 void gfCamera::init() {
     unkFC = 0;
@@ -226,6 +228,12 @@ static inline void cameraViewport(nw4r::g3d::Camera* camera, float x, float y, f
     camera->SetViewportZRange(nearZ, farZ);
 }
 
+// HYPOTHESIS: radians to degrees with 180/pi rounded from double precision (0x42652EE1), as in cs_motion_path.cpp;
+// mtConvRadToDeg of mt_trig.h rounds through the float M_PI (0x42652EE0).
+static inline float radToDeg(float rad) {
+    return rad * 57.29578f;
+}
+
 void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) const {
     gfCamera adjusted = *this;
     Vec3f center;
@@ -240,7 +248,7 @@ void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) const {
     adjusted.calc();
     nw4r::g3d::Camera::PostureInfo posture;
     posture.tp = nw4r::g3d::Camera::POSTURE_AIM;
-    posture.cameraTwist = mtConvRadToDeg(-m_roll);
+    posture.cameraTwist = radToDeg(-m_roll);
     if (unkFC == 0) {
         Vec3f target = adjusted.m_targetPos;
         target = target + m_targetOffset;
@@ -253,7 +261,7 @@ void gfCamera::setNwCamera(nw4r::g3d::Camera* camera) const {
     camera->SetPosture(posture);
     cameraViewport(camera, m_viewportX, m_viewportY, m_viewportWidth, m_viewportHeight, m_viewportNear, m_viewportFar);
     camera->SetScissor(m_scissorX, m_scissorY, m_scissorWidth, m_scissorHeight);
-    if (m_projectionType == Projection_Perspective) camera->SetPerspective(mtConvRadToDeg(m_fovY), m_aspect, m_near, m_far);
+    if (m_projectionType == Projection_Perspective) camera->SetPerspective(radToDeg(m_fovY), m_aspect, m_near, m_far);
     else camera->SetOrtho(m_orthoTop, m_orthoBottom, m_orthoLeft, m_orthoRight, m_near, m_far);
 }
 
@@ -338,32 +346,145 @@ void gfCamera::renderDebug() const {
     float size = 10.0f;
     Vec3f position = target;
     GXBegin(GX_LINES, GX_VTXFMT1, 6);
-    WGPIPE.f = position.m_x; WGPIPE.f = position.m_y + size; WGPIPE.f = position.m_z; WGPIPE.ui = 0x00FF00FF;
-    WGPIPE.f = position.m_x; WGPIPE.f = position.m_y - size; WGPIPE.f = position.m_z; WGPIPE.ui = 0x00FF00FF;
-    WGPIPE.f = position.m_x + size; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z; WGPIPE.ui = 0xFF0000FF;
-    WGPIPE.f = position.m_x - size; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z; WGPIPE.ui = 0xFF0000FF;
-    WGPIPE.f = position.m_x; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z + size; WGPIPE.ui = 0x0000FFFF;
-    WGPIPE.f = position.m_x; WGPIPE.f = position.m_y; WGPIPE.f = position.m_z - size; WGPIPE.ui = 0x0000FFFF;
+    // MATCH-ONLY: the offset coordinates reload separately from the unchanged coordinates.
+    const float& x = position.m_x;
+    const float& y = position.m_y;
+    const float& z = position.m_z;
+    GXPosition3f32(position.m_x, y + size, position.m_z);
+    GXColor1u32(0x00FF00FF);
+    GXPosition3f32(position.m_x, y - size, position.m_z);
+    GXColor1u32(0x00FF00FF);
+    GXPosition3f32(x + size, position.m_y, position.m_z);
+    GXColor1u32(0xFF0000FF);
+    GXPosition3f32(x - size, position.m_y, position.m_z);
+    GXColor1u32(0xFF0000FF);
+    GXPosition3f32(position.m_x, position.m_y, z + size);
+    GXColor1u32(0x0000FFFF);
+    GXPosition3f32(position.m_x, position.m_y, z - size);
+    GXColor1u32(0x0000FFFF);
 }
 
 // A point with w = 1, as the projections below lay it out on the stack.
-struct Position4 { float x, y, z, w; };
+// HYPOTHESIS: a homogeneous position; only the projections of this unit use it.
+struct Position4 {
+    float x, y, z, w;
+
+    Position4() { }
+    Position4(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) { }
+    Position4& operator=(const Position4& v) {
+        x = v.x;
+        y = v.y;
+        z = v.z;
+        w = v.w;
+        return *this;
+    }
+};
+
+// out = (point, 1) * m: the point as a row vector times a transposed projection matrix.
+// BYTES: hand-written paired-single code (MWCC only makes ps_* from asm), like mtSplineMul in mt_spline.cpp.
+static inline void mulPoint(register Position4* out, register const Position4* v, register const float (*m)[4]) {
+    register float vXY, vZ, outXY, outZW, rowXY, rowZW;
+    // clang-format off
+    asm {
+        psq_l     rowXY, 0x00(m), 0, 0
+        psq_l     rowZW, 0x08(m), 0, 0
+        psq_l     vXY, Position4.x(v), 0, 0
+        ps_muls0  outXY, rowXY, vXY
+        ps_muls0  outZW, rowZW, vXY
+        psq_l     rowXY, 0x10(m), 0, 0
+        psq_l     rowZW, 0x18(m), 0, 0
+        ps_madds1 outXY, rowXY, vXY, outXY
+        ps_madds1 outZW, rowZW, vXY, outZW
+        psq_l     vZ, Position4.z(v), 1, 0
+        psq_l     rowXY, 0x20(m), 0, 0
+        psq_l     rowZW, 0x28(m), 0, 0
+        ps_madds0 outXY, rowXY, vZ, outXY
+        ps_madds0 outZW, rowZW, vZ, outZW
+        psq_l     rowXY, 0x30(m), 0, 0
+        psq_l     rowZW, 0x38(m), 0, 0
+        ps_add    outXY, outXY, rowXY
+        ps_add    outZW, outZW, rowZW
+        psq_st    outXY, Position4.x(out), 0, 0
+        psq_st    outZW, Position4.z(out), 0, 0
+    }
+    // clang-format on
+}
+
+// The same product for fn_8001A194.
+// MATCH-ONLY: a copy of mulPoint with the point's two halves declared the other way round; one order of the variables
+// gives the registers of calcProjection3Dto2D, the other those of fn_8001A194, and none of the orders tried gives both.
+static inline void mulPointZFirst(register Position4* out, register const Position4* v, register const float (*m)[4]) {
+    register float vZ, vXY, outXY, outZW, rowXY, rowZW;
+    // clang-format off
+    asm {
+        psq_l     rowXY, 0x00(m), 0, 0
+        psq_l     rowZW, 0x08(m), 0, 0
+        psq_l     vXY, Position4.x(v), 0, 0
+        ps_muls0  outXY, rowXY, vXY
+        ps_muls0  outZW, rowZW, vXY
+        psq_l     rowXY, 0x10(m), 0, 0
+        psq_l     rowZW, 0x18(m), 0, 0
+        ps_madds1 outXY, rowXY, vXY, outXY
+        ps_madds1 outZW, rowZW, vXY, outZW
+        psq_l     vZ, Position4.z(v), 1, 0
+        psq_l     rowXY, 0x20(m), 0, 0
+        psq_l     rowZW, 0x28(m), 0, 0
+        ps_madds0 outXY, rowXY, vZ, outXY
+        ps_madds0 outZW, rowZW, vZ, outZW
+        psq_l     rowXY, 0x30(m), 0, 0
+        psq_l     rowZW, 0x38(m), 0, 0
+        ps_add    outXY, outXY, rowXY
+        ps_add    outZW, outZW, rowZW
+        psq_st    outXY, Position4.x(out), 0, 0
+        psq_st    outZW, Position4.z(out), 0, 0
+    }
+    // clang-format on
+}
+
+// out = v / v.w. BYTES: paired-single asm as above; the divisor and its reciprocal share one variable.
+static inline void divideByW(register Position4* out, register const Position4* v) {
+    register float scale, xy, zw;
+    scale = v->w;
+    scale = 1.0f / scale;
+    // clang-format off
+    asm {
+        psq_l    xy, Position4.x(v), 0, 0
+        psq_l    zw, Position4.z(v), 0, 0
+        ps_muls0 xy, xy, scale
+        ps_muls0 zw, zw, scale
+        psq_st   xy, Position4.x(out), 0, 0
+        psq_st   zw, Position4.z(out), 0, 0
+    }
+    // clang-format on
+}
 
 void gfCamera::calcProjection3Dto2D(const Vec3f* world, Vec2f* screen) {
-    Mtx44 projection, transposed;
-    if (m_projectionType == Projection_Perspective) C_MTXPerspective(projection, m_fovY * 57.29578f, m_aspect, m_near, m_far);
-    else C_MTXOrtho(projection, 224.0f, -224.0f, -320.0f, 320.0f, m_near, m_far);
+    Matrix view(true);
+    Mtx44 transposed;
+    Mtx44 projection;
+    if (m_projectionType == Projection_Perspective) {
+        C_MTXPerspective(projection, m_fovY * 57.29578f, m_aspect, m_near, m_far);
+    } else {
+        C_MTXOrtho(projection, 224.0f, -224.0f, -320.0f, 320.0f, m_near, m_far);
+    }
     fn_8003F898(projection, transposed);
-    const Matrix view(reinterpret_cast<Matrix*>(m_view));
-    Position4 position;
-    position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
-    view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
-    float cx = transposed[0][0] * position.x + transposed[1][0] * position.y + transposed[2][0] * position.z + transposed[3][0];
-    float cy = transposed[0][1] * position.x + transposed[1][1] * position.y + transposed[2][1] * position.z + transposed[3][1];
-    float cw = transposed[0][3] * position.x + transposed[1][3] * position.y + transposed[2][3] * position.z + transposed[3][3];
-    float invW = 1.0f / cw;
-    screen->m_x = (cx * invW + 1.0f) * (0.5f * m_viewportWidth);
-    screen->m_y = (1.0f - cy * invW) * (0.5f * m_viewportHeight);
+    view = *reinterpret_cast<const Matrix*>(m_view);
+    float z = world->m_z;
+    float y = world->m_y;
+    float x = world->m_x;
+    Position4 position(x, y, z, 1.0f);
+    static_cast<const Matrix&>(view).mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
+    Position4 clip;
+    mulPoint(&clip, &position, transposed);
+    Position4 scaled;
+    divideByW(&scaled, &clip);
+    clip = scaled;
+    clip.x += 1.0f;
+    clip.y = 1.0f - clip.y;
+    clip.x *= (0.5f * m_viewportWidth);
+    clip.y *= (0.5f * m_viewportHeight);
+    screen->m_x = clip.x;
+    screen->m_y = clip.y;
 }
 
 // These tests deliberately use abs(depth), ignore near/far, and accept spheres behind the eye.
@@ -475,21 +596,31 @@ void gfCameraManager::setAspectRatio(int mode) {
 // Map name: gfProjection. Projects a world position to 640x480 screen coordinates, origin at the top left.
 extern "C" void fn_8001A194(int index, const Vec3f* world, Vec3f* screen) {
     gfCamera* camera = &gfCameraManager::getManager()->m_cameras[index];
-    Mtx44 projection, transposed;
-    if (camera->m_projectionType == gfCamera::Projection_Perspective)
+    Matrix view(true);
+    Mtx44 transposed;
+    Mtx44 projection;
+    if (camera->m_projectionType == gfCamera::Projection_Perspective) {
         C_MTXPerspective(projection, 57.29578f * camera->m_fovY, camera->m_aspect, camera->m_near, camera->m_far);
-    else C_MTXOrtho(projection, 224.0f, -224.0f, -320.0f, 320.0f, camera->m_near, camera->m_far);
+    } else {
+        C_MTXOrtho(projection, 224.0f, -224.0f, -320.0f, 320.0f, camera->m_near, camera->m_far);
+    }
     fn_8003F898(projection, transposed);
-    const Matrix view(reinterpret_cast<Matrix*>(camera->m_view));
-    Position4 position;
-    position.x = world->m_x; position.y = world->m_y; position.z = world->m_z; position.w = 1.0f;
-    view.mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
-    float clipX = transposed[0][0] * position.x + transposed[1][0] * position.y + transposed[2][0] * position.z + transposed[3][0];
-    float clipY = transposed[0][1] * position.x + transposed[1][1] * position.y + transposed[2][1] * position.z + transposed[3][1];
-    float clipZ = transposed[0][2] * position.x + transposed[1][2] * position.y + transposed[2][2] * position.z + transposed[3][2];
-    float clipW = transposed[0][3] * position.x + transposed[1][3] * position.y + transposed[2][3] * position.z + transposed[3][3];
-    float invW = 1.0f / clipW;
-    screen->m_x = (clipX * invW + 1.0f) * 320.0f;
-    screen->m_y = (1.0f - clipY * invW) * 240.0f;
-    screen->m_z = clipZ * invW;
+    view = *reinterpret_cast<const Matrix*>(camera->m_view);
+    float z = world->m_z;
+    float y = world->m_y;
+    float x = world->m_x;
+    Position4 position(x, y, z, 1.0f);
+    static_cast<const Matrix&>(view).mulPos(reinterpret_cast<const Vec3f*>(&position), reinterpret_cast<Vec3f*>(&position));
+    Position4 clip;
+    mulPointZFirst(&clip, &position, transposed);
+    Position4 scaled;
+    divideByW(&scaled, &clip);
+    clip = scaled;
+    clip.x += 1.0f;
+    clip.y = 1.0f - clip.y;
+    clip.x *= 320.0f;
+    clip.y *= 240.0f;
+    screen->m_x = clip.x;
+    screen->m_y = clip.y;
+    screen->m_z = clip.z;
 }

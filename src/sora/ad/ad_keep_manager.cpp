@@ -664,14 +664,7 @@ extern "C" void fn_8015A7DC(Obj* self, f32 step) {
 }
 }
 
-struct _FILE;
-typedef struct _FILE FILE;
-extern "C" void abort();
-extern "C" int fprintf(FILE* file, const char* format, ...);
-// HYPOTHESIS: stderr is the third entry of the MSL __files table (0x50 bytes per FILE), as in gf_3d_scene.cpp.
-extern "C" u8 __files[];
-// BYTES: the allocation failure message is the copy in gf_3d_scene's .data, not a string of this unit.
-extern const char lbl_80420714[];
+#include <msl/vector_error.h>
 u32 gmLotCD();
 extern "C" void gmResetBGMIDUseEnable__FUl(u32 id);
 
@@ -700,6 +693,14 @@ struct adBgmListBuffer {
         }
     }
 };
+
+// HYPOTHESIS: std::swap; <algorithm> is not included here.
+template <class T>
+static inline void adSwap(T& a, T& b) {
+    T tmp = a;
+    a = b;
+    b = tmp;
+}
 
 class adBgmIdList;
 static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId);
@@ -736,8 +737,13 @@ static inline void adBgmListError(const char* message) {
 // HYPOTHESIS: MSL vector growth: 60 percent below 0x15555555 elements, 50 percent below 0x2AAAAAAA, else the
 // maximum of 0x3FFFFFFF.
 static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
-    u32 oldCapacity = list->capacity();
-    u32 maxGrow = 0x3FFFFFFF - oldCapacity;
+    u32 maxGrow;
+    u32 newCapacity;
+    u32* newData;
+    u32 oldCount;
+    u32 oldCapacity;
+    oldCapacity = list->capacity();
+    maxGrow = 0x3FFFFFFF - oldCapacity;
     if (maxGrow < 1) {
         adBgmListError("vector length error");
     }
@@ -748,7 +754,6 @@ static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
     if (needed > maxGrow) {
         adBgmListError("vector length error");
     }
-    u32 newCapacity;
     if (oldCapacity < 0x15555555) {
         growFast = (oldCapacity + 1) * 3 / 5;
         newCapacity = oldCapacity + adBgmListMax(growFast, needed);
@@ -761,29 +766,26 @@ static inline void adBgmListGrow(adBgmIdList* list, u32 bgmId) {
     if (newCapacity > 0x3FFFFFFF) {
         adBgmListError("vector length error");
     }
-    u32* newData = static_cast<u32*>(operator new(newCapacity * 4));
+    newData = static_cast<u32*>(operator new(newCapacity * 4));
     if (newData == NULL) {
-        adBgmListError(lbl_80420714);
+        std::__vector_alloc_error();
     }
     buffer.m_offset = list->m_size;
-    buffer.m_capacity = newCapacity;
-    *(newData + list->m_size + buffer.m_count) = bgmId;
     buffer.m_data = newData;
+    *(buffer.m_data + buffer.m_offset + buffer.m_count) = bgmId;
+    buffer.m_capacity = newCapacity;
     buffer.m_count++;
-    u32* begin = list->m_data;
-    u32 oldCount = (begin + list->m_size) - begin;
-    buffer.m_offset = list->m_size - oldCount;
-    memcpy(newData + buffer.m_offset, begin, oldCount * 4);
+    u32*& data = list->m_data;
+    u32* begin = data;
+    u32* const& end = begin + list->m_size;
+    oldCount = end - begin;
+    buffer.m_offset -= oldCount;
+    memcpy(buffer.m_data + buffer.m_offset, begin, oldCount * 4);
     memset(begin, 0, oldCount * 4);
-    u32 addedCount = buffer.m_count;
-    u32* oldData = list->m_data;
-    u32 oldCapacityValue = list->m_capacity;
-    u32 bufferCapacity = buffer.m_capacity;
-    list->m_data = newData;
-    list->m_capacity = bufferCapacity;
-    buffer.m_capacity = oldCapacityValue;
-    buffer.m_data = oldData;
-    list->m_size = addedCount + oldCount;
+    buffer.m_count += oldCount;
+    adSwap(list->m_capacity, buffer.m_capacity);
+    adSwap(list->m_data, buffer.m_data);
+    list->m_size = buffer.m_count;
     buffer.m_count = 0;
 }
 

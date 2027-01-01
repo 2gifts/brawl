@@ -12,7 +12,6 @@ void ftMarthStatusUniqProcessSpecialLw::initStatus(soModuleAccesser* moduleAcces
     ftKineticEnergyStop& stop = dynamic_cast<ftKineticEnergyStop&>(*moduleAccesser->getKineticModule().getEnergy(3));
     ftKineticEnergyGravity& gravity = dynamic_cast<ftKineticEnergyGravity&>(*moduleAccesser->getKineticModule().getEnergy(1));
     Vec2f sumSpeed = moduleAccesser->getKineticModule().getSumSpeed(soKineticEnergy::AttributeFlag(1));
-    // MATCH-ONLY: copy the returned vector with the original integer-load/store path.
     float speedX = sumSpeed.m_x;
     switch (moduleAccesser->getStatusModule().getStatusKind()) {
     case ftMarthStatus::SpecialLw:

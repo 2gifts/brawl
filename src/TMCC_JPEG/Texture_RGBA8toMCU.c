@@ -42,17 +42,21 @@ static inline int calcY(int r, int g, int b) {
 }
 
 int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
+    int j;
     u16* src;
     u8* pY;
+    int r;
+    u8 g;
+    u8 b;
     u8* pCb;
     u8* pCr;
-    int i, j;
-    int w, h, xEnd, yEnd;
+    int w;
+    int h;
+    int i;
+    int xEnd;
+    int yEnd;
     int tileStride;
-    u32 ar;
     int gb;
-    int r;
-    u8 g, b;
 
     tileStride = (usr->unk48 >> 2) << 1;
     pCb = (u8*)mcu->data + 0x100;
@@ -66,29 +70,25 @@ int fn_8026DCEC(TMCC_McuBuf* mcu, TMCC_UsrParam* usr, int x, int y) {
 
     for (j = y; j < yEnd; j++) {
         for (i = x; i < xEnd; i += 4) {
-            ar = getTexelRGBA8(src, tileStride, i, j, 0);
+            r = getTexelRGBA8(src, tileStride, i, j, 0) & 0xFF;
             gb = getTexelRGBA8(src, tileStride, i, j, 1);
-            r = ar & 0xFF;
             g = gb >> 8;
             b = gb & 0xFF;
             pY[0] = calcY(r, g, b);
             *pCb++ = ((b - pY[0]) * 0x90 + 0x80) >> 8;
             *pCr++ = ((r - pY[0]) * 0xB7 + 0x80) >> 8;
-            ar = getTexelRGBA8(src, tileStride, i + 1, j, 0);
+            r = getTexelRGBA8(src, tileStride, i + 1, j, 0) & 0xFF;
             gb = getTexelRGBA8(src, tileStride, i + 1, j, 1);
-            r = ar & 0xFF;
             g = gb >> 8;
             b = gb & 0xFF;
             pY[1] = calcY(r, g, b);
-            ar = getTexelRGBA8(src, tileStride, i + 2, j, 0);
+            r = getTexelRGBA8(src, tileStride, i + 2, j, 0) & 0xFF;
             gb = getTexelRGBA8(src, tileStride, i + 2, j, 1);
-            r = ar & 0xFF;
             g = gb >> 8;
             b = gb & 0xFF;
             pY[2] = calcY(r, g, b);
-            ar = getTexelRGBA8(src, tileStride, i + 3, j, 0);
+            r = getTexelRGBA8(src, tileStride, i + 3, j, 0) & 0xFF;
             gb = getTexelRGBA8(src, tileStride, i + 3, j, 1);
-            r = ar & 0xFF;
             g = gb >> 8;
             b = gb & 0xFF;
             pY[3] = calcY(r, g, b);

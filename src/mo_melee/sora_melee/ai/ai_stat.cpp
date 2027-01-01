@@ -279,23 +279,42 @@ void initUniqStatusTable() {
 
 } // namespace aistat
 
-// TODO: clean up, give variables real names
-namespace jj_207364 {
-extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
-{
-    if (a == 0x16 && f >= 3.0f) {
+// Two statuses (0x11A of the kinds 10 and 26) have no hit to look up.
+static inline bool isCheckHit(const aiStat* stat) {
+    bool checkHit = true;
+    switch (stat->m_chrKind) {
+    case 10:
+        switch (stat->m_status) {
+        case 0x11a:
+            checkHit = false;
+            break;
+        }
+        break;
+    case 26:
+        switch (stat->m_status) {
+        case 0x11a:
+            checkHit = false;
+            break;
+        }
+        break;
+    }
+    return checkHit;
+}
+// The AI's classification of the statuses that belong to one fighter (0 = none), asked for when the common table has none.
+extern "C" int fn_27_207364(int status, unsigned int chrKind, int motionKind, float frame) {
+    if (status == 0x16 && frame >= 3.0f) {
         return 1;
     }
-    switch (b) {
+    switch (chrKind) {
     case 0:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
             return 0x12;
         }
         break;
     case 1:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
         case 0x115:
@@ -330,7 +349,7 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         }
         break;
     case 2:
-        switch (a) {
+        switch (status) {
         case 0x118:
             return 0x12;
         case 0x114:
@@ -339,7 +358,7 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         }
         break;
     case 41:
-        switch (a) {
+        switch (status) {
         case 0x118:
             return 0x12;
         case 0x114:
@@ -348,7 +367,7 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         }
         break;
     case 3:
-        switch (a) {
+        switch (status) {
         case 0x114:
             return 0x12;
         case 0x112:
@@ -358,7 +377,7 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         }
         break;
     case 4:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x115:
         case 0x119:
@@ -373,7 +392,7 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         }
         break;
     case 5:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
         case 0x115:
@@ -382,58 +401,58 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x117:
             return 0x14;
         }
-        if (a >= 0x117 && a <= 0x1ba) {
+        if (status >= 0x117 && status <= 0x1ba) {
             return 0x12;
         }
         break;
     case 6:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
         case 0x115:
             return 0x12;
         }
-        if (a >= 0x117 && a <= 0x11c) {
+        if (status >= 0x117 && status <= 0x11c) {
             return 0x12;
         }
         break;
     case 19:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
         case 0x115:
             return 0x12;
         }
-        if (a >= 0x117 && a <= 0x119) {
+        if (status >= 0x117 && status <= 0x119) {
             return 0x12;
         }
         break;
     case 44:
-        switch (a) {
+        switch (status) {
         case 0x112:
         case 0x113:
         case 0x114:
         case 0x115:
             return 0x12;
         }
-        if (a >= 0x117 && a <= 0x11c) {
+        if (status >= 0x117 && status <= 0x11c) {
             return 0x12;
         }
         break;
     case 7:
-        switch (a) {
+        switch (status) {
         case 0x114:
             return 0x12;
         case 0x113:
         case 0x119:
             return 0x13;
         }
-        if (a >= 0x117 && a <= 0x11c) {
+        if (status >= 0x117 && status <= 0x11c) {
             return 0x12;
         }
         break;
     case 8:
-        switch (a) {
+        switch (status) {
         case 0x114:
         case 0x115:
             return 0x12;
@@ -441,18 +460,18 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x117:
             return 0x13;
         }
-        if (a >= 0x117 && a <= 0x11b) {
+        if (status >= 0x117 && status <= 0x11b) {
             return 0x12;
         }
         break;
     case 9:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x115:
             return 0x12;
         case 0x112:
         case 0x117:
-            if (f < 43.0f) {
+            if (frame < 43.0f) {
                 return 0x13;
             }
             return 0x12;
@@ -461,18 +480,18 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x11a:
             return 0x14;
         }
-        if (a >= 0x117 && a <= 0x11c) {
+        if (status >= 0x117 && status <= 0x11c) {
             return 0x12;
         }
         break;
     case 20:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x115:
             return 0x12;
         case 0x112:
         case 0x117:
-            if (f < 60.0f) {
+            if (frame < 60.0f) {
                 return 0x13;
             }
             return 0x12;
@@ -481,61 +500,61 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x11d:
             return 0x14;
         }
-        if (a >= 0x117 && a <= 0x11f) {
+        if (status >= 0x117 && status <= 0x11f) {
             return 0x12;
         }
         break;
     case 10:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x11a:
             return 0x12;
         }
         break;
     case 26:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x11a:
             return 0x12;
         }
         break;
     case 11:
-        switch (a) {
+        switch (status) {
         case 0x114:
         case 0x115:
             return 0x12;
         case 0x113:
             return 0x14;
         }
-        if (a >= 0x11c && a <= 0x121) {
+        if (status >= 0x11c && status <= 0x121) {
             return 0x14;
         }
-        if (a >= 0x117 && a <= 0x11b) {
+        if (status >= 0x117 && status <= 0x11b) {
             return 0x12;
         }
         break;
     case 48:
-        switch (a) {
+        switch (status) {
         case 0x114:
         case 0x115:
             return 0x12;
         case 0x113:
             return 0x14;
         }
-        if (a >= 0x11c && a <= 0x121) {
+        if (status >= 0x11c && status <= 0x121) {
             return 0x14;
         }
-        if (a >= 0x117 && a <= 0x11b) {
+        if (status >= 0x117 && status <= 0x11b) {
             return 0x12;
         }
         break;
     case 12:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
             return 0x12;
         case 0x11e:
-            switch (c) {
+            switch (motionKind) {
             case 0x62:
             case 0x63:
             case 0x64:
@@ -545,18 +564,18 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
             }
             break;
         }
-        if (a >= 0x117 && a <= 0x11c) {
+        if (status >= 0x117 && status <= 0x11c) {
             return 0x12;
         }
         break;
     case 13:
-        switch (a) {
+        switch (status) {
         case 0x112:
             return 0x12;
         }
         break;
     case 14:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
             return 0x12;
@@ -564,22 +583,22 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x117:
             return 0x13;
         }
-        if (a >= 0x11a && a <= 0x11d) {
+        if (status >= 0x11a && status <= 0x11d) {
             return 0x12;
         }
         break;
     case 15:
     case 16:
-        switch (a) {
+        switch (status) {
         case 0x113:
             return 0x12;
         }
         break;
     case 17:
-        if (a >= 0x117 && a <= 0x11c) {
+        if (status >= 0x117 && status <= 0x11c) {
             return 0x12;
         }
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
             return 0x12;
@@ -589,7 +608,7 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         }
         break;
     case 34:
-        switch (a) {
+        switch (status) {
         case 0x114:
             return 0x12;
         case 0x112:
@@ -598,23 +617,23 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x11a:
             return 0x13;
         }
-        if (a >= 0x117 && a <= 0x120) {
+        if (status >= 0x117 && status <= 0x120) {
             return 0x12;
         }
         break;
     case 18:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
             return 0x12;
         }
-        if (a >= 0x117 && a <= 0x118) {
+        if (status >= 0x117 && status <= 0x118) {
             return 0x12;
         }
         break;
     case 21:
     case 49:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
         case 0x115:
@@ -623,32 +642,32 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x117:
             return 0x14;
         }
-        if (a >= 0x117 && a <= 0x12f) {
+        if (status >= 0x117 && status <= 0x12f) {
             return 0x12;
         }
         break;
     case 22:
-        switch (a) {
+        switch (status) {
         case 0x112:
         case 0x113:
         case 0x114:
             return 0x12;
         }
-        if (a >= 0x117 && a <= 0x11e) {
+        if (status >= 0x117 && status <= 0x11e) {
             return 0x12;
         }
         break;
     case 23:
-        switch (a) {
+        switch (status) {
         case 0x113:
             return 0x12;
         }
-        if (a >= 0x11b && a <= 0x11c) {
+        if (status >= 0x11b && status <= 0x11c) {
             return 0x12;
         }
         break;
     case 24:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
         case 0x11b:
@@ -657,13 +676,13 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         }
         break;
     case 25:
-        switch (a) {
+        switch (status) {
         case 0x114:
             return 0x12;
         }
         break;
     case 27:
-        switch (a) {
+        switch (status) {
         case 0x114:
             return 0x12;
         case 0x117:
@@ -672,42 +691,42 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x11b:
             return 0x14;
         }
-        if (a >= 0x11b && a <= 0x129) {
+        if (status >= 0x11b && status <= 0x129) {
             return 0x12;
         }
         break;
     case 29:
-        switch (a) {
+        switch (status) {
         case 0x114:
             return 0x12;
         }
         break;
     case 30:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
             return 0x12;
         case 0x112:
         case 0x117:
         case 0x118:
-            return c == 0x1d1 ? 0x12 : 0;
+            return motionKind == 0x1d1 ? 0x12 : 0;
         }
-        if (a >= 0x119 && a <= 0x11c) {
+        if (status >= 0x119 && status <= 0x11c) {
             return 0x12;
         }
         break;
     case 31:
-        switch (a) {
+        switch (status) {
         case 0x112:
         case 0x114:
             return 0x12;
         }
-        if (a >= 0x117 && a <= 0x118) {
+        if (status >= 0x117 && status <= 0x118) {
             return 0x12;
         }
         break;
     case 32:
-        switch (a) {
+        switch (status) {
         case 0x114:
         case 0x115:
         case 0x137:
@@ -716,17 +735,17 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x117:
             return 0x14;
         }
-        if (a >= 0x117 && a <= 0x128) {
+        if (status >= 0x117 && status <= 0x128) {
             return 0x12;
         }
-        if (a >= 0x12a && a <= 0x12e) {
+        if (status >= 0x12a && status <= 0x12e) {
             return 0x12;
         }
         break;
     case 33:
-        switch (a) {
+        switch (status) {
         case 0x113:
-            if (f < 10.0f) {
+            if (frame < 10.0f) {
                 return 0x14;
             }
             return 0x12;
@@ -735,12 +754,12 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x118:
             return 0x13;
         }
-        if (a >= 0x117 && a <= 0x11a) {
+        if (status >= 0x117 && status <= 0x11a) {
             return 0x12;
         }
         break;
     case 35:
-        switch (a) {
+        switch (status) {
         case 0x112:
         case 0x113:
             return 0x12;
@@ -748,12 +767,12 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x11b:
             return 0x13;
         }
-        if (a >= 0x117 && a <= 0x118) {
+        if (status >= 0x117 && status <= 0x118) {
             return 0x12;
         }
         break;
     case 37:
-        switch (a) {
+        switch (status) {
         case 0x113:
         case 0x114:
         case 0x115:
@@ -763,12 +782,12 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x118:
             return 0x13;
         }
-        if (a >= 0x117 && a <= 0x11d) {
+        if (status >= 0x117 && status <= 0x11d) {
             return 0x12;
         }
         break;
     case 47:
-        switch (a) {
+        switch (status) {
         case 0x112:
         case 0x125:
             return 0x12;
@@ -778,13 +797,12 @@ extern "C" int fn_27_207364(int a, unsigned int b, int c, float f)
         case 0x124:
             return 0x13;
         }
-        if (a >= 0x117 && a <= 0x122) {
+        if (status >= 0x117 && status <= 0x122) {
             return 0x12;
         }
         break;
     }
     return 0;
-}
 }
 
 void aiStat::init(int chrIdx, int chrKind, aiInput* input, int unk) {
@@ -866,13 +884,11 @@ void aiStat::update(int preparing) {
         set_floor_info(NULL);
         return;
     }
-    // MATCH-ONLY: the module pointers are declared here, in the order of their registers, and read directly.
     Fighter* fighter = NULL;
     soModuleAccesser* acc;
     soWorkManageModule* work;
     soPostureModule* posture;
     soGroundModule* ground;
-    soItemManageModule* item;
     soKineticModule* kinetic;
     aiWeaponMgr* weapons;
     m_flags = 0x8000;
@@ -961,7 +977,7 @@ void aiStat::update(int preparing) {
     float frame = motion.getFrame();
     int motionKind = motion.getKind();
     if (m_situation == 0) {
-        m_situation = jj_207364::fn_27_207364(m_status, m_chrKind, motionKind, frame);
+        m_situation = fn_27_207364(m_status, m_chrKind, motionKind, frame);
     }
     if (motionKind == 0xa9) {
         m_flags |= 0x1400000;
@@ -1022,14 +1038,13 @@ void aiStat::update(int preparing) {
     m_unkD0 = owner->getStockCount();
     m_unkDC = work->getFloat(0x11000003);
     int spent = work->getInt(0x10000001);
-    // Nana reads Popo's parameters. BYTES: the original converts the kind in an inlined switch in the argument
-    // (beq / b); the conditional gives the same order with one branch less. It is the only difference left here.
-    ftKind kind = static_cast<ftKind>(m_chrKind);
-    m_unkA8 = g_ftCommonDataAccesser.getParam(kind != Fighter_Nana ? kind : (kind = Fighter_Popo))->unk60 - spent;
+    // Nana reads Popo's parameters.
+    const ftKind& kind = static_cast<ftKind>(m_chrKind);
+    m_unkA8 = g_ftCommonDataAccesser.getParam(kind != Fighter_Nana ? kind : Fighter_Popo)->unk60 - spent;
     if (manager->unk6c_80 && fighter->unk138_loupeDamage) {
         m_flags |= 0x10000;
     }
-    item = acc->m_enumerationStart->m_itemManageModule;
+    soItemManageModule* item = acc->m_enumerationStart->m_itemManageModule;
     if (manager->m_isStamina) {
         if (work->isFlag(0x12000018)) {
             m_flags |= 0x8000;
@@ -2179,24 +2194,7 @@ void aiStat::update(int preparing) {
     if (m_situation != 0x12 && m_status != 0x76) {
         m_unk4 = 0;
     } else {
-        bool checkHit = true;
-        const int& chrKind = m_chrKind; // MATCH-ONLY: the reference makes searchAtkData below load the kind again.
-        switch (chrKind) {
-        case 10:
-            switch (m_status) {
-            case 0x11a:
-                checkHit = false;
-                break;
-            }
-            break;
-        case 26:
-            switch (m_status) {
-            case 0x11a:
-                checkHit = false;
-                break;
-            }
-            break;
-        }
+        bool checkHit = isCheckHit(this);
         if (checkHit) {
             tag_AI_ATK_DATA* atk = static_cast<tag_AI_ATK_DATA*>(g_aiMgr->searchAtkData(m_chrKind, motionKind));
             switch (m_status) {

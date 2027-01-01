@@ -17,6 +17,11 @@ public:
     // the default values.
     soMotionChangeParam(int kind = -1, float frame = 0.0f, float rate = 1.0f, bool a = false, bool b = false, bool c = false, bool d = false) :
         m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) { }
+#elif defined(SO_MOTION_CHANGE_PARAM_CTOR_IN_CLASS)
+    soMotionChangeParam() {}
+    // The whole constructor in the class, without the default values of the motion module's form.
+    soMotionChangeParam(int kind, float frame, float rate, bool a, bool b, bool c, bool d) :
+        m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) { }
 #else
     soMotionChangeParam() {}
     soMotionChangeParam(int, float, float, bool, bool, bool, bool);

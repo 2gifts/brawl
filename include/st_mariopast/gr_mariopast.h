@@ -9,11 +9,22 @@
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <st_mariopast/nw4r_scnproc.h>
 #include <snd/snd_3d_generator.h>
+#ifdef GR_UNIT_CLASS_FIRST // BYTES: the unit includes the so/yk classes itself, in the original's order (opt-in)
+#include <so/collision/templates/so_collision_hit_data.h>
+#else
 #include <so/collision/so_collision_hit_part.h>
+#endif
 #include <types.h>
+#ifdef GR_UNIT_CLASS_FIRST
+class Yakumono;
+struct ykDataGroup;
+struct ykData;
+struct stMarioPastBlockDt;
+#else
 #include <yk/yakumono.h>
 
 #include <st_mariopast/st_mariopast.h>
+#endif
 
 class grCollisionJoint;
 class grCollStatus;

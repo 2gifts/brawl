@@ -9,7 +9,7 @@
 class soResourceIdAccesser : public soNullable {
 public:
     soResourceIdAccesser(bool isNull) : soNullable(isNull) { }
-#if defined(SO_BUILDER_HELPERS_WEAK) || defined(FT_LINK_ORDER) || defined(SO_RESOURCE_ID_ACCESSER_DTOR_WEAK)
+#if defined(SO_BUILDER_HELPERS_WEAK) || (defined(FT_LINK_ORDER) && !defined(IT_RESOURCE_ACCESSER_DTOR_INLINE)) || defined(SO_RESOURCE_ID_ACCESSER_DTOR_WEAK)
     // BYTES: soResourceIdAccesserImpl's destructor calls this one, a weak copy of the Enemy unit (the fighter units
     // define it in their .cpp).
     virtual ~soResourceIdAccesser() __attribute__((never_inline)) { }
@@ -22,14 +22,9 @@ public:
     virtual void setAnmResId(u32 id) { }
     virtual void setMdlResId(u32 id) { }
     virtual void setTexResId(u32 id) { }
-#ifdef SO_RESOURCE_ID_INDEX_ARG_U32
-    // MATCH-ONLY (Weapon::attachInstance): the weapon passes its 32-bit index arguments on without narrowing them.
+    // HYPOTHESIS: the native index arguments are 32-bit (Weapon::attachInstance, BaseItem and ftPopo::postCreate pass them unnarrowed).
     virtual void setMdlResIndex(u32 idx) { }
     virtual void setTexResIndex(u32 idx) { }
-#else
-    virtual void setMdlResIndex(u16 idx) { }
-    virtual void setTexResIndex(u16 idx) { }
-#endif
     virtual u32 getTexResId() = 0;
     virtual u32 getTexResIndex() { return 0; }
     virtual u32 getMdlResId() const = 0;
@@ -69,13 +64,8 @@ public:
     virtual void setAnmResId(u32 id) { m_anmResId = id; }
     virtual void setMdlResId(u32 id) { m_mdlResId = id; }
     virtual void setTexResId(u32 id) { m_texResId = id; }
-#ifdef SO_RESOURCE_ID_INDEX_ARG_U32
     virtual void setMdlResIndex(u32 idx) { m_mdlResIndex = idx; }
     virtual void setTexResIndex(u32 idx) { m_texResIndex = idx; }
-#else
-    virtual void setMdlResIndex(u16 idx) { m_mdlResIndex = idx; }
-    virtual void setTexResIndex(u16 idx) { m_texResIndex = idx; }
-#endif
     virtual u32 getTexResId() { return m_texResId; }
     virtual u32 getTexResIndex() { return m_texResIndex; }
     virtual u32 getMdlResId() const { return m_mdlResId; }

@@ -90,14 +90,36 @@ void gfArea::debugDrawImp() {
     }
 }
 
+// Widens the corners of a box (min, max) so that it contains the point.
+// BYTES: ps_sub + ps_sel; MWCC has no paired-single intrinsics, see mt/mt_ps_minmax.h.
+static inline void widenBox(register const Vec2f* point, register Vec2f* min, register Vec2f* max) {
+    register float diffMax, pointPair, diffMin, minPair, maxPair;
+    // clang-format off
+    asm {
+        psq_l minPair, 0(min), 0, 0
+        psq_l maxPair, 0(max), 0, 0
+        psq_l pointPair, 0(point), 0, 0
+        ps_sub diffMin, pointPair, minPair
+        ps_sub diffMax, pointPair, maxPair
+        ps_sel minPair, diffMin, minPair, pointPair
+        ps_sel maxPair, diffMax, pointPair, maxPair
+        psq_st minPair, 0(min), 0, 0
+        psq_st maxPair, 0(max), 0, 0
+    }
+    // clang-format on
+}
+
+// The box around the four corners at the area's position.
 void gfAreaRectangle::update() {
-    Vec2f v0 = m_vertices[0] + m_pos;
-    Vec2f v1 = m_vertices[1] + m_pos;
-    Vec2f v2 = m_vertices[2] + m_pos;
-    Vec2f v3 = m_vertices[3] + m_pos;
-    Vec2f min = v0;
-    Vec2f max = v0;
-    if (v1.m_x < min.m_x) min.m_x = v1.m_x;
+    Vec2f min;
+    Vec2f max;
+    Vec2f pos = m_pos;
+    min = pos + m_vertices[0];
+    max = pos + m_vertices[0];
+    for (int i = 1; i < 4; i++) {
+        Vec2f vertex = pos + m_vertices[i];
+        widenBox(&vertex, &min, &max);
+    }
     m_aabBox.m_unk1 = min.m_x;
     m_aabBox.m_unk2 = min.m_y;
     m_aabBox.m_unk3 = max.m_x;

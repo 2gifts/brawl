@@ -55,7 +55,7 @@ public:
     virtual void changeKinetic(int kineticType, soModuleAccesser* moduleAccesser) SO_INTERFACE_PURE;
     virtual int getKineticType();
     virtual void addSpeed(Vec3f* speed, soModuleAccesser* moduleAccesser) SO_KINETIC_ADD_SPEED_PURE;
-    virtual void addSpeedOutside(soKineticEnergy::OutsideType, Vec3f* speed) SO_KINETIC_ADD_SPEED_PURE;
+    virtual void addSpeedOutside(soKineticEnergy::OutsideType, const Vec3f* speed) SO_KINETIC_ADD_SPEED_PURE;
 };
 static_assert(sizeof(soKineticModule) == 8, "Class is wrong size!");
 

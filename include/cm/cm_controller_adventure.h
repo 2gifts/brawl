@@ -22,6 +22,17 @@ struct cmAdventurePolygonCollection {
     cmAdventurePolygon* m_polygons;
 };
 
+// HYPOTHESIS: how fast the camera follows the subject on each axis: the subject's movement times m_scale, limited to
+// m_min and m_max (the constructor's constants form their own group in the original pool).
+struct cmAdventureMoveRate {
+    Vec3f m_rate;
+    Vec3f m_scale;
+    Vec3f m_min;
+    Vec3f m_max;
+
+    cmAdventureMoveRate();
+};
+
 class cmAdventureController : public gfCameraController {
 public:
 #if defined(ST_ADVENTURE2_IMPL) || defined(CM_ADVENTURE_CONTROLLER_IMPL)
@@ -90,12 +101,7 @@ public:
     float unk98;
     float unk9C;
     cmAdventurePolygonCollection* unkA0;
-    float _A4;
-    float _A8;
-    float _AC;
-    Vec3f _B0;
-    Vec3f _BC;
-    Vec3f _C8;
+    cmAdventureMoveRate m_moveRate;
     float _D4;
     float _D8;
     float _DC;
@@ -145,7 +151,7 @@ public:
     }
 
     cmAdventureController();
-    void searchSubject();
+    void searchSubject() __attribute__((never_inline)); // BYTES: update and resetTarget call it, though it is small enough to inline
     Vec3f getTargetInsteadFighterPosition();
     void setTargetInsteadFighterPosition(Vec3f* pos);
     void updateParam();
@@ -163,7 +169,7 @@ public:
     void setBlownCorrectDamage();
     void setRateOfFlyTimeToDamage();
     void debugUpdate();
-    void setQuakeAtOffset();
+    void setQuakeAtOffset() __attribute__((never_inline)); // BYTES: update calls it, though it is small enough to inline
 };
 
 class cmAdventureFreeController : public cmAdventureController {

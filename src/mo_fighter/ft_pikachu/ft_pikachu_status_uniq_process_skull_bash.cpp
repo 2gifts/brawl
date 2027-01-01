@@ -56,7 +56,8 @@ void ftPikachuStatusUniqProcessSpecialSkullBashHold::initStatus(soModuleAccesser
     }
 }
 
-// MATCH-ONLY: the fighter units are built without inlining of the nw4r FSelect asm helper.
+// BYTES: the fighter units are built without inlining of the nw4r FSelect asm helper (a call results), so the clamp
+// is written with the instruction, as in ft_gkoopa_status_uniq_process_breath.cpp.
 static inline float clampf(register float value, register float low, register float high) {
     register float difference;
     register float bounded;

@@ -227,7 +227,8 @@ void camera(soModuleAccesser* moduleAccesser) {
     cameraModule.addCameraRangeOffset(&offset, 0);
 }
 
-// MATCH-ONLY: same body as the header's MT_VEC3F_MUL_INLINE form, defined here so the weak copy lands after camera.
+// BYTES: same body as the header's MT_VEC3F_MUL_INLINE form, defined here so the weak copy lands after camera (as
+// ft_lucario_status_uniq_process_special_hi.cpp defines Vec2f::length after the rush's execFixPos).
 inline Vec3f Vec3f::operator*(const float c) const {
     Vec3f result;
     Vec3fScale(&result, this, c);

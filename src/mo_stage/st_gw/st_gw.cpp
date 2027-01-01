@@ -33,11 +33,6 @@
 
 stClassInfoImpl<Stages::GW, stGW> stGW::bss_loc_14;
 
-// MATCH-ONLY: the first word of the AI camera controller after its base holds flags of which only the top byte is used here.
-static inline u32* gwCameraFlags() {
-    return reinterpret_cast<u32*>(reinterpret_cast<u8*>(g_cmAIController) + 8);
-}
-
 stGW* stGW::create() {
     return new (Heaps::StageInstance) stGW;
 }
@@ -93,7 +88,7 @@ stGW::stGW() : stMelee("stGW", Stages::GW) {
 
 stGW::~stGW() {
     if (g_cmAIController != NULL) {
-        *gwCameraFlags() = *gwCameraFlags() & 0xFFFFFF;
+        g_cmAIController->unk8 = 0;
     }
     if (m_springData != NULL) {
         delete m_springData;
@@ -904,11 +899,10 @@ void stGW::initStageDataTbl() {
     }
 }
 
-// MATCH-ONLY: the name of a model is at the offset 0x3c of its data.
+// The name of a model (from its resource data), as ground.cpp reads it.
 static inline const char* gwModelName(nw4r::g3d::ResMdl& model) {
-    u8* data = reinterpret_cast<u8*>(model.ptr());
-    s32 offset = *reinterpret_cast<s32*>(data + 0x3C);
-    return offset != 0 ? reinterpret_cast<const char*>(data + offset) : NULL;
+    const nw4r::g3d::ResMdlData& data = model.ref();
+    return data.m_toName != 0 ? reinterpret_cast<const char*>(&data) + data.m_toName : NULL;
 }
 
 // Builds the collision of the steps of the fire scene: 20 steps, every step is one line between two points (the points are

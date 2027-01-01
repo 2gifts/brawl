@@ -281,10 +281,9 @@ extern "C" void fn_8010C0FC(IfAdvGauge* gauge, u32 score) {
         }
         anchor->setFrameNode(length);
         anchor->setFrameVisible(length);
-        // MATCH-ONLY: the pointer into the digit slots reproduces the original's loop induction register.
-        MuObject** digitObjects = &gauge->m_objects[2];
-        for (u32 index = 0; index < length; index++) {
-            objects[index] = digitObjects[index];
+        int slot = 2;
+        for (u32 index = 0; index < length; slot++, index++) {
+            objects[index] = gauge->m_objects[slot];
             sprintf(nodeName, "pos%02d", index);
             model->Remove(objects[index]->m_sceneModel);
             model->PushBack(objects[index]->m_sceneModel, nodeName);
@@ -375,10 +374,9 @@ extern "C" void fn_8010C6C8(IfAdvGauge* gauge, u32 frames) {
         nw4r::g3d::ScnMdlExpand* model = gauge->m_models[5];
         lbl_805A033C->Remove(model);
         lbl_805A033C->PushBack(model, "pos04");
-        // MATCH-ONLY: as in fn_8010C0FC, the pointer into the digit slots reproduces the loop induction register.
-        MuObject** digitObjects = &gauge->m_objects[0x4c];
-        for (index = 0; index < 6; index++) {
-            objects[index] = digitObjects[index];
+        int slot = 0x4c;
+        for (index = 0; index < 6; slot++, index++) {
+            objects[index] = gauge->m_objects[slot];
             sprintf(nodeName, "pos%02d", index);
             model->Remove(objects[index]->m_sceneModel);
             model->PushBack(objects[index]->m_sceneModel, nodeName);
@@ -388,10 +386,11 @@ extern "C" void fn_8010C6C8(IfAdvGauge* gauge, u32 frames) {
         rest -= minutes * 3600;
         int seconds = rest / 60;
         rest -= seconds * 60;
-        // MATCH-ONLY: the original converts the 60 at run time instead of folding it into the float constant.
+        // BYTES: the original converts the 60 at run time (a literal folds into the float constant), as gr_jungle_s's degrees.
         u32 framesPerSecond = 60;
         int hundredths = (int)(100.0f * (float)rest / (float)framesPerSecond);
-        // MATCH-ONLY: the minutes digit reuses the loop counter; that keeps the hundredths digit in the same register.
+        // BYTES: the minutes digit shares the loop counter's variable (the registers follow the variables; distinct locals
+        // 99.77%), as the shared rank variable of ai_act_wait_220150.
         index = minutes % 10;
         objects[5]->setFrameTex((minutes - index) / 10);
         objects[4]->setFrameTex(index);

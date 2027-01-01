@@ -75,7 +75,7 @@ static inline void hkSimpleCollisionResponse_calcContactFrame(const hkContactPoi
     perp.w = 0.0f;
     perp(i1) = n(i2);
     perp(i2) = -n(i1);
-    hkReal lenSq = perp.lengthSquared3();
+    hkSimdReal lenSq = perp.lengthSquared3();
     hkReal invLen = 0.0f;
     if (lenSq != invLen) {
         invLen = hkSimpleCollisionResponse_sqrtInverse(lenSq);
@@ -98,41 +98,39 @@ void hkSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, hkR
                                                    SolveSingleOutput& output) {
     hkSimpleConstraintInfoInitInput inA;
     {
-        inA.m_invMass = bodyA->m_inertiaAndMassInv.w;
+        inA.m_invMass = bodyA->getMassInv();
         hkVector4 com;
-        hkSweptTransform_getCenterOfMass(bodyA->m_motionState.m_sweptTransform, time, com);
+        hkSweptTransform_getCenterOfMass(bodyA->getSweptTransform(), time, com);
         inA.m_massRelPos.setSub4(cp.m_position, com);
         bodyA->getInertiaInvWorld(inA.m_invInertia);
     }
     hkSimpleConstraintInfoInitInput inB;
     {
-        inB.m_invMass = bodyB->m_inertiaAndMassInv.w;
+        inB.m_invMass = bodyB->getMassInv();
         hkVector4 com;
-        hkSweptTransform_getCenterOfMass(bodyB->m_motionState.m_sweptTransform, time, com);
+        hkSweptTransform_getCenterOfMass(bodyB->getSweptTransform(), time, com);
         inB.m_massRelPos.setSub4(cp.m_position, com);
         bodyB->getInertiaInvWorld(inB.m_invInertia);
     }
 
     hkBodyVelocity velA;
-    velA.m_linear = bodyA->m_linearVelocity;
-    velA.m_angular = bodyA->m_angularVelocity;
+    velA.m_linear = bodyA->getLinearVelocity();
+    velA.m_angular = bodyA->getAngularVelocity();
     hkBodyVelocity velB;
-    velB.m_linear = bodyB->m_linearVelocity;
-    velB.m_angular = bodyB->m_angularVelocity;
+    velB.m_linear = bodyB->getLinearVelocity();
+    velB.m_angular = bodyB->getAngularVelocity();
 
     hkBodyVelocity sweptVelA;
     {
-        const hkSweptTransform& st = bodyA->m_motionState.m_sweptTransform;
-        sweptVelA.m_linear.setSub4(st.m_centerOfMass1, st.m_centerOfMass0);
-        sweptVelA.m_linear.mul4(st.m_centerOfMass1.w);
-        sweptVelA.m_angular.setMul4(st.m_centerOfMass1.w, bodyA->m_motionState.m_deltaAngle);
+        sweptVelA.m_linear.setSub4(bodyA->getSweptTransform().m_centerOfMass1, bodyA->getSweptTransform().m_centerOfMass0);
+        sweptVelA.m_linear.mul4(bodyA->getSweptTransform().m_centerOfMass1.w);
+        sweptVelA.m_angular.setMul4(bodyA->getSweptTransform().m_centerOfMass1.w, bodyA->m_motionState.m_deltaAngle);
     }
     hkBodyVelocity sweptVelB;
     {
-        const hkSweptTransform& st = bodyB->m_motionState.m_sweptTransform;
-        sweptVelB.m_linear.setSub4(st.m_centerOfMass1, st.m_centerOfMass0);
-        sweptVelB.m_linear.mul4(st.m_centerOfMass1.w);
-        sweptVelB.m_angular.setMul4(st.m_centerOfMass1.w, bodyB->m_motionState.m_deltaAngle);
+        sweptVelB.m_linear.setSub4(bodyB->getSweptTransform().m_centerOfMass1, bodyB->getSweptTransform().m_centerOfMass0);
+        sweptVelB.m_linear.mul4(bodyB->getSweptTransform().m_centerOfMass1.w);
+        sweptVelB.m_angular.setMul4(bodyB->getSweptTransform().m_centerOfMass1.w, bodyB->m_motionState.m_deltaAngle);
     }
 
     hkSimpleConstraintInfo info;

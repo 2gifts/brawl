@@ -1,15 +1,10 @@
+#define GR_GROUND_SET_MDL_INDEX // BYTES: Ground::setMdlIndex comes first in this unit (gr/ground.h, as gr_plankton_bg)
 #include <memory.h>
 #include <mt/mt_coll2d.h>
 #include <types.h>
 
 #include <st_jungle/gr_jungle.h>
 #include <st_jungle/gr_jungle_anim.h>
-
-// MATCH-ONLY: the original emits the weak Ground::setMdlIndex before the constructor, as if a function using it came
-// first and was dropped; this unused static helper reproduces that position (a source-level cause was not found).
-static void unusedSetMdlIndex(grJungle* ground) {
-    ground->setMdlIndex(0);
-}
 
 grJungle::grJungle(const char* taskName) : grYakumono(taskName) {
     m_state = 0;
@@ -38,7 +33,7 @@ grJungleWarning::grJungleWarning(const char* taskName) : grJungle(taskName), m_s
     m_motion = 1;
     m_frameLast = 0.0f;
     grCalcWorldCallBack* callback = &m_calcWorldCallBack;
-    // MATCH-ONLY: the callback is the member itself and is never null; the early return gives the original branch layout.
+    // BYTES: the callback is the member itself and is never null; the original tests it and returns (as gr_crayon_gimic).
     if (callback == NULL) {
         return;
     }

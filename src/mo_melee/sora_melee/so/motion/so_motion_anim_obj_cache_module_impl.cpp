@@ -1,49 +1,34 @@
+#define SO_MOTION_ANIM_OBJ_CACHE_MODULE_BASE
 #include <nw4r/g3d/g3d_anmchr.h>
 #include <so/motion/so_motion_anim_obj_cache_module_impl.h>
 #include <so/so_array.h>
 
 typedef soMotionAnimObjCacheUnit<nw4r::g3d::AnmObjChrRes> soMotionAnimChrCacheUnit;
 
-// Orders the cached animations by motion kind.
-// TODO: clean up: the map has it as soMotionAnimObjCacheUnit::compare; ft/builder/ft_dol_types.h declares the class.
-extern "C" int fn_27_23334(const soMotionAnimChrCacheUnit& unit, const soMotionAnimChrCacheUnit& other);
-
+// HYPOTHESIS: the name of the comparison.
+template <class T>
+int compareCacheUnit(const soMotionAnimObjCacheUnit<T>& unit, const soMotionAnimObjCacheUnit<T>& other);
 namespace soArrayUtility {
-// Index of the element equal to the key, or -(insertion index + 1) when the array does not have it.
 template <class T, class Compare>
-s32 binarySearchSub(const T& key, const soArrayFixed<T>& array, Compare compare, s32 first, s32 last) {
-    s32 middle = first + (last - first) / 2;
-    int order = compare(key, array.at(middle));
-    if (order == 0) {
-        return middle;
-    }
-    if (first == last) {
-        return -(first + 1);
-    }
-    if (order > 0) {
-        return binarySearchSub(key, array, compare, middle + 1, last);
-    }
-    return binarySearchSub(key, array, compare, first, middle);
-}
+s32 binarySearchSub(const T& key, const soArrayFixed<T>& array, Compare compare, s32 first, s32 last);
 }
 
-// Binary search of the cache by motion kind: the index, -(insertion index + 1), or -1 when the cache is empty.
-static inline s32 searchCacheIndex(soArrayFixed<soMotionAnimChrCacheUnit>& units, s32 kind) {
+nw4r::g3d::AnmObjChrRes* soMotionAnimObjCacheModuleImpl::getCacheAnimChr(s32 kind) const {
+    if (m_units->isEmpty() == true) {
+        return NULL;
+    }
+    // Binary search by motion kind; a negative index means that the cache does not have it.
+    soArrayFixed<soMotionAnimChrCacheUnit>& units = *m_units;
     soMotionAnimChrCacheUnit key;
     key.m_animObj = NULL;
     key.m_kind = kind;
     key.m_size = 0;
+    s32 index;
     if (units.isEmpty() == true) {
-        return -1;
+        index = -1;
+    } else {
+        index = soArrayUtility::binarySearchSub(key, units, compareCacheUnit<nw4r::g3d::AnmObjChrRes>, 0, units.size() - 1);
     }
-    return soArrayUtility::binarySearchSub(key, units, fn_27_23334, 0, units.size() - 1);
-}
-
-nw4r::g3d::AnmObjChrRes* soMotionAnimObjCacheModuleImpl::getCacheAnimChr(s32 kind) {
-    if (m_units->isEmpty() == true) {
-        return NULL;
-    }
-    s32 index = searchCacheIndex(*m_units, kind);
     if (index < 0) {
         return NULL;
     }
@@ -67,7 +52,19 @@ bool soMotionAnimObjCacheModuleImpl::setCacheAnimChr(s32 kind, nw4r::g3d::AnmObj
 }
 
 bool soMotionAnimObjCacheModuleImpl::isContainAnimChr(s32 kind) {
-    return searchCacheIndex(*m_units, kind) >= 0;
+    // Binary search by motion kind; a negative index means that the cache does not have it.
+    soArrayFixed<soMotionAnimChrCacheUnit>& units = *m_units;
+    soMotionAnimChrCacheUnit key;
+    key.m_animObj = NULL;
+    key.m_kind = kind;
+    key.m_size = 0;
+    s32 index;
+    if (units.isEmpty() == true) {
+        index = -1;
+    } else {
+        index = soArrayUtility::binarySearchSub(key, units, compareCacheUnit<nw4r::g3d::AnmObjChrRes>, 0, units.size() - 1);
+    }
+    return index >= 0;
 }
 
 s32 soMotionAnimObjCacheModuleImpl::getCacheSize() {
@@ -93,40 +90,33 @@ soMotionAnimObjCacheModuleImpl::soMotionAnimObjCacheModuleImpl(
     m_units = units;
 }
 
-// TODO: clean up, give variables real names
-namespace jj_22A38 {
-extern "C" unsigned char lbl_27_data_24C0[];
-extern "C" void __dl__FPv(void*);
+soMotionAnimObjCacheModuleImpl::~soMotionAnimObjCacheModuleImpl() {
+    destroyAnimChrAll();
+}
 
-class Object {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-};
-
-extern "C" Object* __dt__30soMotionAnimObjCacheModuleImplFv(Object* self, int flag) {
-    if (self) {
-        *(void**)self = lbl_27_data_24C0;
-        self->v4();
-        if (flag > 0) {
-            __dl__FPv(self);
-        }
+// BYTES: the search and its comparison come after the functions that use them (their copies end the unit).
+namespace soArrayUtility {
+// Index of the element equal to the key, or -(insertion index + 1) when the array does not have it.
+template <class T, class Compare>
+s32 binarySearchSub(const T& key, const soArrayFixed<T>& array, Compare compare, s32 first, s32 last) {
+    s32 middle = first + (last - first) / 2;
+    int order = compare(key, array.at(middle));
+    if (order == 0) {
+        return middle;
     }
-    return self;
+    if (first == last) {
+        return -(first + 1);
+    }
+    if (order > 0) {
+        return binarySearchSub(key, array, compare, middle + 1, last);
+    }
+    return binarySearchSub(key, array, compare, first, middle);
 }
 }
 
-// TODO: clean up, give variables real names
-namespace jj_22AA0 {
-extern "C" s32 fn_27_22AA0(void) {
-    return 0x0;
-}
-}
-
-extern "C" int fn_27_23334(const soMotionAnimChrCacheUnit& unit, const soMotionAnimChrCacheUnit& other) {
+// Orders the cached animations by motion kind.
+template <class T>
+int compareCacheUnit(const soMotionAnimObjCacheUnit<T>& unit, const soMotionAnimObjCacheUnit<T>& other) {
     s32 kind = unit.m_kind;
     s32 otherKind = other.m_kind;
     if (kind == otherKind) {

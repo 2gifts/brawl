@@ -18,8 +18,9 @@
 #include <st_dxgarden/gr_dxgarden.h>
 #include <so/so_array.h>
 
-// MATCH-ONLY: never called. The original instantiates these array classes first, in this order: their RTTI follow the
-// vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order.
+// BYTES: never called (no code). The original instantiates these array classes first, in this order: their RTTI follow
+// the vector instances in .data in reverse order, and the isEmpty copies of the fixed arrays come out in the same order
+// (template instantiation order, as so_motion_module_impl's instantiateMotionChangeParams).
 class soCollisionGroup;
 class soCollisionAttackPart;
 class soCollisionAttackAbsolute;
@@ -243,9 +244,8 @@ void grDxGardenKrap::setHit() {
     typedef soCollisionAttackModuleBuildConfig<soCollision::Category_Gimmick, 1, 0, soCollisionAttackModuleImpl, 1, false, true> Config;
     ykNoHitNormal<Config>* yakumono = new (Heaps::StageInstance) ykNoHitNormal<Config>(&info);
     setYakumono(yakumono);
-    // MATCH-ONLY: no code. The original emits the absolute attack's destructor right after this function (its default
-    // element is destroyed inline here), while the build config constructor is generated with the pending templates.
     if (false) {
+        // BYTES: zero code; the absolute attack part destructor is first used here (weak copy order, as gr_fzero_car)
         soCollisionAttackAbsolute absolute;
     }
 }

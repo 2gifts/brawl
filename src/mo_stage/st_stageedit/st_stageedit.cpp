@@ -376,19 +376,17 @@ static u16 sCategoryModelBase[4] = {0, 400, 700, 900};
 // Width and height in cells of the three sizes of the grid.
 static u8 sGridSize[4][2] = {{10, 8}, {14, 11}, {18, 14}, {0, 0}};
 
-void stEdit::setPokeTrainerBasePos(Vec3f* pos) {
+void stEdit::setPokeTrainerBasePos(const Vec3f* pos) {
     if (m_pokeTrainerBase != NULL) {
         m_pokeTrainerBase->setPos(pos);
         m_pokeTrainerBase->updateG3dProcCalcWorldForce();
     }
     if (m_pokeTrainerPos != NULL) {
-        float width = 15.0f;
-        float depth = 10.0f;
-        float step = -6.6666665f;
-        float left = pos->m_x - width;
-        float right = pos->m_x + width;
-        float z = pos->m_z + depth;
+        float left = pos->m_x - 15.0f;
+        float right = 15.0f + pos->m_x;
         float y = pos->m_y;
+        float z = 10.0f + pos->m_z;
+        float step = -6.6666665f;
         for (int i = 0; i < 4; i++) {
             m_pokeTrainerPos[i * 2].set(left, y, z);
             m_pokeTrainerPos[i * 2 + 1].set(right, y, z);
@@ -1094,6 +1092,7 @@ u32 stEdit::checkCollisionDisableLine(const u32* block) {
 
 // Widens the filled cells by `range` columns and one row, leaves the free cells in `map` and returns how many there are.
 static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int range, u32* spread, u32* map) {
+    const u32* rows;
     for (int r = 0; r < (int)height; r++) {
         u32 row = fill[r];
         u32 bits = 0;
@@ -1106,17 +1105,19 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
         }
         spread[r] = bits;
     }
+    u32* out = map;
     for (int r = 0; r < (int)height; r++) {
-        u32 bits = 0;
         u32 y = r;
-        const u32* rows = &spread[y];
+        rows = &spread[y];
+        u32 bits = 0;
         if (y < height) {
             bits = rows[0];
         }
         if (y + 1 < height) {
             bits |= rows[1];
         }
-        map[r] = bits;
+        *out = bits;
+        out++;
     }
     u32 all = (1 << width) - 1;
     int freeCount = 0;
@@ -1131,9 +1132,10 @@ static inline int stEditFreeCells(const u32* fill, u32 width, u32 height, int ra
 
 // Picks the free cell nearest the centre: the rows at and above it, then the side columns, then the rows below.
 static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int centerX, int centerY, int& foundX, int& foundY) {
-    int span = width * 2 + 1;
+    int lowReach;
     int reach = 1;
-    for (u32 y = centerY; (int)y >= 0; y--, reach += 4) {
+    int span = width * 2 + 1;
+    for (u32 y = centerY; (int)y >= 0; reach += 4, y--) {
         int count = reach;
         if (reach > span) {
             count = span;
@@ -1155,8 +1157,9 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
     }
     {
         int right = centerX + 1;
-        int left = centerX - 1;
+        int left;
         int last = width - 1;
+        left = centerX - 1;
         if (right < 0) {
             right = 0;
         }
@@ -1166,8 +1169,9 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
         if (last >= (int)width) {
             last = width - 1;
         }
+        int bottom;
         for (int grow = 0; right <= last && left >= 0; grow++, right++, left--) {
-            int bottom = centerY + grow / 2;
+            bottom = centerY + grow / 2;
             for (u32 y = centerY - grow / 2; (int)y <= bottom; y++) {
                 if (stEditCell(map, right, y, width, height) == 1) {
                     foundX = right;
@@ -1182,10 +1186,11 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
             }
         }
     }
-    reach = 1;
-    for (u32 y = centerY + 1; (int)y <= (int)(height - 1); y++, reach += 4) {
-        int count = reach;
-        if (reach > span) {
+    int bottomRow = height - 1;
+    lowReach = 1;
+    for (u32 y = centerY + 1; (int)y <= bottomRow; lowReach += 4, y++) {
+        int count = lowReach;
+        if (lowReach > span) {
             count = span;
         }
         for (int k = 0; k < count; k++) {
@@ -1208,6 +1213,18 @@ static inline bool stEditFindCell(const u32* map, u32 width, u32 height, int cen
 
 // Positions of the items: one per free run of cells on the top of the blocks (two points, the ends of the run), and
 // the place for the Pokemon Trainer's base and the restart point.
+// HYPOTHESIS: the item point table is (re)allocated by an inlined helper.
+static inline void stEditAllocItemPos(stEdit* stage, u8 spots) {
+    if (stage->m_itemPos != NULL) {
+        stage->releaseItemPos();
+    }
+    if (spots != 0) {
+        stage->m_itemPos = static_cast<Vec3f*>(gfHeapManager::alloc(Heaps::StageInstance, spots * 0x18, 0x20));
+        stage->m_itemPosCount = spots;
+        memset(stage->m_itemPos, 0, spots * 0x18);
+    }
+}
+
 void stEdit::setItemPosition() {
     u32 map[14];
     u32 spread[14];
@@ -1215,16 +1232,7 @@ void stEdit::setItemPosition() {
     float originX = (float)sGridSize[m_size][0] * -10.0f;
     float originY = (float)sGridSize[m_size][1] * 10.0f;
     if (m_emptyCount != 0) {
-        u8 spots = m_emptyCount;
-        if (m_itemPos != NULL) {
-            releaseItemPos();
-        }
-        if (spots != 0) {
-            u32 bytes = spots * 0x18;
-            m_itemPos = static_cast<Vec3f*>(gfHeapManager::alloc(Heaps::StageInstance, bytes, 0x20));
-            m_itemPosCount = spots;
-            memset(m_itemPos, 0, bytes);
-        }
+        stEditAllocItemPos(this, m_emptyCount);
         int pointIndex = 0;
         int rows = m_height;
         for (int r = 0; r < rows; r++) {
@@ -1266,21 +1274,17 @@ void stEdit::setItemPosition() {
     int centerY = (m_minY + m_maxY) / 2;
     Vec3f basePos;
     int cellY = m_minY - 1;
-    float baseX = originX + (float)(centerX * 2 + 1) * 10.0f;
-    float baseY = (originY - 10.0f) + (float)(cellY * 2 + 1) * -10.0f;
-    basePos.m_x = baseX;
-    basePos.m_y = baseY;
+    basePos.m_x = originX + (float)(centerX * 2 + 1) * 10.0f;
+    basePos.m_y = (originY - 10.0f) + (float)(cellY * 2 + 1) * -10.0f;
     basePos.m_z = -100.0f;
     int freeCount = stEditFreeCells(m_fillMask, m_width, m_height, 2, spread, map);
     if (freeCount == 0) {
         freeCount = stEditFreeCells(m_fillMask, m_width, m_height, 1, spread, map);
     }
     if (freeCount > 0) {
-        u32 width = m_width;
-        u32 height = m_height;
         int foundX = 0;
         int foundY = 0;
-        bool found = stEditFindCell(map, width, height, centerX, centerY, foundX, foundY);
+        bool found = stEditFindCell(map, m_width, m_height, centerX, centerY, foundX, foundY);
         if (found) {
             float foundPosX = originX + (float)(foundX * 2 + 1) * 10.0f;
             float foundPosY = (originY - 10.0f) + (float)(foundY * 2 + 1) * -10.0f;
@@ -1478,7 +1482,7 @@ void stEdit::deleteBlock(stEditBlock* block) {
     block->m_desc = 0;
 }
 
-bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale) {
+bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale) {
     grMadein* ground = grMadein::create((short)mdlIndex, "", "stEdit_grMadein", Heaps::StageInstance);
     if (ground == NULL) {
         return false;
@@ -1524,7 +1528,7 @@ bool stEdit::createNormalBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
     return true;
 }
 
-bool stEdit::createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3f* pos, Vec3f* scale) {
+bool stEdit::createBeltconvBlock(stEditBlock* block, u32 flags, int mdlIndex, const Vec3f* pos, Vec3f* scale) {
     if (!createNormalBlock(block, flags, mdlIndex, pos, scale)) {
         return false;
     }

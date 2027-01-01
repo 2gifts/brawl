@@ -14,11 +14,11 @@ public:
     virtual void enableTermGroup(int groupID) { }
     virtual void unableTermGroup(int groupID) { }
     virtual bool isEnableTermGroup(int groupID) { return false; }
-    virtual int addTerm(int groupID, soTransitionTerm* term, int unitID, u32 targetKind, u16* option) { return -1; }
+    virtual int addTerm(int groupID, soTransitionTerm* term, int unitID, s16 targetKind, u16* option) { return -1; }
     virtual void addGeneralTerm(int groupID, int unitID, soGeneralTerm* term) { }
     virtual void addGeneralTermLastTerm(int groupID, soGeneralTerm* term) { }
     virtual void clearTransitionTermAll(int groupID) { }
-    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, u8* option, soModuleAccesser* accesser) { return 1; }
+    virtual int notifyEventAnimCmd(int commandType, soArrayContractibleTable<const acCmdArgConv> commandArgList, const u8* option, soModuleAccesser* accesser) { return 1; }
     virtual soTransitionInfo* getLastTransitionInfo() {
         soTransitionInfo info;
         info.m_groupId = -1;

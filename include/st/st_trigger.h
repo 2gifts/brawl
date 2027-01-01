@@ -179,6 +179,7 @@ public:
     void setBeltConveyorParam(grGimmickBeltConveyorData* belt);
     //void setBeltConveyorParam(grGimmickTriBeltConveyorData* belt);
     void setWaterParam(grGimmickWaterData* water);
+    stObsTriggerSquareHitPointEffectCB* getHitPointEffectTrigger(); // HYPOTHESIS: name; stripped by the linker (see st_trigger.cpp)
     // HYPOTHESIS: parameter types from the sora_adv_stage createGimmickFunc callers (map names setAreaTrigger,
     // setCameraTrigger, setPluralTrigger, setWindTrigger1); return values unused there.
     void setAreaTrigger(grDefaultTrigger* data);
@@ -191,7 +192,7 @@ public:
     void setCameraTrigger(grDefaultTrigger* data);
     void setPluralTrigger(grAdventurePluralTriggerData* data);
     void setWindTrigger(grGimmickWindData2nd* data);
-#ifdef ST_ADVENTURE2_IMPL
+#if defined(ST_ADVENTURE2_IMPL) || defined(ST_TRIGGER_OBSERVE_IMPL)
     bool* getIsValidPtr() { return &m_isValid; }
 #endif
 

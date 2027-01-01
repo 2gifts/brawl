@@ -1,8 +1,19 @@
+#define FT_FIGHTER_ANIMCMD_LONG // StageObject takes the long command index, so one function serves its slot and the observer's (stageobject.h)
 #define WN_EVENT_UNIT_DTOR_INLINE
+#define SO_INSTANCE_MANAGER_SIMPLE_NATIVE // BYTES: the event unit manager owns the fixed view of its array
+#define SO_INSTANCE_MANAGER_SIMPLE_DTOR_PENDING // BYTES: see the forward declaration below
 #define YK_YAKUMONO_PARTS
+#define SO_EVENT_OBSERVER_REGISTRATION_DESC_TMPL
 #define SO_GLOW_MODULE_ATTACK_API
 #define WN_SIMPLE_INLINE_TEAM // the constructor expands the team (so_team_impl.h)
 #define SO_EVENT_OBSERVER_MANAGE_S16 // the registration keeps the manage id as the s16 the event module returned
+#define SO_ARRAY_VECTOR_NATIVE // BYTES: the original declaration order of the array members
+#define SO_INSTANCE_MANAGER_ADD_PLAIN_RECORD // the observer list builds its record without the wrapper
+#define SO_EVENT_UNIT_WORK_AREA_DTOR_OWNER // BYTES: the event unit destructors come after the functions of Yakumono
+// BYTES: MWCC generates the pending template members template by template, the last one declared first. With this one
+// declared ahead of soArrayVector, the array destructor it needs waits for the next round, as in the original.
+template <class T, class U>
+class soInstanceManagerSimpleEntity;
 #include <yk/yakumono.h>
 #include <gr/gr_yakumono.h>
 #include <so/damage/so_damage.h>
@@ -11,7 +22,6 @@
 #include <so/team/so_team_module_impl.h>
 #include <yk/yk_heap_module_impl.h>
 
-#ifndef YK_YAKUMONO_THUNKS
 // The null instances of the modules a Yakumono does not have (so_null.cpp; named after the constructor slot they fill).
 extern char g_soMotionModuleNull[]; // motion
 extern char g_soGroundModuleNull[]; // ground
@@ -49,9 +59,17 @@ extern char g_soSlowModuleNull[]; // slow
 extern char g_soReflectModuleNull[];
 extern char g_soParamCustomizeModuleNull[]; // param customize
 #include <so/so_singleton_concrete.h>
-extern soEventObserverRegistrationDesc* lbl_27_data_54C60;
 
-Yakumono::Yakumono(ykInitInfo* info, const char* name, soCollisionAttackModule* attackModule, void* hitModule,
+// MATCH-ONLY: 12 bytes without a reference stand before the first registration record in the original .bss.
+u32 lbl_27_bss_5BA0[3];
+// What a yakumono observes: collision hits, attacks, catches and searches, and turns.
+soEventObserverRegistrationDescTmpl<soEventObserverRegistrationDescConfig<true, true, true, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, true, true, false> > lbl_27_bss_5BB8;
+ykHeapModuleImpl lbl_27_bss_5BD0;
+// The description as the modules take it.
+soEventObserverRegistrationDesc* lbl_27_data_54C60 = &lbl_27_bss_5BB8;
+
+Yakumono::Yakumono(const ykInitInfo* info, const char* name, soCollisionAttackModule* attackModule, void* hitModule,
                    void* damageModule, void* areaModule, void* soundModule) :
     StageObject(name, 6, 3, 2, true, NULL),
     soCollisionAttackEventObserver(-1, 0),
@@ -173,15 +191,10 @@ void Yakumono::deactivate() {
     StageObject::deactivate(true);
 }
 
-#else
-// BYTES: the key virtual emits this unit's adjustor thunks. Its body is owned by the main unit.
-__declspec(weak)
-#endif
 void Yakumono::processFixPosition() {
     m_collisionPower = 0.0f;
 }
 
-#ifndef YK_YAKUMONO_THUNKS
 void Yakumono::processPreCollision() {
     StageObject::processPreCollision();
     if (m_syncAttackPosX == true) {
@@ -381,4 +394,3 @@ soKind Yakumono::soGetKind() {
 }
 
 void Yakumono::updatePosture(bool) { }
-#endif

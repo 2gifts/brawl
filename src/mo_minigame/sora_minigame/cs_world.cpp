@@ -1,6 +1,7 @@
 #define HK_ARRAY_ASSIGN_TEST_IN_PLACE
 #define EF_SCREEN_REQUEST_FLASH_BY_VALUE
 #include <types.h>
+#include <cs/cs_element.h>
 #include <cm/cm_quake.h>
 #include <ec/ec_mgr.h>
 #include <ef/ef_screen.h>
@@ -25,23 +26,6 @@
 #include <havok/hkRigidBody.h>
 #include <ph/ph_world.h>
 #include <ph/ph_actor.h>
-
-class csElementInterface {
-public:
-    virtual ~csElementInterface() { }
-};
-
-class csElement : public csElementInterface {
-public:
-    u8 m_isActive; // 0x04
-
-    csElement();
-    csElement(int group);
-    virtual ~csElement();
-    virtual void beginOperation() = 0;
-    virtual void afterOperation() = 0;
-    virtual void debugDraw() = 0;
-};
 
 struct phShape {
     hkEntity* m_entity; // 0x00
@@ -234,12 +218,8 @@ csWorld::~csWorld() {
     m_hkWorld = NULL;
 }
 
-struct csHkWorld : hkWorld {
-    csHkWorld(const hkWorldCinfo& cinfo, unsigned int version = 0x00009C40);
-};
-
 void csWorld::createPhysicsWorld(const hkWorldCinfo& cinfo) {
-    m_hkWorld = new csHkWorld(cinfo);
+    m_hkWorld = new hkWorld(cinfo, 0x9C40);
 }
 
 void csWorld::addArticle(csArticle* article) {
@@ -261,11 +241,26 @@ extern "C" {
 u32 gmGetCoinNum();
 u32 gmSubCoin(u32 amount);
 
-static s8 sStickMin = 30;
-static s8 sStickMax = 100;
-static bool sChargeShot = true;
+static char sStickMin = 30;
+static char sStickMax = 100;
+bool g_csChargeShot = true;
 static float sMinSpeed = 2.5f;
 
+static inline int playShooterSE(csCoinshooter* shooter, SndID id) {
+    if (shooter->m_isSoundReady) {
+        return g_sndSystem->playSE(id, -1, 0, 0, -1);
+    }
+    return -1;
+}
+
+static inline u32 isPadLeftPressed(const gfPadStatus& pad) {
+    return (pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_LEFT);
+}
+static inline u32 isPadRightPressed(const gfPadStatus& pad) {
+    return ((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_RIGHT) >> 1);
+}
+static inline float absFloat(float x) { return (float)__fabs(x); }
+static inline Vec3f getEnemyPos(csCoinshooter* shooter) { return shooter->m_lastEnemyPos; }
 static inline void fireCoin(csCoin* coin) {
     coin->m_unk3C = 1;
     csCoinshooter* shooter = lbl_20_bss_8;
@@ -297,20 +292,20 @@ static inline csCoin* addCoin(csCoinshooter* shooter) {
     return NULL;
 }
 
-static inline s8 cameraStick(char input, const char& stick) {
-    s8 v = (s8)input < 0 ? -(s8)input : (s8)input;
-    if (v < sStickMin) {
+static inline void cameraStick(char& v, const char& stick) {
+    s8 amount = v < 0 ? -v : v;
+    if (amount < sStickMin) {
         v = 0;
     } else {
+        v = amount;
         v -= sStickMin;
     }
     if (sStickMax - sStickMin < v) {
         v = sStickMax - sStickMin;
     }
-    if ((s8)stick < 0) {
+    if (stick < 0) {
         v = -v;
     }
-    return v;
 }
 
 static inline void updateGravity(csCoinshooter* shooter) {
@@ -484,7 +479,7 @@ void csWorld::beginOperation() {
                     g_efScreen->requestFlash(20.0f, 8, 128, 1, color);
                     Vec3f rot(0.0f, 0.0f, 0.0f);
                     Vec3f scale(1.0f, 1.0f, 1.0f);
-                    Vec3f pos = shooter->m_lastEnemyPos;
+                    const Vec3f& pos = getEnemyPos(shooter);
                     fn_8005F7FC(g_ecMgr, ef_ptc_coinshooter_hentai_zenmetu, 0x131, &pos, &rot, &scale);
                     enemyGroupBonus();
                 }
@@ -519,7 +514,7 @@ void csWorld::beginOperation() {
     g_gfPadSystem->getSysPadStatus(shooter->m_padNo, &pad);
     bool fire = false;
     // BYTES: extract individual button bits from the full word. The named fields use halfword loads.
-    if (!sChargeShot) {
+    if (!g_csChargeShot) {
         shooter->m_speed = shooter->m_maxSpeed;
         if ((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_A) >> 8) {
             fire = true;
@@ -539,9 +534,7 @@ void csWorld::beginOperation() {
     }
     if (fire) {
         if (shooter->m_coinCount == 0) {
-            if (shooter->m_isSoundReady) {
-                g_sndSystem->playSE((SndID)0x1EBA, -1, 0, 0, -1);
-            }
+            playShooterSE(shooter, (SndID)0x1EBA);
         } else if (shooter->m_shotDelay == 0) {
             int i;
             for (i = 0; i < numCoins; i++) {
@@ -579,8 +572,7 @@ void csWorld::beginOperation() {
             shooter->m_angle -= 2.0f;
         }
         // MATCH-ONLY: preserve the two press checks whose result is discarded in the original.
-        (void)((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_LEFT) ||
-               ((pad.m_buttonsPressedThisFrame.bits & GF_PAD_BUTTON_BIT_DPAD_RIGHT) >> 1));
+        isPadLeftPressed(pad) || isPadRightPressed(pad);
     } else {
         char x = pad.m_stickX;
         if ((s8)x >= -16 && (s8)x <= 16) {
@@ -599,7 +591,7 @@ void csWorld::beginOperation() {
             shooter->m_angle = shooter->m_angleLimit;
         }
     }
-    if ((int)shooter->m_angle != (int)oldAngle && (float)__fabs(shooter->m_angle) == shooter->m_angleLimit &&
+    if ((int)shooter->m_angle != (int)oldAngle && absFloat(shooter->m_angle) == shooter->m_angleLimit &&
         shooter->m_isSoundReady) {
         g_sndSystem->playSE((SndID)0x1EB6, -1, 0, 0, -1);
     }
@@ -686,19 +678,22 @@ void csWorld::beginOperation() {
         }
     }
 
-    char inputX = pad.m_subStickX;
-    char inputY = pad.m_subStickY;
-    s8 sx = cameraStick(inputX, pad.m_subStickX);
-    s8 sy = cameraStick(inputY, pad.m_subStickY);
+    char sx = pad.m_subStickX;
+    char sy = pad.m_subStickY;
+    cameraStick(sx, pad.m_subStickX);
+    cameraStick(sy, pad.m_subStickY);
     gfCamera* camera = &gfCameraManager::getManager()->m_cameras[0];
     Vec2f shake = quakeOffset(shooter->m_quake);
     float scale = 0.5f;
     Vec3f target(shake.m_x * scale, shake.m_y * scale, -70.0f);
     camera->m_transformFlag.m_mask = 0xE1;
-    camera->m_targetPos.set(target.m_x, target.m_y, target.m_z);
+    camera->m_targetPos = target;
+    camera->unkFA.m_mask |= 2;
     camera->unkCC = 233.0f;
-    camera->unkFA.m_mask |= 0x82;
-    Vec2f rotation(0.017453292f * (-53.0f - sy * 40 / 130.0f), 0.017453292f * (sx * 70 / 130.0f));
+    camera->unkFA.m_mask |= 0x80;
+    float rotX = 0.017453292f * (-53.0f - sy * 40 / 130.0f);
+    float rotY = 0.017453292f * (sx * 70 / 130.0f);
+    Vec2f rotation(rotX, rotY);
     camera->m_rot.m_x = rotation.m_x;
     camera->m_rot.m_y = rotation.m_y;
     camera->m_roll = 0.0f;

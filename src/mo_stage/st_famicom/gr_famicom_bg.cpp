@@ -8,7 +8,7 @@
 
 // ftManager::enumIncludeEntryId (sora_melee): lists the fighters in an area, with their places. BrawlHeaders declares another
 // form of the symbol.
-extern "C" int enumIncludeEntryId__9ftManagerCFi(ftManager* manager, Rect2D* area, int* entryIds, Vec3f* positions, int count);
+extern "C" int enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(ftManager* manager, Rect2D* area, int* entryIds, Vec3f* positions, int count);
 
 // HYPOTHESIS: inline helper of the original (a tolerance test).
 static inline bool famicomIsNearZero(float value) {
@@ -123,7 +123,7 @@ void grFamicomBg::update(float deltaFrame) {
     area.m_right = centerX + width * 0.5f;                                                                           \
     area.m_up = centerY + height * 0.5f;                                                                             \
     area.m_down = centerY - height * 0.5f;                                                                           \
-    count = enumIncludeEntryId__9ftManagerCFi(g_ftManager, &area, entryIds, positions, 1);                           \
+    count = enumIncludeEntryId__9ftManagerCFPfPiP5Vec3fi(g_ftManager, &area, entryIds, positions, 1);                           \
     if (0 < count) {                                                                                                 \
         m_landingTimer[index] = 5.0f;                                                                                \
         checkLR(count, positions, &result);                                                                          \

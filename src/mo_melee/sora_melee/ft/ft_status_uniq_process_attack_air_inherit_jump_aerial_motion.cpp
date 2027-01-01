@@ -41,7 +41,8 @@ void ftStatusUniqProcessAttackAirInheritJumpAerialMotion::initStatus(soModuleAcc
     float lr = reinterpret_cast<soPostureModuleSimple&>(moduleAccesser->getPostureModule()).getLr();
     int newKind;
     int logKind;
-    // MATCH-ONLY: the reused double and the comma expression keep both fabs results in one register ahead of the constant calls.
+    // BYTES: |stick| is a double temporary as in gr_adventure_elasticity.cpp; one double reread after the assignment keeps
+    // both fabs results in one register (two doubles 96.45%, a compare of the assignment 98.78%, a dead-zone helper 92.04%).
     double absStick = fabs(stickX);
     if (absStick < soValueAccesser::getConstantFloat(moduleAccesser, 0xc5c, 0)
         && ((absStick = fabs(stickY)), absStick < soValueAccesser::getConstantFloat(moduleAccesser, 0xc5d, 0))) {

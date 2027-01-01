@@ -64,7 +64,12 @@ public:
     virtual void setArea(gfArea* area);
 #endif
 
+#ifdef ST_TRIGGER_OBSERVE_IMPL
+    // BYTES: the area constructors call the position overload out of line.
+    void createArea(stGimmickAreaData* areaData, Vec2f pos) __attribute__((never_inline));
+#else
     void createArea(stGimmickAreaData* areaData, Vec2f pos);
+#endif
     // HYPOTHESIS: the triangle overload (unnamed in the map) used by stObsTriggerTriBeltConveyorCB; the triangle
     // arrives by value.
     void createArea(stGimmickAreaData* areaData, clTriangle2D triangle);
@@ -76,8 +81,10 @@ class stObsTriggerSquareWindCB : public stObsTriggerArea {
     int m_windIndex;
 
 public:
+    stObsTriggerSquareWindCB(bool* flag, grGimmickWindData* windData);
     stObsTriggerSquareWindCB(bool* flag, grGimmickWindData2nd* windData);
     virtual ~stObsTriggerSquareWindCB();
+    void setParam(grGimmickWindData2nd* windData, u32 flag);
 };
 static_assert(sizeof(stObsTriggerSquareWindCB) == 0x40, "Class is wrong size!");
 
@@ -85,6 +92,7 @@ class stObsTriggerSquareBeltConveyorCB : public stObsTriggerArea {
     int m_beltConveyorIndex;
 
 public:
+    stObsTriggerSquareBeltConveyorCB(bool* flag, grGimmickBeltConveyorData* beltData);
     stObsTriggerSquareBeltConveyorCB(bool* flag, grGimmickPressureAreaData* beltData);
     virtual ~stObsTriggerSquareBeltConveyorCB();
     void setParam(grGimmickBeltConveyorData* beltData);
@@ -118,6 +126,7 @@ class stObsTriggerSquareHitPointEffectCB : public stObsTriggerArea {
     int m_hitPointEffectIndex;
 
 public:
+    stObsTriggerSquareHitPointEffectCB(bool* flag, grGimmickHitPointEffectData* effectData);
     virtual ~stObsTriggerSquareHitPointEffectCB();
 
 };
@@ -163,14 +172,14 @@ class stAreaEventReciverKeyTrigger : public gfAreaEventReciver {
 public:
     bool* m_flag;                // 0x4
     stObsTriggerCB* m_owner;     // 0x8
-    virtual void reciveEvent(gfArea* area, const gfArea* other);
+    virtual void reciveEvent(const gfArea* area, const gfArea* other);
 };
 
 class stAreaEventReciverTruckTrigger : public gfAreaEventReciver {
 public:
     bool* m_flag;                // 0x4
     stObsTriggerCB* m_owner;     // 0x8
-    virtual void reciveEvent(gfArea* area, const gfArea* other);
+    virtual void reciveEvent(const gfArea* area, const gfArea* other);
 };
 
 class stObsTriggerKeyArea : public stObsTriggerArea {

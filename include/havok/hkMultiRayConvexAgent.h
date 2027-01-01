@@ -31,7 +31,6 @@ struct hkMultiRayConvexAgent : hkIterativeLinearCastAgent {
 
     // HYPOTHESIS: the constructor takes the two bodies of the pair, a third value and the contact manager.
     hkMultiRayConvexAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input, hkContactMgr* contactMgr);
-    virtual ~hkMultiRayConvexAgent();
 
     // Registers the convex x multi-ray agent functions with the dispatcher (two pairs, see the .cpp).
     static void registerAgent(hkCollisionDispatcher* dispatcher);

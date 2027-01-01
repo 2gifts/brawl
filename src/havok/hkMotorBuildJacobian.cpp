@@ -8,6 +8,8 @@
 #include <havok/hkConstraintMotor.h>
 #include <havok/hkConstraintQueryIn.h>
 #include <havok/hk1dConstraintInfo.h>
+// The builder step is inlined in this unit.
+#define HK_JACOBIAN_BUILDER_INLINE
 #include <havok/hkJacobianBuilder.h>
 #include <havok/hkJacobianRowUtil.h>
 
@@ -143,23 +145,13 @@ void hkMotorBuildJacobian::hkCalcMotorData(const u8* in, float* out) {
 
 // hk1dLinearVelocityMotorBeginJacobian (map name): the linear row of a motor along `dir` through one pivot for both
 // bodies; the inverse of the Jacobian diagonal also goes to the motor input. TODO: clean up: C++ linkage.
-static inline void hk1dLinearVelocityMotorBuildRow(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
-                                                   hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
-    hk1Lin2AngJacobianRow* jac = (hk1Lin2AngJacobianRow*)jacElem;
-    const hkVelocityAccumulator* bodyA = in.m_bodyA;
-    const hkVelocityAccumulator* bodyB = in.m_bodyB;
-    HK_1LIN2ANG_SET_JACOBIAN(jac, pivot, pivot, dir, bodyA, bodyB, setCross);
-    hkSimdReal eps = 1.1920929e-07f;
-    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB) + (bodyA->unk30.w + bodyB->unk30.w) + eps;
-    jac->m_angular[1].w = diag;
-    hkReal inv = 1.0f / diag;
-    jac->m_angular[0].w = inv;
-    motorInput->unk00 = inv;
-}
-
 extern "C" void fn_80295374(const hkVector4& dir, const hkVector4& pivot, const hkConstraintQueryIn& in,
                             hkJacobianElement* jacElem, hkConstraintMotorInput* motorInput) {
-    hk1dLinearVelocityMotorBuildRow(dir, pivot, in, jacElem, motorInput);
+    const hkVelocityAccumulator* bodyA = in.m_bodyA;
+    const hkVelocityAccumulator* bodyB = in.m_bodyB;
+    hkJacobianBuilder* jac = (hkJacobianBuilder*)jacElem;
+    hkJacobianBuilder::buildLinearBegin(bodyA, bodyB, pivot, dir, jac, 1.0f);
+    motorInput->unk00 = jac->unk10.w;
 }
 
 void hkMotorBuildJacobian::hk1dLinearVelocityMotorCommitJacobian(const hkVector4* v, hkMotorJacobianCursor* c) {

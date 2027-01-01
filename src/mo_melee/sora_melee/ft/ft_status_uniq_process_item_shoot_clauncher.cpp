@@ -26,9 +26,10 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
 
-// MATCH-ONLY: the original pool starts with an unreferenced pair (0.3f, 0.23f) before the constants the functions load;
-// the source construct that leaves them behind is unknown, so reserve them as an exported array.
-extern const float g_ftItemShootCLauncherPoolPad[2] = { 0.3f, 0.23f };
+// BYTES: the original unit's constants start with this pair, which no function of the unit reads (the split's label
+// lbl_27_rodata_2388; the game's name is unknown). Kept as an extern object (a static one is dropped), as the unread
+// offsets of ft_status_uniq_process_swallowed.cpp.
+extern const float lbl_27_rodata_2388[2] = { 0.3f, 0.23f };
 
 // HYPOTHESIS: inline clamp helper (fsel based).
 static inline float clampf(float value, float lo, float hi) {

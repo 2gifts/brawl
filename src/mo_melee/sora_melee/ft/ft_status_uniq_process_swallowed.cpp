@@ -18,7 +18,8 @@
 #include <so/work/so_work_manage_module_impl.h>
 #include <types.h>
 
-// MATCH-ONLY: the original pool starts with a second copy of the two vertical offsets.
+// BYTES: the original pool starts with a second copy of the two vertical offsets that no function reads (both load the
+// later copy); kept as an object, as the unread .rodata words of mu_adv_name.
 extern const float lbl_27_rodata_2470[] = { 3.4f, 8.4f };
 
 class ftSwallowedLinkEvent : public soLinkEventArgs {
@@ -37,6 +38,19 @@ public:
 };
 
 ftStatusUniqProcessSwallowed g_ftStatusUniqProcessSwallowed;
+
+// HYPOTHESIS: name. The offset from the parent's node; only the two parent kinds 5 and 0x20 set one.
+static inline Vec2f getSwallowedOffset(soModuleAccesser* acc) {
+    Vec2f offset;
+    if (acc->getWorkManageModule().getInt(0x20000001) == 5) {
+        offset.m_x = soValueAccesser::getConstantFloat(acc, 0xd35);
+        offset.m_y = soValueAccesser::getConstantFloat(acc, 0xd36);
+    } else if (acc->getWorkManageModule().getInt(0x20000001) == 0x20) {
+        offset.m_x = soValueAccesser::getConstantFloat(acc, 0xd4c);
+        offset.m_y = soValueAccesser::getConstantFloat(acc, 0xd4d);
+    }
+    return offset;
+}
 
 void ftStatusUniqProcessSwallowed::initStatus(soModuleAccesser* acc) {
     ftKineticEnergyDisableAndClear(3, acc);
@@ -57,19 +71,7 @@ void ftStatusUniqProcessSwallowed::initStatus(soModuleAccesser* acc) {
     } else {
         acc->getWorkManageModule().offFlag(0x22000013);
     }
-    // MATCH-ONLY: retain both copies of the parent offset from the inlined calculation.
-    Vec2f delta;
-    Vec2f local;
-    Vec2f offset;
-    if (acc->getWorkManageModule().getInt(0x20000001) == 5) {
-        offset.m_x = soValueAccesser::getConstantFloat(acc, 0xd35);
-        offset.m_y = soValueAccesser::getConstantFloat(acc, 0xd36);
-    } else if (acc->getWorkManageModule().getInt(0x20000001) == 0x20) {
-        offset.m_x = soValueAccesser::getConstantFloat(acc, 0xd4c);
-        offset.m_y = soValueAccesser::getConstantFloat(acc, 0xd4d);
-    }
-    Vec2f::copy(local, offset);
-    Vec2f::copy(delta, local);
+    Vec2f delta = getSwallowedOffset(acc);
     Vec3f target = acc->getLinkModule().getParentModelNodeGlobalPosition(0, 0UL, false);
     Vec3f pos = acc->getPostureModule().getPos();
     float parentScale = acc->getLinkModule().getParentScale(0);
@@ -132,19 +134,7 @@ void ftStatusUniqProcessSwallowed::execStatus(soModuleAccesser* acc) {
         acc->getWorkManageModule().setFloat(distance.m_y, 0x21000008);
 
         Vec3f target = acc->getLinkModule().getParentModelNodeGlobalPosition(0, 0UL, true);
-        // MATCH-ONLY: same pair of copies as in initStatus.
-        Vec2f delta;
-        Vec2f local;
-        Vec2f offset;
-        if (acc->getWorkManageModule().getInt(0x20000001) == 5) {
-            offset.m_x = soValueAccesser::getConstantFloat(acc, 0xd35);
-            offset.m_y = soValueAccesser::getConstantFloat(acc, 0xd36);
-        } else if (acc->getWorkManageModule().getInt(0x20000001) == 0x20) {
-            offset.m_x = soValueAccesser::getConstantFloat(acc, 0xd4c);
-            offset.m_y = soValueAccesser::getConstantFloat(acc, 0xd4d);
-        }
-        Vec2f::copy(local, offset);
-        Vec2f::copy(delta, local);
+        Vec2f delta = getSwallowedOffset(acc);
         float parentScale = acc->getLinkModule().getParentScale(0);
         float lr = acc->getLinkModule().getParentLr(0);
         float x = delta.m_x * parentScale;

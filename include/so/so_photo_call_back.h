@@ -7,7 +7,8 @@
 class cmPhotoCallBack : public utListNode {
 public:
     cmPhotoCallBack();
-#if (defined(FT_MARTH_PHOTO_CALLBACK_NOINLINE) && defined(FT_REL_LINK_EXTERN)) || defined(CM_PHOTO_CALL_BACK_IMPL)
+// CM_PHOTO_CALL_BACK_EXTERN_DTOR (it_customizer.cpp): the destructor is the one of cm_controller_photo.cpp.
+#if (defined(FT_MARTH_PHOTO_CALLBACK_NOINLINE) && defined(FT_REL_LINK_EXTERN)) || defined(CM_PHOTO_CALL_BACK_IMPL) || defined(CM_PHOTO_CALL_BACK_EXTERN_DTOR)
     virtual ~cmPhotoCallBack(); // BYTES: Marth calls the sora_melee destructor (out of line, no weak copy here).
 #else
     virtual ~cmPhotoCallBack()

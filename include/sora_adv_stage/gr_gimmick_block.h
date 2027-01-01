@@ -50,13 +50,19 @@ inline void setBlockSoundEffect(grGimmick* gimmick, int index, int soundId, Vec2
 
 // BYTES: the index is unsigned (grAdventureShutter::startup folds the constant part of i + 5 into the slot offset; an int
 // index multiplies at run time).
-inline void setBlockEffect(grGimmick* gimmick, u32 index, int effectId, Vec2f offset = Vec2f(0.0f, 0.0f)) {
+// The map of the REL names it grGimmick::setGimmickEffectID (the king statue is the only unit that calls it out of line).
+inline void setBlockEffect(grGimmick* gimmick, u32 index, int effectId, u32 repeatFrame = 0, u16 nodeIndex = 0,
+                           Vec2f offset = Vec2f(0.0f, 0.0f), float scale = 1.0f) {
     if (effectId > 0) {
         gimmick->m_effects[index].m_id = effectId;
-        gimmick->m_effects[index].m_repeatFrame = 0;
-        gimmick->m_effects[index].m_nodeIndex = gimmick->getNodeIndex(0, "effect_locator");
+        gimmick->m_effects[index].m_repeatFrame = repeatFrame;
+        if (nodeIndex == 0) {
+            gimmick->m_effects[index].m_nodeIndex = gimmick->getNodeIndex(0, "effect_locator");
+        } else {
+            gimmick->m_effects[index].m_nodeIndex = nodeIndex;
+        }
         gimmick->m_effects[index].m_endFrame = 0;
         gimmick->m_effects[index].m_offsetPos = offset;
-        gimmick->m_effects[index].m_scale = 1.0f;
+        gimmick->m_effects[index].m_scale = scale;
     }
 }

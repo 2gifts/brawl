@@ -428,6 +428,26 @@ public:
 
 #ifdef MATCHING
     // BYTES: use paired-single operations for the verified inline vector add.
+#ifdef MT_VEC3F_OPERATOR_ADD_FRESH_REGS
+    // BYTES: operator+'s own paired-single add, for a unit whose operator+ and direct Vec3fAdd calls colour their
+    // registers differently (gf_camera.cpp: setNwCamera); like MT_VEC3F_OPERATOR_SUB_FRESH_REGS.
+    friend void Vec3fAddOperator(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
+        register f32 leftXY, leftZ, resultXY, resultZ, rightXY, rightZ;
+        // clang-format off
+        asm {
+            psq_l  leftXY, Vec3f.m_x(lhs), 0, 0
+            psq_l  rightXY, Vec3f.m_x(rhs), 0, 0
+            psq_l  leftZ, Vec3f.m_z(lhs), 1, 0
+            psq_l  rightZ, Vec3f.m_z(rhs), 1, 0
+            ps_add resultXY, leftXY, rightXY
+            ps_add resultZ, leftZ, rightZ
+            psq_st resultXY, Vec3f.m_x(pOut), 0, 0
+            psq_st resultZ, Vec3f.m_z(pOut), 1, 0
+        }
+        // clang-format on
+    }
+#endif
+
     friend void Vec3fAdd(register Vec3f* pOut, register const Vec3f* lhs,
                      register const Vec3f* rhs) {
 #ifdef MT_VEC3F_ADD_FRESH_REGS
@@ -443,6 +463,9 @@ public:
         // BYTES: the same text with both left halves declared first (the Halberd turrets: `m_rot = rot + diff` in updateRot;
         // of the orders of the four halves only left-first gives the native f0/f2/f1 colouring).
         register f32 leftXY, leftZ, rightXY, rightZ, resultXY, resultZ;
+#elif defined(MT_VEC3F_ADD_FRESH_REGS_SUMS_FIRST)
+        // BYTES: both sums first, then the halves (cmFighterTargetController::update; one of twelve orders of 90 that fit).
+        register f32 resultXY, resultZ, leftXY, rightZ, leftZ, rightXY;
 #elif MT_VEC3F_ADD_FRESH_REGS + 0 == 2
         // BYTES: the two sums first and the loads in reverse, the order of MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST
         // (ph_2ndary_controller defines MT_VEC3F_ADD_FRESH_REGS as 2).
@@ -550,9 +573,9 @@ public:
         // direct call, in both initStatus and execFixPos; a reused variable let the right z load share f1).
         register f32 frZ, frXY, frRhsZ, frLhsZ, frRhsXY, frLhsXY;
 #elif defined(MT_VEC3F_SUB_FRESH_REGS) && defined(MT_VEC3F_SUB_FRESH_REGS_RIGHT_Z_SECOND)
-        // MATCH-ONLY: declaration order found by search: left XY, right Z, right XY, left Z, then the Z and XY differences
-        // (ftUtil: isBodyUp's `offset -= base` and calcAdventureMulValue's `target - pos`; this order
-        // is one of the few found that give both functions the native colouring; the default order misses isBodyUp).
+        // BYTES: left XY, right Z, right XY, left Z, then the Z and XY differences (ftUtil: isBodyUp's `offset -= base` and
+        // calcAdventureMulValue's `target - pos`; one of the few orders that give both the native colouring, the default
+        // misses isBodyUp), a declaration-order choice like MT_VEC3F_SUB_FRESH_REGS_RESULT_FIRST.
         register f32 frLhsXY, frRhsZ, frRhsXY, frLhsZ, frZ, frXY;
 #elif defined(MT_VEC3F_SUB_FRESH_REGS)
         register f32 frLhsXY, frRhsXY, frLhsZ, frRhsZ, frXY, frZ;
@@ -752,7 +775,12 @@ public:
 #ifdef MT_VEC3F_DIV_SCALE
         // mt_vector.cpp's slerp scales straight into the result.
         Vec3f res;
+#ifdef MT_VEC3F_OPERATOR_MUL_FRESH_REGS
+        // BYTES: the effect module's degree-to-radian conversion scales with operator*'s register form.
+        Vec3fScaleOperator(&res, this, 1 / c);
+#else
         Vec3fScale(&res, this, 1 / c);
+#endif
         return res;
 #else
         return *this * (1 / c);
@@ -767,6 +795,32 @@ public:
     }
 #endif
 
+#ifdef MT_VEC3F_ADD_ASSIGN_FRESH_REGS
+    // BYTES: operator+='s own add, for a unit whose operator+= and direct Vec3fAdd calls colour their registers differently
+    // (the tournament table: setTableData and calcTablePos); like MT_VEC3F_OPERATOR_ADD_FRESH_REGS.
+    friend void Vec3fAddAssign(register Vec3f* pOut, register const Vec3f* lhs, register const Vec3f* rhs) {
+#if MT_VEC3F_ADD_ASSIGN_FRESH_REGS + 0 == 2
+        // BYTES: the order that getRandItemPos of the stage positions shows (st_positions.cpp defines the macro as 2).
+        register f32 resultXY, resultZ, rightXY, leftZ, rightZ, leftXY;
+#else
+        register f32 leftXY, rightZ, rightXY, leftZ, resultXY, resultZ;
+#endif
+
+        // clang-format off
+        asm {
+            psq_l  leftXY, Vec3f.m_x(lhs), 0, 0
+            psq_l  rightXY, Vec3f.m_x(rhs), 0, 0
+            psq_l  leftZ, Vec3f.m_z(lhs), 1, 0
+            psq_l  rightZ, Vec3f.m_z(rhs), 1, 0
+            ps_add resultXY, leftXY, rightXY
+            ps_add resultZ, leftZ, rightZ
+            psq_st resultXY, Vec3f.m_x(pOut), 0, 0
+            psq_st resultZ, Vec3f.m_z(pOut), 1, 0
+        }
+        // clang-format on
+    }
+#endif
+
     Vec3f& operator+=(const Vec3f& v)
 #ifdef MT_VEC3F_OPERATORS_NOINLINE
         __attribute__((never_inline)) // BYTES: the Enemy unit calls its weak out-of-line copy, which adds in place.
@@ -777,7 +831,11 @@ public:
 #elif defined(MT_VEC3F_ADD_ASSIGN_IN_PLACE)
     // BYTES: add in place, expanded inline (no temporary on the stack).
     {
+#ifdef MT_VEC3F_ADD_ASSIGN_FRESH_REGS
+        Vec3fAddAssign(this, this, &v);
+#else
         Vec3fAdd(this, this, &v);
+#endif
         return *this;
     }
 #else
@@ -811,7 +869,25 @@ public:
 #if defined(MU_MENU_CONTROLLER_STATIC_A_BUTTON) || defined(MT_VEC3F_DIV_ASSIGN_IN_PLACE)
     // BYTES: divide in place (the tournament table halves a line's end where it is stored).
     Vec3f& operator/=(const float c) {
+#ifdef MT_VEC3F_DIV_ASSIGN_SEQUENTIAL
+        // BYTES: the tournament table scales and stores XY before it loads Z (two registers for both halves).
+        register Vec3f* v = this;
+        register float scale = 1 / c;
+        register f32 fr1, fr0;
+
+        // clang-format off
+        asm {
+            psq_l    fr1, Vec3f.m_x(v), 0, 0
+            ps_muls0 fr0, fr1, scale
+            psq_st   fr0, Vec3f.m_x(v), 0, 0
+            psq_l    fr1, Vec3f.m_z(v), 1, 0
+            ps_muls0 fr0, fr1, scale
+            psq_st   fr0, Vec3f.m_z(v), 1, 0
+        }
+        // clang-format on
+#else
         Vec3fScale(this, this, 1 / c);
+#endif
         return *this;
     }
 #endif
@@ -869,7 +945,11 @@ inline Vec3f Vec3f::operator+(const Vec3f& v)
 #endif
 {
     Vec3f result;
+#ifdef MT_VEC3F_OPERATOR_ADD_FRESH_REGS
+    Vec3fAddOperator(&result, this, &v);
+#else
     Vec3fAdd(&result, this, &v);
+#endif
     return result;
 }
 #ifdef MT_VEC2F_MEMBER_COPY

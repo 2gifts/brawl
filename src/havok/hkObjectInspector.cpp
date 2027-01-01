@@ -13,10 +13,12 @@ struct HomogeneousArrayHeader {
 };
 
 // The pointers of an array of pointers to one class.
-static inline void addPointers(void** ptrs, const hkClass* klass, int n, hkArray<hkObjectInspector::Pointer>& pointersOut) {
+// HYPOTHESIS: the parameter order (data, count, class, out) of the three add helpers.
+static inline void addPointers(const void* data, int n, const hkClass* klass, hkArray<hkObjectInspector::Pointer>& pointersOut) {
     hkObjectInspector::Pointer* p = pointersOut.expandBy(n);
+    int size = sizeof(void*);
     for (int k = 0; k < n; k++) {
-        p[k].m_address = (void**)((char*)ptrs + k * sizeof(void*));
+        p[k].m_address = (void**)((const char*)data + k * size);
         p[k].m_class = klass;
     }
 }
@@ -26,16 +28,17 @@ struct Variant {
     void* m_object;
     const hkClass* m_class;
 };
-static inline void addVariants(Variant* variants, int n, hkArray<hkObjectInspector::Pointer>& pointersOut) {
+static inline void addVariants(const void* data, int n, hkArray<hkObjectInspector::Pointer>& pointersOut) {
     hkObjectInspector::Pointer* p = pointersOut.expandBy(n);
+    const Variant* v = (const Variant*)data;
     for (int k = 0; k < n; k++) {
-        p[k].m_address = &variants[k].m_object;
-        p[k].m_class = variants[k].m_class;
+        p[k].m_address = (void**)&v[k];
+        p[k].m_class = v[k].m_class;
     }
 }
 
 // The pointers inside an array of structs.
-static inline hkResult addStructPointers(void* data, const hkClass& klass, int n, hkArray<hkObjectInspector::Pointer>& pointersOut) {
+static inline hkResult addStructPointers(void* data, int n, const hkClass& klass, hkArray<hkObjectInspector::Pointer>& pointersOut) {
     int size = klass.getObjectSize();
     for (int k = 0; k < n; k++) {
         if (hkObjectInspector::getPointers((char*)data + k * size, klass, pointersOut) == HK_FAILURE) {
@@ -56,9 +59,8 @@ hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkAr
             break;
         case hkClassMember::TYPE_POINTER:
             if ((int)member.m_subtype == hkClassMember::TYPE_STRUCT) {
-                const hkClass* sc = member.getStructClass();
-                int n = member.getCstyleArraySize() ? member.getCstyleArraySize() : 1;
-                addPointers((void**)base, sc, n, pointersOut);
+                addPointers((void**)base, member.getCstyleArraySize() ? member.getCstyleArraySize() : 1,
+                            member.getStructClass(), pointersOut);
             }
             break;
         case hkClassMember::TYPE_ARRAY:
@@ -68,11 +70,9 @@ hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkAr
             ArrayHeader* array = (ArrayHeader*)base;
             if (array->m_data != 0) {
                 if (sub == hkClassMember::TYPE_POINTER) {
-                    const hkClass* sc = member.getStructClass();
-                    addPointers((void**)array->m_data, sc, array->m_size, pointersOut);
+                    addPointers((void**)array->m_data, array->m_size, member.getStructClass(), pointersOut);
                 } else if (sub == hkClassMember::TYPE_STRUCT) {
-                    const hkClass* sc = member.getStructClass();
-                    if (addStructPointers(array->m_data, *sc, array->m_size, pointersOut) == HK_FAILURE) {
+                    if (addStructPointers(array->m_data, array->m_size, *member.getStructClass(), pointersOut) == HK_FAILURE) {
                         return HK_FAILURE;
                     }
                 } else if (sub == hkClassMember::TYPE_VARIANT) {
@@ -84,16 +84,15 @@ hkResult hkObjectInspector::getPointers(void* object, const hkClass& klass, hkAr
         case hkClassMember::TYPE_HOMOGENEOUSARRAY: {
             HomogeneousArrayHeader* array = (HomogeneousArrayHeader*)base;
             if (array->m_data != 0 && array->m_class != 0) {
-                if (addStructPointers(array->m_data, *array->m_class, array->m_size, pointersOut) == HK_FAILURE) {
+                if (addStructPointers(array->m_data, array->m_size, *array->m_class, pointersOut) == HK_FAILURE) {
                     return HK_FAILURE;
                 }
             }
             break;
         }
         case hkClassMember::TYPE_STRUCT: {
-            const hkClass* sc = member.getStructClass();
-            int n = member.getCstyleArraySize() ? member.getCstyleArraySize() : 1;
-            if (addStructPointers(base, *sc, n, pointersOut) == HK_FAILURE) {
+            if (addStructPointers(base, member.getCstyleArraySize() ? member.getCstyleArraySize() : 1,
+                                  *member.getStructClass(), pointersOut) == HK_FAILURE) {
                 return HK_FAILURE;
             }
             break;

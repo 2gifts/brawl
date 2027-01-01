@@ -47,12 +47,12 @@ public:
     soStatusEventObserver(short manageId, s8 p2) : soEventObserver<soStatusEventObserver>(0x4) { initialize(manageId, p2); }
 #endif
 
-#if defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT)
+#if (defined(FT_MODULE_BUILDER) && !defined(WN_MARIO_FIREBALL_UNIT)) || defined(SO_OBSERVER_INTERFACES_NATIVE) || defined(SO_EVENT_OBSERVER_ALL_INLINE)
     virtual void addObserver(short param1, s8 param2) { addObserverSub(param1, this, param2); } // BYTES: the owning unit's weak copy; the #else units call the sora_melee instance
 #else
     virtual void addObserver(short param1, s8 param2);
 #endif
-#ifdef SO_EVENT_OBSERVER_DEFAULTS_INLINE
+#if defined(SO_EVENT_OBSERVER_DEFAULTS_INLINE) || defined(SO_OBSERVER_INTERFACES_NATIVE) || defined(SO_EVENT_OBSERVER_ALL_INLINE)
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser) { } // Opt-in per unit (the Enemy): see so_capture_event_presenter.h
 #else
     virtual void notifyEventChangeStatus(int statusKind, int prevStatusKind, const soStatusData* statusData, soModuleAccesser* moduleAccesser);

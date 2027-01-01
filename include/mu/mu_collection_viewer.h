@@ -85,12 +85,29 @@ public:
         ++it;
         return it;
     }
-    Iterator find(const char* name, u32& hash);
-    Iterator find(const char* name) {
+    Iterator find(const char* const& name, u32& hash);
+    Iterator find(const char* const& name) {
         u32 hash;
         return find(name, hash);
     }
     T& operator[](const Key& name);
+    // HYPOTHESIS: the names of the next three. Tests of an iterator (inline functions: the iterators they make are temporaries of
+    // their own below those of the caller).
+    // Whether it is an entry (not the end).
+    bool isEntry(const Iterator& it) const {
+        if (it != const_cast<HashMap*>(this)->end()) {
+            return true;
+        }
+        return false;
+    }
+    // Whether it is not the entry with this name.
+    bool isOther(const Iterator& it, const char* const& name) {
+        return it != find(name);
+    }
+    // Whether it can be given up for the value with this name: it is another one and its value was read.
+    bool isErasable(const Iterator& it, const char* const& name) {
+        return isOther(it, name) && it->m_isLoaded;
+    }
     void erase(Iterator it) {
         m_num--;
         it.m_entry->clear();
@@ -99,7 +116,7 @@ public:
 };
 
 template <class T, int N>
-typename HashMap<T, N>::Iterator HashMap<T, N>::find(const char* name, u32& hash) {
+typename HashMap<T, N>::Iterator HashMap<T, N>::find(const char* const& name, u32& hash) {
     hash = hashName<N>(name);
     for (u32 i = 0; i < N + 1; i++) {
         Entry* entry = &m_entries[(hash + i) % (N + 1)];
@@ -132,9 +149,9 @@ struct muCollectionMsgBuf {
     int m_size;                     // 0x80
 
     void append(const char* text, u32 size) {
-        int used = m_size;
-        memcpy(m_data + used, text, size);
-        m_size = used + size;
+        int total = m_size + size;
+        memcpy(m_data + m_size, text, size);
+        m_size = total;
     }
 };
 
@@ -220,6 +237,7 @@ public:
         bool m_isExist;             // 0x0 FileInfo::unk0
         u32 m_numPic;               // 0x4 FileInfo::m_count
         muRecorder::Data m_names;   // 0x8 a copy of FileInfo::m_names
+        const char* getNames() const { return static_cast<const char*>(m_names.unk0); }
         int m_state;                // 0xC FileInfo::m_state
 
         bool operator==(const muCollection::FileInfo& other) const {
@@ -344,10 +362,12 @@ public:
     virtual ~muCollectionViewer();
     // The map has this one as utility::StandardTask::preLoad (an inline function of the base class; if_utility.h only
     // declares it, because if_utility.cpp and mu_adv_saveload.cpp define it out of line).
+#ifndef IF_STANDARD_TASK_PRELOAD_INLINE
 #ifdef MU_SNAP_SHOT_UNIT // BYTES: the snapshot unit emits preLoad before its two inline methods.
     virtual bool preLoad();
 #else
     virtual bool preLoad() { return true; }                                             // 0x8174
+#endif
 #endif
     virtual void loadResource();                                                        // 0x1134
     virtual bool checkLoadFinish() const;                                               // 0x1228

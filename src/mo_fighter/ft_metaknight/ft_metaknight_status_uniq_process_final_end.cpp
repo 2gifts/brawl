@@ -17,11 +17,8 @@ void ftMetaknightStatusUniqProcessFinalEnd::execFixPos(soModuleAccesser* moduleA
         attack.m_slipChance = 1.0f;
         attack.m_hitStopFrame = 1.0f;
         attack.m_hitStopDelay = 1.0f;
-        // MATCH-ONLY: the original clears two adjacent flag fields here, m_region and the unnamed bit after it (two
-        // clears load the flag word through r0, one clear loads it into r4). The shared header leaves that bit unnamed,
-        // so the second clear goes through unk20_17, which covers both.
         attack.m_region = 0;
-        attack.unk20_17 = 0;
+        attack.m_isCatch = 0;
         attack.m_power = data->m_power;
         attack.m_vector = data->m_vector;
         attack.m_reactionEffect = data->m_reactionEffect;
@@ -64,7 +61,7 @@ void ftMetaknightStatusUniqProcessFinalEnd::notifyEventCollisionAttackFighter(fl
     if (collisionLog != NULL) {
         int linkId = getFreeFinalLinkWork(moduleAccesser);
         if (linkId >= 0) {
-            // MATCH-ONLY: the original tests the link result without using it.
+            // The original tests the link result and returns in both cases (a plain call drops the compare).
             if (moduleAccesser->getLinkModule().link(linkId, collisionLog->m_taskId) == false) {
                 return;
             }

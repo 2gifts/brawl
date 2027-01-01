@@ -1,5 +1,6 @@
 // BYTES: the Vec3f constructor stays out of line in this unit.
 #define MT_VEC3F_CTOR_NOINLINE
+#define SO_KINETIC_NORMAL_SET_BRAKE_INLINE // the brake setter is expanded at every call here (the REL has no copy of it)
 #include <ft/ganon/ft_ganon.h>
 #include <ft/ft_kinetic_energy.h>
 #include <ft/ganon/ft_ganon_status_uniq_process_ganon_kick.h>
@@ -14,13 +15,6 @@
 
 
 static void setEndBrake(soModuleAccesser* moduleAccesser, int groundParamId, int commonParamId);
-
-// MATCH-ONLY: the original inlines this member here without emitting an out-of-line copy.
-inline void soKineticEnergyNormal::setBrake(Vec2f* brake) {
-    m_brake.m_x = brake->m_x;
-    m_brake.m_y = brake->m_y;
-}
-
 void ftGanonStatusUniqProcessGanonKick::initStatus(soModuleAccesser* moduleAccesser) {
 }
 

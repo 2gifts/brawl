@@ -11,7 +11,7 @@ struct muNameLetterRow {
 // The sets of keys of the keyboard of the name entry: hiragana, katakana, the full-width letters, the digits and the letters of Europe.
 extern muNameLetterRow g_muNameLetterTbl[5][11];
 // The letters that the mark key (dakuten, handakuten) turns into each other: a string of the letter followed by the letters it turns into.
-extern char* g_muNameDakutenTbl[41];
+extern char* const g_muNameDakutenTbl[41];
 // The letter that is a blank (an ideographic space).
 extern char* g_muNameBlank;
 // The digits 0 ... 9, as full-width letters.
