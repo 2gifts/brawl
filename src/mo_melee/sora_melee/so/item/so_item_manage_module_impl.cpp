@@ -138,8 +138,9 @@ void soItemManageModuleImpl::activate() {
     m_pickableItemInfo.m_attachGroup = (itParam::AttachGroup)-2;
     m_isSuccessPickupItem = false;
     _0x61 = 1;
-    _0x62[0] = 1;
-    _0x62[1] = 1;
+    for (int i = 0; i < sizeof(_0x62) / sizeof(_0x62[0]); i++) {
+        _0x62[i] = true;
+    }
     m_attachItemVisibility = 1;
 }
 
@@ -668,8 +669,6 @@ extern "C" void OSReport(const char* format, ...);
 extern "C" void setScaleAnimation__8BaseItemFffii(void* self, int x, int y, float a, float b);
 extern "C" int getParam__8BaseItemFQ215itValueAccesser8ParamInt(void* self, int id);
 
-extern const char lbl_27_data_17528[];
-
 struct Result {
     s32 kind;
     void* item;
@@ -724,7 +723,7 @@ extern "C" void fn_27_BAB24(Owner* self, int arg1, int arg2, float farg0)
             param = getParam__8BaseItemFQ215itValueAccesser8ParamInt(self->child->slot1(arg2)->item, 0x5E88);
             break;
         default:
-            OSReport(lbl_27_data_17528);
+            OSReport("not swing item \n");
             return;
         }
         setScaleAnimation__8BaseItemFffii(self->child->slot1(arg2)->item, param, arg1, farg0, -1.0f);
