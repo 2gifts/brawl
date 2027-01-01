@@ -5268,9 +5268,9 @@ ExecCallback_DRAW_XLU__Q27utility11DepthScalerFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r
 __ct__Q27utility12DepthClearerFQ211gfSceneRoot9LayerType = .text:0x800FB77C; // type:function size:0x3C
 __dt__Q27utility12DepthClearerFv = .text:0x800FB7B8; // type:function size:0x60
 processDefault__Q27utility11FadeOutTaskFv = .text:0x800FB818; // type:function size:0x10
-fn_800FB828 = .text:0x800FB828; // type:function size:0xC
-fn_800FB834 = .text:0x800FB834; // type:function size:0x88
-fn_800FB8BC = .text:0x800FB8BC; // type:function size:0x1E4
+isFinish__Q27utility11FadeOutTaskCFv = .text:0x800FB828; // type:function size:0xC
+__dt__Q27utility11FadeOutTaskFv = .text:0x800FB834; // type:function size:0x88
+__dt__Q27utility12StandardMenuFv = .text:0x800FB8BC; // type:function size:0x1E4
 __dt__Q27utility11DepthScalerFv = .text:0x800FBAA0; // type:function size:0x40
 __sinit_\if_utility_cpp = .text:0x800FBAE0; // type:function size:0x30 scope:local
 @4@loading__Q27utility11AutoResFileFv = .text:0x800FBB10; // type:function size:0x8 scope:weak
