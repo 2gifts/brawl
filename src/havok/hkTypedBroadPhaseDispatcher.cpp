@@ -197,22 +197,23 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
         return;
     }
 
-    int i;
     hkPointerMapBase<u64> map;
     map.reserve(newPairs.getSize());
-    for (i = 0; i < newPairs.getSize(); i++) {
+    for (int i = 0; i < newPairs.getSize(); i++) {
         const hkBroadPhaseHandlePair& p = newPairs[i];
         u64 pairKey = pairKeyOf(p);
         int index = map.findKey(pairKey);
         if (isValidIndex(map, index)) {
+            // MATCH-ONLY: the one-element array keeps the null handle in its own register.
+            hkTypedBroadPhaseHandle* none[1] = {0};
             setValue(map, index, getValue(map, index) + 1);
-            newPairs[i].m_a = 0;
+            newPairs[i].m_a = none[0];
         } else {
             map.insert(pairKey, (i << 8) | 1);
         }
     }
 
-    for (i = 0; i < delPairs.getSize(); i++) {
+    for (int i = 0; i < delPairs.getSize(); i++) {
         const hkBroadPhaseHandlePair& p = delPairs[i];
         int index = map.findKey(pairKeyOf(p));
         if (isValidIndex(map, index)) {
@@ -228,7 +229,7 @@ void hkTypedBroadPhaseDispatcher::removeDuplicates(hkArray<hkBroadPhaseHandlePai
     }
 
     int numKept = 0;
-    for (i = 0; i < newPairs.getSize(); i++) {
+    for (int i = 0; i < newPairs.getSize(); i++) {
         if (newPairs[i].m_a != 0) {
             newPairs[numKept++] = newPairs[i];
         }

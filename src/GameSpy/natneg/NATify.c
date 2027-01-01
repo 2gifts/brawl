@@ -176,9 +176,7 @@ void OutputMapping(const AddressMapping * theMap)
 
 static int Think(SOCKET sock, NAT * nat)
 {
-#if defined(VERSION_R4QK01)
 	__attribute__((aligned(32)))
-#endif
 	static char data[NNINBUF_LEN];
 	int length;
 	unsigned char ptype;

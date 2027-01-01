@@ -257,10 +257,10 @@ extern "C" void fn_8009E3F4(cmUnkParam* param) {
                 }
             }
         }
-        param->m_pitch = -0.08726647f;
         param->m_dist = 80.0f;
-        param->m_zero = 0.0f;
         param->m_dist = cmClampParam(param->m_dist, minDist, maxDist);
+        param->m_pitch = -0.08726647f;
+        param->m_zero = 0.0f;
         param->m_pitch = cmClampParam(param->m_pitch, minPitch, maxPitch);
         param->m_zero = cmClampParam(param->m_zero, minYaw, maxYaw);
     }

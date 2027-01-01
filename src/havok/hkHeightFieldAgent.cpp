@@ -232,7 +232,7 @@ void hkHeightFieldAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkC
         hkCdPoint point;
         hkCdPoint* pointPtr;
         hkReal tolerance = input.getTolerance();
-        const hkVector4* o = output;
+        hkVector4* o = output;
         const hkVector4* sphere = sphereBuffer;
         int i = numSpheres - 1;
         pointPtr = &point;
@@ -241,10 +241,8 @@ void hkHeightFieldAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkC
                 pointPtr->m_cdBodyA = &bodyA;
                 pointPtr->m_cdBodyB = &bodyB;
                 hkVector4 cpPos;
-                hkReal dist = (*o)(3);
                 hkReal radius = (*sphere)(3);
-                dist = -radius - dist;
-                cpPos.setAddMul4(*sphere, *o, dist);
+                cpPos.setAddMul4(*sphere, *o, -radius - (*o)(3));
                 pointPtr->m_contact.m_position._setTransformedPos(bodyB.getTransform(), cpPos);
                 pointPtr->m_contact.m_normal._setRotatedDir(bodyB.getTransform().getRotation(), *o);
                 pointPtr->m_contact.m_normal.w = o->w;
