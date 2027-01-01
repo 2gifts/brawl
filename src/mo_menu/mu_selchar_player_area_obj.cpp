@@ -797,8 +797,20 @@ int muSelCharPlayerArea::getCollKind(Rect2D* rect, Vec2f* pos, int handAreaIdx) 
     return 0;
 }
 
+extern const u8 sControllerKindFrame[];
+
 // Changes who plays on the area (0: nobody, 1: a player, 2: a computer) and shows it on all the models of the area.
 void muSelCharPlayerArea::setPlayerKind(int playerKind) {
+    // MATCH-ONLY: the locals of all blocks are declared here, in the order that gives them their registers.
+    int color;
+    int controllerKind;
+    bool isTeamBattle;
+    int teamColor;
+    int teamSet;
+    MuObject* obj;
+    int oldPlayerKind;
+    int oldTeamColor;
+    int oldTeamSet;
     if (playerKind != 0 && m_playerKind == 0) {
         int charKind = m_charKind;
         if (!m_selCharTask->m_isTeamBattle && charKind != 0x28 && charKind != 0x29) {
@@ -806,24 +818,20 @@ void muSelCharPlayerArea::setPlayerKind(int playerKind) {
                 if (charKind != 0x28 && charKind != 0x29) {
                     int numColor = getNumCharColor(charKind);
                     muSelCharTask* task = m_selCharTask;
-                    int color = m_charColorNo;
+                    color = m_charColorNo;
                     do {
                         color++;
                         if (color >= numColor) {
                             color = 0;
                         }
                     } while (isCharColorUsed(this, task, charKind, color));
-                    int teamSet;
-                    int teamColor;
-                    int playerKind;
-                    bool isTeamBattle;
-                    isTeamBattle = m_selCharTask->m_isTeamBattle;
-                    if (!isTeamBattle) {
-                        teamSet = m_teamSet;
-                        teamColor = m_teamColor;
-                        playerKind = m_playerKind;
+                    bool oldIsTeamBattle = m_selCharTask->m_isTeamBattle;
+                    if (!oldIsTeamBattle) {
+                        oldTeamSet = m_teamSet;
+                        oldTeamColor = m_teamColor;
+                        oldPlayerKind = m_playerKind;
                         int kind = exchangeCharKindDetail(m_charKind);
-                        setCharPic(kind, playerKind, color, isTeamBattle, teamColor, teamSet);
+                        setCharPic(kind, oldPlayerKind, color, oldIsTeamBattle, oldTeamColor, oldTeamSet);
                     }
                     m_charColorNo = color;
                 }
@@ -846,10 +854,6 @@ void muSelCharPlayerArea::setPlayerKind(int playerKind) {
     dispPlayerNum(playerKind);
     bool markIsTeamBattle = m_selCharTask->m_isTeamBattle;
     dispMarkColor(playerKind, markIsTeamBattle, m_teamColor);
-    int color;
-    int teamSet;
-    int teamColor;
-    bool isTeamBattle;
     teamSet = m_teamSet;
     isTeamBattle = m_selCharTask->m_isTeamBattle;
     teamColor = m_teamColor;
@@ -861,7 +865,22 @@ void muSelCharPlayerArea::setPlayerKind(int playerKind) {
     dispPlayerKindButtonStyle(playerKind, m_selCharTask->getSelCharType());
     bool buttonIsTeamBattle = m_selCharTask->m_isTeamBattle;
     dispPlayerKindButtonColor(playerKind, buttonIsTeamBattle, m_teamColor);
-    dispControllerKind(playerKind, m_controllerKind, m_controllerNo);
+
+    // The same steps as dispControllerKind.
+    controllerKind = m_controllerKind;
+    int controllerNo = m_controllerNo;
+    obj = m_objs[Obj_Nameplate];
+    int number = 0;
+    if (controllerKind != 4) {
+        number = controllerNo % 4;
+    }
+    obj->setFrameTex(number);
+    float frame = sControllerKindFrame[controllerKind];
+    if (playerKind == 2) {
+        frame += 5.0f;
+    }
+    obj->setFrameVisible(frame);
+
     dispName(m_nameId, playerKind, m_selCharTask->m_isTeamBattle, m_teamColor);
     dispCpLevelVisible(playerKind);
     dispNumStar(unk1D8, playerKind);
@@ -1092,10 +1111,11 @@ void muSelCharPlayerArea::dispPlayerKindButtonColor(int playerKind, bool isTeamB
     m_objs[Obj_Nameplate]->changeAnimN(anim, 0x10, false, false);
 }
 
+// The frame of the button of each kind of controller.
+extern const u8 sControllerKindFrame[] = { 2, 1, 3, 4, 0 };
+
 // The kind of the controller of the player (and its number, for a Wii Remote) on the button of the player kind.
 void muSelCharPlayerArea::dispControllerKind(int playerKind, int controllerKind, int controllerNo) {
-    // The frame of the button of each kind of controller.
-    static const u8 sControllerKindFrame[] = { 2, 1, 3, 4, 0 };
     MuObject* obj = m_objs[Obj_Nameplate];
     int number = 0;
     if (controllerKind != 4) {
