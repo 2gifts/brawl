@@ -45,9 +45,13 @@ public:
     virtual void set(const T&, s32 index) = 0;
 };
 
-#if defined(SO_INSTANCE_MANAGER_SIMPLE_NATIVE) || defined(SO_TEMPLATE_WEAK_8FA24) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
+#if defined(SO_INSTANCE_MANAGER_SIMPLE_NATIVE) || defined(SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN)
 // Gated: the simple manager owns the fixed view of its array (the original is a two-argument template), so the
 // fixed view sits at +8 of every simple manager and the simple members reach the array through it.
+#ifdef SO_INSTANCE_MANAGER_SIMPLE_MEMBERS
+// Opt-in: a unit that owns the members' weak copies gets the two classes with their members written in the class.
+#include <so/templates/so_instance_manager_simple_impl.h>
+#else
 template <class T, class U, class V>
 class soInstanceManagerFixedSimple : public soInstanceManagerFixed<T> {
 public:
@@ -94,6 +98,7 @@ public:
         static U cast(X& elm, s32 id) __attribute__((never_inline));
     };
 };
+#endif
 
 template <class T, class U>
 class soInstanceManagerSimpleEntity : public soInstanceManagerSimple<T, soInstanceUnit<T> > {

@@ -19,6 +19,7 @@
 #define SO_EVENT_SYSTEM_SIMPLE_MANAGER
 // The event system's manager lookup (soInstanceManagerSimple<soEventManager*>::isContain) comes from this unit.
 #define SO_INSTANCE_MANAGER_SIMPLE_IS_CONTAIN
+#define SO_INSTANCE_MANAGER_SIMPLE_MEMBERS
 #define SO_INSTANCE_MANAGER_SIMPLE_SEARCH_RECORD
 #define SO_INSTANCE_UNIT_LOCAL_TEMPLATE
 #define SO_INSTANCE_UNIT_PTR_DTOR // MATCH-ONLY: the default pointer records leave the element untouched
@@ -37,7 +38,6 @@ template <class T> class soArrayFixed;
 #include <so/anim/so_anim_cmd_event_presenter.h>
 #include <ip/ip_null.h>
 #include <so/so_instance_manager.h>
-#include <so/templates/so_instance_manager_simple_impl.h>
 #include <so/catch/so_catch_manager.h>
 #include <so/stageobject.h>
 #include <so/collision/so_collision.h>
@@ -712,4 +712,3 @@ void soLinkEventObserver::addObserver(short manageId, s8 p2) {
 }
 
 #include <so/event/so_event_system.h>
-#include <so/templates/so_instance_manager_simple_impl.h>

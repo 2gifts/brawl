@@ -582,36 +582,9 @@ mo_melee/sora_melee/so/event/so_event_manage_module_impl.cpp:
 	.data       start:0x00013CF0 end:0x00013D90
 
 mo_melee/sora_melee/so/event/so_event_system.cpp:
-	.text       start:0x0008F064 end:0x0008F9F0
+	.text       start:0x0008F064 end:0x00092F10
 	.data       start:0x00013D90 end:0x000142A8
 	.bss        start:0x00001BA0 end:0x00002B70
-
-mo_melee/sora_melee/so/so_instance_manager_fixed_is_empty_soEventManager.cpp:
-	.text       start:0x0008F9F0 end:0x0008FA24
-
-mo_melee/sora_melee/so/so_template_weak_8FA24.cpp:
-	.text       start:0x0008FA24 end:0x0009271C
-
-mo_melee/sora_melee/so/so_array_vector_accessors_soInstanceUnit_ptr_soEventManager_500.cpp:
-	.text       start:0x0009271C end:0x000927E4
-
-mo_melee/sora_melee/so/so_array_vector_abstract_independent_soInstanceUnit_soEventManager_part1.cpp:
-	.text       start:0x000927E4 end:0x00092900
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_33soInstanceUnit_P14soEventManager_92900.cpp:
-	.text       start:0x00092900 end:0x000929BC
-
-mo_melee/sora_melee/so/so_array_vector_abstract_independent_soInstanceUnit_soEventManager_part2.cpp:
-	.text       start:0x000929BC end:0x00092AB8
-
-mo_melee/sora_melee/so/so_array_base_soArrayVectorAbstract_33soInstanceUnit_P14soEventManager_92AB8.cpp:
-	.text       start:0x00092AB8 end:0x00092B74
-
-mo_melee/sora_melee/so/so_array_vector_abstract_independent_soInstanceUnit_soEventManager_part3.cpp:
-	.text       start:0x00092B74 end:0x00092EE0
-
-mo_melee/sora_melee/so/so_array_vector_thunks_33soInstanceUnit_P14soEventManager_500.cpp:
-	.text       start:0x00092EE0 end:0x00092F10
 
 mo_melee/sora_melee/so/article/so_generate_article_manage_module_impl.cpp:
 	.text       start:0x00092F10 end:0x0009747C
