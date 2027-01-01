@@ -4640,6 +4640,8 @@ havok/hkContinuousGsk.cpp:
 	extab       start:0x80008B44 end:0x80008B94
 	extabindex  start:0x8000BA1C end:0x8000BA94
 	.text       start:0x803130EC end:0x80315780
+	.rodata     start:0x804143E8 end:0x804143F8
+	.sdata2     start:0x805A4650 end:0x805A4690
 
 havok/hkGskManifoldUtil.cpp:
 	extab       start:0x80008B94 end:0x80008BEC
