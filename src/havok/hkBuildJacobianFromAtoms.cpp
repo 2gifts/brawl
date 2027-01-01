@@ -82,6 +82,7 @@
 #include <havok/hkAgent1nTrack.h> // hkAddByteOffset
 // The builder steps and hk2AngJacobian::next are inlined in this unit.
 #define HK_JACOBIAN_BUILDER_INLINE
+#define HK_JACOBIAN_ANGULAR_EPSILON_REFERENCE
 #include <havok/hkJacobianBuilder.h>
 #include <havok/hk2AngJacobian.h>
 
@@ -161,7 +162,8 @@ struct hk1dAngularLimitSchemaData {
 static inline void hkSetLimitSchema(hk1dAngularLimitSchemaData* data, const hk1dAngularLimitInfo& info, hkReal factor,
                                     hkReal tau) {
     hkReal minImpulse = tau * (info.m_min * factor);
-    hkReal maxImpulse = tau * (info.m_max * factor);
+    // MATCH-ONLY: the comma form gives the upper limit its register after the lower one's.
+    hkReal maxImpulse = (0, tau * (info.m_max * factor));
     data->m_tag = 0x0B0A0010;
     data->m_min = minImpulse;
     data->m_max = maxImpulse;
@@ -218,8 +220,15 @@ static inline void hk1dAngularVelocityMotorBeginJacobianBody(const hkVector4& ax
         jac->m_angular[1]._setRotatedDir(hkCoreFromWorld(bodyB), neg);
     }
     hkSimdReal eps = 1.1920929e-07f;
-    hkSimdReal diag = hkGetAngularDiag(jac->m_angular[0], jac->m_angular[1], bodyA, bodyB);
-    diag += eps;
+    hkVector4 b;
+    hkVector4 a;
+    a.setMul4(jac->m_angular[0], jac->m_angular[0]);
+    b.setMul4(jac->m_angular[1], jac->m_angular[1]);
+    a.setMul4(a, bodyA->unk30);
+    b.setMul4(b, bodyB->unk30);
+    a.add4(b);
+    hkSimdReal sum = a.z + (a.x + a.y);
+    hkSimdReal diag = sum + eps;
     jac->getInvJacDiag() = 1.0f / diag;
     motorInput->unk00 = jac->getInvJacDiag();
 }
@@ -610,6 +619,19 @@ struct hkAxisIndexTriple {
 extern "C" const hkAxisIndexTriple lbl_8040F988;
 extern "C" const hkAxisIndexTriple lbl_8040F994;
 
+// The reciprocal square root with the estimate held as a double first (the target keeps frsqrte and frsp in
+// separate registers here, unlike hkVector4_sqrtInverse).
+static inline hkReal coneSqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    // MATCH-ONLY: the comma form keeps the estimate in a register of its own in the ragdoll motor builder too.
+    double e = (0, __frsqrte(x));
+    hkReal r = (hkReal)e;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
+
 // The angle of a ragdoll motor: the twist axis is the half-way axis of the two frames' axis columns (B's column when
 // they cancel), and the angle is that of the reference column of the other frame around it, measured from B's
 // reference column.
@@ -617,7 +639,7 @@ static inline hkReal hkRagdollMotorCalcAngle(const hkVector4& axisOther, const h
                                              const hkVector4& refOther, const hkVector4& refB, hkVector4& twistAxisOut) {
     hkVector4 twistAxis;
     twistAxis.setAdd4(axisB, axisOther);
-    hkSimdReal len = twistAxis.length3();
+    hkSimdReal len = 1.0f / coneSqrtInverse(twistAxis.lengthSquared3());
     if (len > 1e-16f) {
         twistAxis.mul4(1.0f / len);
     } else {
@@ -690,11 +712,12 @@ extern "C" void fn_8028BCD0(const hkRagdollMotorConstraintAtom* atom, const hkCo
                     hkRagdollMotorCalcAngle(baseA.getColumn(axes.m_index[i]), baseB.getColumn(axes.m_index[i]),
                                             baseA.getColumn(refs.m_index[i]), baseB.getColumn(refs.m_index[i]),
                                             motorAxis);
-                double targetAngle =
+                double targetAngle[1]; // MATCH-ONLY: the array element gets its register after currentAngle.
+                targetAngle[0] =
                     hkRagdollMotorCalcAngle(targetFrame.getColumn(axes.m_index[i]), baseB.getColumn(axes.m_index[i]),
                                             targetFrame.getColumn(refs.m_index[i]), baseB.getColumn(refs.m_index[i]),
                                             motorAxis);
-                hkRagdollMotorBuildRow(motorAxis, currentAngle, targetAngle, motor, &initialized[i],
+                hkRagdollMotorBuildRow(motorAxis, currentAngle, targetAngle[0], motor, &initialized[i],
                                        previousTargetAngles, i, motorIn,
                                        in, out);
             } else {
@@ -944,17 +967,6 @@ void hkStiffSpringConstraintAtom::buildJacobianFromStiffSpringAtom(const hkConst
 // Cone limit: the angle between A's twist axis and B's reference axis, measured from alignment or from
 // perpendicularity depending on the mode, limited around the axis perpendicular to both. Returns 1 (no row) when
 // the axes are (nearly) parallel.
-// The reciprocal square root with the estimate held as a double first (the target keeps frsqrte and frsp in
-// separate registers here, unlike hkVector4_sqrtInverse).
-static inline hkReal coneSqrtInverse(hkReal x) {
-    if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
-        return *(hkReal*)&bits;
-    }
-    double e = __frsqrte(x);
-    hkReal r = (hkReal)e;
-    return (0.5f * r) * -(r * (x * r) - 3.0f);
-}
 static const hkReal s_coneAngleScale[2] = {1.0f, -1.0f};
 static const hkReal s_coneAngleOffset[2] = {0.0f, 1.5707964f};
 

@@ -502,16 +502,21 @@ struct PadMapEntry {
     u16 pad;
 };
 
-// 14 entries (wiimote), 15 entries (nunchuk), 15 entries (classic), 3 unused
-static PadMapEntry s_padMap[47] = {
+// Button maps per controller (three objects: the target addresses the first one as the .data base + 0).
+static PadMapEntry s_wiimoteMap[14] = {
     { 0x00000001, 0x0008, 0 }, { 0x00000002, 0x0004, 0 }, { 0x00000004, 0x0001, 0 }, { 0x00000008, 0x0002, 0 },
     { 0x00000100, 0x0100, 0 }, { 0x00000200, 0x0200, 0 }, { 0x00010000, 0x0200, 0 }, { 0x00020000, 0x0100, 0 },
     { 0x00000040, 0x0400, 0 }, { 0x00000010, 0x2000, 0 }, { 0x00001000, 0x0010, 0 }, { 0x00080000, 0x1000, 0 },
     { 0x00200000, 0x0800, 0 }, { 0x00400000, 0x0400, 0 },
+};
+static PadMapEntry s_nunchukMap[15] = {
     { 0x00000001, 0x0001, 0 }, { 0x00000002, 0x0002, 0 }, { 0x00000004, 0x0004, 0 }, { 0x00000008, 0x0008, 0 },
     { 0x00000100, 0x0800, 0 }, { 0x00000200, 0x0400, 0 }, { 0x00040000, 0x4000, 0 }, { 0x00000010, 0x2000, 0 },
     { 0x00000400, 0x4000, 0 }, { 0x00001000, 0x0010, 0 }, { 0x00080000, 0x1000, 0 }, { 0x00010000, 0x0200, 0 },
     { 0x00020000, 0x0100, 0 }, { 0x00200000, 0x0800, 0 }, { 0x00400000, 0x0400, 0 },
+};
+// 15 entries, 3 unused
+static PadMapEntry s_classicMap[18] = {
     { 0x00000001, 0x0002, 0 }, { 0x00000002, 0x8000, 0 }, { 0x00000004, 0x4000, 0 }, { 0x00000008, 0x0001, 0 },
     { 0x00000100, 0x0010, 0 }, { 0x00000200, 0x0040, 0 }, { 0x00000040, 0x2000, 0 }, { 0x00000020, 0x0200, 0 },
     { 0x00000400, 0x0008, 0 }, { 0x00000800, 0x0020, 0 }, { 0x00008000, 0x0004, 0 }, { 0x00004000, 0x0080, 0 },
@@ -555,8 +560,6 @@ static inline void setButtons(gfPadStatus* pad, u32 buttons) {
 }
 
 void gfPadSystem::updateLowWii(gfPadStatus* dest) {
-    PadMapEntry* map = s_padMap;
-    PadMapEntry* zEntry = &s_nunchukZ;
     KpadStatusRaw* status = (KpadStatusRaw*)__alloca(sizeof(KpadStatusRaw) * 8);
     for (u16 i = 0; i < 4; i++) {
         gfPadStatus* pad = &dest[i];
@@ -611,7 +614,7 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
         case 0:
         case 0xFB: {
             u32 buttons = 0;
-            mapButtons(buttons, &map[0], status[0].hold, 14);
+            mapButtons(buttons, s_wiimoteMap, status[0].hold, 14);
             setButtons(pad, buttons);
             pad->m_stickX = 0;
             pad->m_stickY = 0;
@@ -630,7 +633,7 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
         }
         case 1: {
             u32 buttons = 0;
-            mapButtons(buttons, &map[14], status[0].hold, 15);
+            mapButtons(buttons, s_nunchukMap, status[0].hold, 15);
             setButtons(pad, buttons);
             pad->m_stickX = (int)stickCurve(status[0].fs.stickX, s_stickScale, s_stickPow);
             pad->m_stickY = (int)stickCurve(status[0].fs.stickY, s_stickScale, s_stickPow);
@@ -647,10 +650,8 @@ void gfPadSystem::updateLowWii(gfPadStatus* dest) {
         }
         case 2: {
             u32 buttons = 0;
-            if (status[0].hold & zEntry->in) {
-                buttons = zEntry->out;
-            }
-            mapButtons(buttons, &map[29], status[0].cl.hold, 15);
+            mapButtons(buttons, &s_nunchukZ, status[0].hold, 1);
+            mapButtons(buttons, s_classicMap, status[0].cl.hold, 15);
             if (buttons & 0xC000) {
                 buttons |= 0x10;
             }
