@@ -375,7 +375,7 @@ void soCollisionHitModuleImpl::event(soCollisionAttackModule* attackModule, void
     }
 }
 
-void soCollisionHitEventObserver::notifyEventCollisionHit(float power, soCollisionAttackData*, u32 index, int, soModuleAccesser* moduleAccesser, soCollisionLog*) { }
+void soCollisionHitEventObserver::notifyEventCollisionHit(float power, soCollisionAttackData*, u32 index, int, soModuleAccesser* moduleAccesser, const soCollisionLog*) { }
 
 void soCollisionHitModuleImpl::event2nd(soCollisionAttackModule* attackModule, void* attackerGlowModule, soCollisionLog* collisionLog, u32 groupIndex) {
     bool flag = true;

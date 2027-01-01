@@ -562,7 +562,7 @@ void soSoundModuleImpl::playHitSE(float power, void* data) {
     }
 }
 
-void soSoundModuleImpl::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+void soSoundModuleImpl::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk, soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     if (getPlayHitSEFlag() && attackData->m_soundAttribute != 0) {
         if (collisionLog->_41 == true) {
             playSE((SndID)0xBD, false, false, 0);

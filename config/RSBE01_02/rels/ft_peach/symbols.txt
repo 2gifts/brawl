@@ -254,7 +254,7 @@ addObserver__21soStatusEventObserverFsSc = .text:0x00009D5C; // type:function si
 addObserver__24soSituationEventObserverFsSc = .text:0x00009D70; // type:function size:0x14
 addObserver__30soCollisionAttackEventObserverFsSc = .text:0x00009D84; // type:function size:0x14
 notifyEventCollisionHit2nd__27soCollisionHitEventObserverFP23soCollisionAttackModulePC14soCollisionLogUlffP16soModuleAccesserb = .text:0x00009D98; // type:function size:0x4 scope:weak
-notifyEventCollisionHit__27soCollisionHitEventObserverFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog = .text:0x00009D9C; // type:function size:0x4 scope:weak
+notifyEventCollisionHit__27soCollisionHitEventObserverFfP21soCollisionAttackDataUliP16soModuleAccesserPC14soCollisionLog = .text:0x00009D9C; // type:function size:0x4 scope:weak
 addObserver__27soCollisionHitEventObserverFsSc = .text:0x00009DA0; // type:function size:0x14
 addObserver__30soCollisionShieldEventObserverFsSc = .text:0x00009DB4; // type:function size:0x14
 addObserver__33soCollisionReflectorEventObserverFsSc = .text:0x00009DC8; // type:function size:0x14
@@ -722,7 +722,7 @@ deactivateDescendantForce__57wnWeaponBuilder<38wnPeachKassarModuleAccesserBuildC
 @112@notifyEventCollisionAttackCheck__6WeaponFUl = .text:0x000135E0; // type:function size:0x8
 @112@notifyEventCollisionAttack__6WeaponFfPC14soCollisionLogP16soModuleAccesser = .text:0x000135E8; // type:function size:0x8
 @124@notifyEventCollisionHit2nd__6WeaponFP23soCollisionAttackModulePC14soCollisionLogUlffP16soModuleAccesserb = .text:0x000135F0; // type:function size:0x8
-@124@notifyEventCollisionHit__6WeaponFfP21soCollisionAttackDataUliP16soModuleAccesserP14soCollisionLog = .text:0x000135F8; // type:function size:0x8
+@124@notifyEventCollisionHit__6WeaponFfP21soCollisionAttackDataUliP16soModuleAccesserPC14soCollisionLog = .text:0x000135F8; // type:function size:0x8
 @144@__dt__13wnPeachKassarFv = .text:0x00013600; // type:function size:0x8
 @136@setAttackPowerMulPattern__6WeaponFf = .text:0x00013608; // type:function size:0x8
 @136@getActiveGlobalFrame__6WeaponFv = .text:0x00013610; // type:function size:0x8

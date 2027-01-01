@@ -28,8 +28,6 @@ extern soDamageEffectorNull g_soDamageEffectorNull;
 #include <so/damage/so_damage_transactor_null.h>
 #include <so/so_singleton_holder.h>
 
-inline soDamageModule::~soDamageModule() { }
-
 class soDamageModuleNull : public soDamageModule {
 public:
     soDamageModuleNull() : soDamageModule(true) { }
@@ -44,7 +42,7 @@ public:
     virtual void storeDamage(soDamage* damage, float addedDamage) { }
     virtual bool check(bool) { return false; }
     virtual float getDamageLr(float posX, float lr, soCollisionAttackModule* attackModule, const soCollisionAttackData* attackData, int index, bool isAbsolute) { return -1.0f; }
-    virtual bool setForceDamage(StageObject* stageObject, Vec3f* pos, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) { return false; }
+    virtual bool setForceDamage(const StageObject* stageObject, const Vec3f* pos, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) { return false; }
     virtual bool setForceDamage(StageObject* stageObject, int nodeId, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) { return false; }
     virtual bool setForceDamage(StageObject* stageObject, const char* nodeName, u32 collisionIndex, u32 damageIndex, bool getAbsolute, bool initInfo) { return false; }
     virtual void addDamage(float damage, u32 damageIndex) { }

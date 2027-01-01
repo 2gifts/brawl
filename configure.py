@@ -5439,7 +5439,7 @@ config.libs = [
             Object(Matching, "mo_melee/sora_melee/so/ground/so_ground_shape_operator_air.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/ground/so_ground_shape_operator_cliff.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/ground/so_ground_util.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/so/damage/so_damage_module_impl.cpp"),
+            Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_module_impl.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_attacker_info.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_util.cpp"),
             Object(Matching, "mo_melee/sora_melee/so/damage/so_damage_effector_impl.cpp"),

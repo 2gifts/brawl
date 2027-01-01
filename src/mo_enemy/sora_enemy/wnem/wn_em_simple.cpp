@@ -1336,7 +1336,7 @@ bool wnemSimple::notifyEventCollisionAttackCheck(u32 flags) {
 }
 
 void wnemSimple::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int p4,
-                                         soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+                                         soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     u32 targetTaskId = collisionLog->m_taskId;
     if (targetTaskId != 0xFFFFFFFF) {
         if (itManager::getInstance()->isSmashPlate(targetTaskId) == 1) {

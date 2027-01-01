@@ -978,16 +978,16 @@ struct Entry {
 };
 
 extern "C" {
-void* getCollisionAttackModule__23soExternalValueAccesserFP11StageObject(void*);
-void* getGlowModule__23soExternalValueAccesserFP11StageObject(void*);
+void* getCollisionAttackModule__23soExternalValueAccesserFPC11StageObject(void*);
+void* getGlowModule__23soExternalValueAccesserFPC11StageObject(void*);
 float getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(void* accesser, u32 id, u32 index);
 
 int checkRebound__27soCollisionAttackModuleImplFP16soModuleAccesserP11StageObjectPC14soCollisionLogfPfPf(soCollisionAttackModuleImpl* self, Access* accesser, void* task,
                 Entry* entry, float* out1, float* out2, float value)
 {
-    soCollisionAttackModuleImpl* attack = (soCollisionAttackModuleImpl*)getCollisionAttackModule__23soExternalValueAccesserFP11StageObject(task);
+    soCollisionAttackModuleImpl* attack = (soCollisionAttackModuleImpl*)getCollisionAttackModule__23soExternalValueAccesserFPC11StageObject(task);
     float power = attack->getPower(entry->arg24, entry->arg27);
-    Mode* mode = (Mode*)getGlowModule__23soExternalValueAccesserFP11StageObject(task);
+    Mode* mode = (Mode*)getGlowModule__23soExternalValueAccesserFPC11StageObject(task);
     if (mode->slot6() == 1) {
         if (((Mode*)accesser->modules->mode)->slot6() == 1) {
             power = ((Mode*)accesser->modules->mode)->slot26(

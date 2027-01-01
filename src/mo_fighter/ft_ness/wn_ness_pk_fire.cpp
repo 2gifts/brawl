@@ -115,7 +115,7 @@ bool wnNessPKFire::notifyEventCollisionAttackCheck(u32 flags) {
 }
 
 void wnNessPKFire::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk,
-                                           soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+                                           soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     Weapon::notifyEventCollisionHit(power, attackData, index, unk, moduleAccesser, collisionLog);
     if (m_moduleAccesser->getStatusModule().getStatusKind() == 1) {
         const wnNessPKFireParam* param = dynamic_cast<wnNessPKFire&>(*moduleAccesser->m_stageObject).m_param;

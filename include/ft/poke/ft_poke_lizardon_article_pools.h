@@ -68,7 +68,7 @@ public:
     virtual bool notifyEventAnimCmd(acAnimCmd* cmd, soModuleAccesser* acc, int index);
     virtual void notifyEventLink(soLinkEventArgs* event, soModuleAccesser* acc, StageObject* sender, int index);
     virtual void notifyEventCollisionHit(float power, soCollisionAttackData* data, u32 index, int kind,
-                                         soModuleAccesser* acc, soCollisionLog* log);
+                                         soModuleAccesser* acc, const soCollisionLog* log);
     static bool activeArticle(wnPokeLizardonRockStone* stone, soModuleAccesser* acc);
 };
 static_assert(sizeof(wnPokeLizardonRock) == 0x18EC, "wnPokeLizardonRock layout is wrong!");

@@ -18,6 +18,61 @@ public:
     u16 unk1c, unk1e;
     u8 unk20, unk21, unk22, unk23, unk24, unk25, unk26, unk27, unk28, unk29, unk2a;
 };
+#elif defined(SO_ATTACK_PLAIN_OFFSET)
+// BYTES: the damage module copies a log part by part (the first two words, then every member; the position as words
+// and no tail byte), and fills a log through a pointer to the part that starts at offset 8: the attacker's task id
+// and category are read before the first store and kept in registers. So a log is two parts.
+struct soCollisionLogLink {
+    int _0; // HYPOTHESIS: the log's link in the collision manager's lists (never written by the damage module)
+    int _4;
+};
+
+class soCollisionLogInfo {
+public:
+    int _8; // HYPOTHESIS: the id of the collision group (soCollision.cpp writes it)
+    int m_taskId;
+    float m_pos[3];
+    u16 m_life; // BYTES: copied with lhz
+    u16 m_30;
+    s8 m_teamNo;
+    // HYPOTHESIS: what the collision touched: 0 a hurtbox, 1 a target with its own reaction frame, 2 a shield, 3 a
+    // reflector (every reader compares it unsigned).
+    u8 m_kind;
+    u8 m_taskCategory; // a gfTask::Category kept in a byte (every reader loads it with lbz)
+    u8 _35; // HYPOTHESIS: nonzero for a valid collision part (ftUtil::isCounterShield)
+    u8 m_collsionIndex;
+    u8 m_damageIndex;
+    char _38;
+    bool m_isAbsolute;
+    char _40;
+    bool _41; // HYPOTHESIS: a flag (soSoundModuleImpl tests it against true)
+    char _42;
+
+    // The same member order as the collision unit's log writer (so_collision.cpp).
+    void set(int groupId, int taskId, u8 taskCategory, s8 teamNo, int kind, u8 groupIndex, u8 collisionIndex,
+             u8 damageIndex, const Vec3f& pos, bool isAbsolute, char unk40, bool unk41, u8 unk42) {
+        _8 = groupId;
+        m_taskId = taskId;
+        m_taskCategory = taskCategory;
+        m_teamNo = teamNo;
+        m_kind = kind;
+        _35 = groupIndex;
+        m_life = 0;
+        m_collsionIndex = collisionIndex;
+        m_damageIndex = damageIndex;
+        m_30 = 0;
+        _38 = 0;
+        m_pos[0] = pos.m_x;
+        m_pos[1] = pos.m_y;
+        m_pos[2] = pos.m_z;
+        m_isAbsolute = isAbsolute;
+        _40 = unk40;
+        _41 = unk41;
+        _42 = unk42;
+    }
+};
+
+class soCollisionLog : public soCollisionLogLink, public soCollisionLogInfo { }; // size 44
 #else
 class soCollisionLog {
 public:

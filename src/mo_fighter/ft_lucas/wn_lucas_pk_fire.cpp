@@ -115,7 +115,7 @@ bool wnLucasPKFire::notifyEventCollisionAttackCheck(u32 flags) {
 }
 
 void wnLucasPKFire::notifyEventCollisionHit(float power, soCollisionAttackData* attackData, u32 index, int unk,
-                                           soModuleAccesser* moduleAccesser, soCollisionLog* collisionLog) {
+                                           soModuleAccesser* moduleAccesser, const soCollisionLog* collisionLog) {
     Weapon::notifyEventCollisionHit(power, attackData, index, unk, moduleAccesser, collisionLog);
     if (m_moduleAccesser->getStatusModule().getStatusKind() == 1) {
         const wnLucasPKFireParam* param = dynamic_cast<wnLucasPKFire&>(*moduleAccesser->m_stageObject).m_param;
