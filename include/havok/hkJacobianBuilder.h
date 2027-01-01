@@ -58,8 +58,13 @@ inline void hkJacobianBuilder::buildAngularBegin(const hkVelocityAccumulator* bo
         jac->unk10._setRotatedDir(*(const hkRotation*)&bodyB->unk50, neg);
     }
     hkSimdReal invVirtMass;
+#ifdef HK_JACOBIAN_ANGULAR_EPSILON_REFERENCE
+    // MATCH-ONLY: the reference gives the epsilon its register ahead of the sum's; opt-in for hk1dAngularLimit.
+    const hkReal& eps = 1.1920929e-07f;
+#else
     hkSimdReal sum;
     hkSimdReal eps = 1.1920929e-07f;
+#endif
     hkVector4 tmpB;
     hkVector4 tmpA;
     tmpA.setMul4(jac->m_lastPosition, jac->m_lastPosition);
@@ -67,8 +72,13 @@ inline void hkJacobianBuilder::buildAngularBegin(const hkVelocityAccumulator* bo
     tmpA.setMul4(tmpA, bodyA->unk30);
     tmpB.setMul4(tmpB, bodyB->unk30);
     tmpA.add4(tmpB);
+#ifdef HK_JACOBIAN_ANGULAR_EPSILON_REFERENCE
+    invVirtMass = tmpA.x + tmpA.y + tmpA.z;
+    invVirtMass += eps;
+#else
     sum = tmpA.x + tmpA.y + tmpA.z;
     invVirtMass = sum + eps;
+#endif
     jac->m_lastPosition.w = tau / invVirtMass;
 }
 

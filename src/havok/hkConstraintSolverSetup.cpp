@@ -167,7 +167,8 @@ void hkConstraintSolverSetup::internalAddJacobianElements(hkConstraintSolverReso
             ((hkVelocityAccumulator*)(const hkVelocityAccumulator*)in.m_bodyB)->unk50 = velB[1];
         }
         in.m_transformA = &motions[0]->m_motionState.m_transform;
-        in.m_transformB = &motions[1]->m_motionState.m_transform;
+        // MATCH-ONLY: the getter gives B's transform its register after the two motions.
+        in.m_transformB = &motions[1]->getTransform();
         in.unk40 = c;
         in.unk44 = (void*)((hkConstraintInternal*)c->m_internal)->m_unk20;
         in.m_accumulatorAOffset = ((hkEntity*)ci->m_unk04[0])->m_solverData;
