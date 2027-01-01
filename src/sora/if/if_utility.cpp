@@ -18,6 +18,31 @@
 template <class T>
 utLoaderList utility::AutoList<T>::s_list __attribute__((aligned(8)));
 
+float utility::adjustStick(int stick, float low, float high) {
+    float result, weighted, sign, ramp, blend;
+    float value = 0.0078125f * stick;
+    float magnitude = __fabsf(value);
+    float speed = high;
+    if (magnitude < 0.1f) {
+        speed = 0.0f;
+    } else if (magnitude > 0.7f) {
+        if (value < 0.0f) {
+            speed = -speed;
+        }
+    } else {
+        ramp = (magnitude - 0.1f) / (0.7f - 0.1f);
+        weighted = ramp / 4.0f;
+        sign = 1.0f;
+        blend = weighted / (weighted + (1.0f - ramp));
+        result = low * (1.0f - blend) + speed * blend;
+        if (value < 0.0f) {
+            sign = -1.0f;
+        }
+        speed = result * sign;
+    }
+    return speed;
+}
+
 bool utility::Loader::isLoadFinish() {
     utListNode* node = AutoList<Loader>::s_list.getHead();
     utListNode* end = 0;
@@ -88,31 +113,6 @@ utility::DepthClearer::DepthClearer(gfSceneRoot::LayerType layer) : unk0(layer) 
 
 utility::DepthClearer::~DepthClearer() {
     g_gfSceneRoot->setClearDepthBufferState(unk0, false);
-}
-
-float utility::adjustStick(int stick, float low, float high) {
-    float result, weighted, sign, ramp, blend;
-    float value = 0.0078125f * stick;
-    float magnitude = __fabsf(value);
-    float speed = high;
-    if (magnitude < 0.1f) {
-        speed = 0.0f;
-    } else if (magnitude > 0.7f) {
-        if (value < 0.0f) {
-            speed = -speed;
-        }
-    } else {
-        ramp = (magnitude - 0.1f) / (0.7f - 0.1f);
-        weighted = ramp / 4.0f;
-        sign = 1.0f;
-        blend = weighted / (weighted + (1.0f - ramp));
-        result = low * (1.0f - blend) + speed * blend;
-        if (value < 0.0f) {
-            sign = -1.0f;
-        }
-        speed = result * sign;
-    }
-    return speed;
 }
 
 inline utility::FadeOutTask::FadeOutTask()
