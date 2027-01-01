@@ -10686,6 +10686,9 @@ mo_melee/sora_melee/st/st_result.cpp:
 mo_melee/sora_melee/st/st_edit.cpp:
 	.text       start:0x0022C37C end:0x00231E28
 	.ctors      start:0x000002A8 end:0x000002AC
+	.rodata     start:0x00003798 end:0x000038E8
+	.data       start:0x0004B168 end:0x0004B8E0
+	.bss        start:0x00005798 end:0x000057A8
 
 mo_melee/sora_melee/st/st_trigger.cpp:
 	.text       start:0x00231E28 end:0x00234AF0

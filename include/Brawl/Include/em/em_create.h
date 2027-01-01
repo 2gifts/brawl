@@ -1,7 +1,11 @@
 #pragma once
 
 #include <StaticAssert.h>
+#ifndef STAGE_BEFORE_GROUND // see st/stage.h
 #include <gr/gr_gimmick_motion_path.h>
+#else
+class grGimmickMotionPath;
+#endif
 #include <mt/mt_vector.h>
 #include <types.h>
 

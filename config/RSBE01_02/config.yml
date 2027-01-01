@@ -201,7 +201,7 @@ modules:
   hash: 0a07201ba849db974c7c4675ca92e39091b57044
   splits: config/RSBE01_02/rels/sora_melee/splits.txt
   symbols: config/RSBE01_02/rels/sora_melee/symbols.txt
-  force_active: [HomeBtnIcon, __ct__15ftValueAccesserFv, __ct__15itValueAccesserFv, __ct__15wnValueAccesserFv, __ct__21itExtendParamAccesserFv]
+  force_active: [HomeBtnIcon, create__6stEditFv, __ct__15ftValueAccesserFv, __ct__15itValueAccesserFv, __ct__15wnValueAccesserFv, __ct__21itExtendParamAccesserFv]
 - object: files/module/sora_adv_menu_name.rel
   hash: 3374586cb627245058a49987866e5037df4b2584
   splits: config/RSBE01_02/rels/sora_adv_menu_name/splits.txt
@@ -491,7 +491,7 @@ modules:
   hash: 004797ffb413e7ff2243ee8f7104ed293ce03dd5
   splits: config/RSBE01_02/rels/st_stageedit/splits.txt
   symbols: config/RSBE01_02/rels/st_stageedit/symbols.txt
-  force_active: [HomeBtnIcon]
+  force_active: [create__6stEditFv, HomeBtnIcon]
 - object: files/module/st_otrain.rel
   hash: 2f5b228dee95a6c79f2fc51d02233410cee2d0e2
   splits: config/RSBE01_02/rels/st_otrain/splits.txt

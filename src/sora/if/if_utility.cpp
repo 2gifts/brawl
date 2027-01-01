@@ -1,5 +1,4 @@
 #define SC_MELEE_FULL
-#define IF_UTILITY_UNIT
 #include <gf/gf_file_io_handle.h>
 #include <gf/gf_heap_manager.h>
 #include <gf/gf_keep_fb.h>
@@ -55,7 +54,7 @@ bool utility::Loader::isLoadFinish() {
 
 void utility::AutoFile::clear() {
     if (m_isRequested) {
-        if (m_handle.isReady()) {
+        if (AutoFile::loading()) {
             gfHeapManager::free(m_handle.getBuffer());
         } else {
             m_handle.cancelRequest();
@@ -312,5 +311,3 @@ utility::FadeOutTask::~FadeOutTask() {
     efScreenHandle handle = m_fillHandle;
     g_efScreen->cancelFill(&handle, 1.0f);
 }
-
-inline utility::DepthScaler::~DepthScaler() { }

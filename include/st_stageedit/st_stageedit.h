@@ -1,10 +1,12 @@
 #pragma once
 
+// BYTES: the .data section of both stEdit units holds the vtable and RTTI of grGimmickEditSpring, its gr bases and Ground
+// before those of stEdit and its bases, so the stage classes were defined first. Include this header before the gr
+// headers to get that order.
+#define STAGE_BEFORE_GROUND
+
 #include <StaticAssert.h>
 #include <gf/gf_archive.h>
-#include <gr/collision/gr_collision.h>
-#include <gr/gr_madein.h>
-#include <gr/gr_yakumono.h>
 #include <memory.h>
 #include <mt/mt_vector.h>
 #include <snd/snd_3d_generator.h>
@@ -12,6 +14,10 @@
 #include <st/st_melee.h>
 #include <st/st_trigger.h>
 #include <types.h>
+
+class Ground;
+class grGimmick;
+class grCollision;
 
 template<typename T>
 class stClassInfoImpl<Stages::Edit, T> : public stClassInfo {
@@ -87,16 +93,6 @@ struct stEditFallBlock {
 };
 static_assert(sizeof(stEditFallBlock) == 0x24, "Class is wrong size!");
 
-#include <gr/gr_gimmick_adv_spring.h>
-
-class grGimmickEditSpring : public grGimmickAdvSpring {
-public:
-    grGimmickEditSpring(const char* taskName) : grGimmickAdvSpring(taskName) { }
-    virtual ~grGimmickEditSpring();
-    virtual void setMotionOn();
-    virtual void setMotionOff();
-};
-
 class stAreaManager;
 
 class stEdit : public stMelee {
@@ -159,8 +155,8 @@ public:
     virtual void getItemPos(Vec3f* pos, Vec3f* end, u32 index);
     virtual void notifyEventInfoReady();
     virtual void notifyEventInfoGo();
-    virtual u8 getItemPosCount() { return m_itemPosCount; }
     virtual bool isBamperVector() { return true; }
+    virtual u8 getItemPosCount() { return m_itemPosCount; }
     virtual GXColor getFinalTechniqColor();
 
     // HYPOTHESIS: the argument is the saved start positions (x, y per fighter), read in a rotating order.
@@ -203,3 +199,28 @@ public:
     static stClassInfoImpl<Stages::Edit, stEdit> bss_loc_14;
 };
 static_assert(sizeof(stEdit) == 0x1C94, "Class is wrong size!");
+
+#include <gr/collision/gr_collision.h>
+#include <gr/gr_madein.h> // before the spring, for the order of the RTTI
+#include <gr/gr_gimmick_adv_spring.h>
+#include <snd/snd_id.h>
+#include <snd/snd_system.h>
+#include <st/st_damage_floor.h>
+
+class grGimmickEditSpring : public grGimmickAdvSpring {
+public:
+    grGimmickEditSpring(const char* taskName) : grGimmickAdvSpring(taskName) { }
+    virtual ~grGimmickEditSpring() { }
+    virtual void setMotionOn() {
+        m_motionRatio = 1.0f;
+        changeNodeAnim(1, 0);
+        m_state = 1;
+        m_animFrame = 0.0f;
+    }
+    virtual void setMotionOff() {
+        changeNodeAnim(0, 0);
+        g_sndSystem->playSE(static_cast<SndID>(0x1D9A), -1, 0, 0, -1);
+        m_state = 2;
+        m_animFrame = 0.0f;
+    }
+};

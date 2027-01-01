@@ -1461,7 +1461,7 @@ config.libs = [
             Object(Matching, "sora/if/if_snap_save.cpp"),
             Object(Matching, "sora/if/if_smash_appear_task.cpp"),
             Object(Matching, "sora/if/if_reward_list_task.cpp"),
-            Object(NonMatching, "sora/if/if_utility.cpp"),
+            Object(Matching, "sora/if/if_utility.cpp"),
             Object(Matching, "sora/ip/ip_replay.cpp"),
             Object(NonMatching, "sora/gm/gm_global.cpp"),
             Object(Matching, "sora/gm/gm_common.cpp"),
@@ -3141,7 +3141,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/st/st_shadow.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_area_manager.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_result.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_edit.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_edit.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_trigger.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_trigger_observe.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_trigger_actor_common.cpp"),
@@ -7799,7 +7799,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_stageedit/st_stageedit.cpp"),
+            Object(Matching, "mo_stage/st_stageedit/st_stageedit.cpp"),
         ],
     },
     {
