@@ -180,8 +180,8 @@ public:
     virtual void notifyEventInfoReady();
     virtual void notifyEventInfoGo();
     virtual bool isEventEnd(int param1, int* eventState, int* eventDecision);
+    virtual GXColor getFinalTechniqColor() { return nw4r::ut::Color(0x14000496); }
     virtual bool isBamperVector() { return true; }
-    virtual GXColor getFinalTechniqColor();
 
     static void drawProc(nw4r::g3d::ScnProc* proc, bool opa);
 

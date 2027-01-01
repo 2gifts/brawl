@@ -453,7 +453,7 @@ bool ftGameWatch::activeArticle(wnGameWatchNormalWeapon* weapon, soModuleAccesse
 void ftGameWatch::analyzeSeal(void* seal) {
     ftOwnerSeal* record = static_cast<ftOwnerSeal*>(seal);
     if (record->m_kind == 0x3d) {
-        int count = static_cast<int>(record->m_value / 2.0f);
+        int count = static_cast<int>(record->m_values[0] / 2.0f);
         m_moduleAccesser->getWorkManageModule().setInt(count, 0x10000046);
     }
 }

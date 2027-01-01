@@ -1082,7 +1082,7 @@ void ftPopo::updatePosture(bool update) {
 void ftPopo::analyzeSeal(void* seal) {
     ftOwnerSeal* record = static_cast<ftOwnerSeal*>(seal);
     if (record->m_kind == 0x3c) {
-        int count = static_cast<int>(record->m_value / 2.0f);
+        int count = static_cast<int>(record->m_values[0] / 2.0f);
         m_moduleAccesser->getWorkManageModule().setInt(count, 0x10000041);
     }
 }

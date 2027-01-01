@@ -8127,8 +8127,6 @@ extern "C" void setupChangeSucceedWork__7FighterFPv(Self* self, Out* out) {
 // TODO: clean up, give variables real names
 namespace jj_13DF5C {
 
-struct Entry { unsigned int id; float value; unsigned int extra; };
-
 namespace Match {
 class soNullable {
 public:
@@ -8349,19 +8347,15 @@ public:
     virtual void slot179();
     virtual void slot180();
     virtual void slot181();
-    virtual void process(Entry*);
+    virtual void process(ftOwnerSeal*);
     virtual void slot183();
     virtual void slot184();
-    virtual void* getData();
+    virtual ftOwner* getOwner();
     char pad40[0x20];
     soModuleAccesser* acc;
 };
 
 extern "C" {
-int getGlowAttack__7ftOwnerFv(void*);
-int getGlowDefense__7ftOwnerFv(void*);
-int getSealCount__7ftOwnerFv(void*);
-void fn_27_112AC8(void*, int, Entry*);
 extern const float lbl_27_rodata_1054;
 extern const float lbl_27_rodata_1058;
 }
@@ -8370,24 +8364,24 @@ extern const float lbl_27_rodata_1058;
 extern "C" void setupGlow__7FighterFv(Object* self) {
     soModuleAccesser* acc;
     Match::soNullable* module;
-    void* data = self->getData();
+    ftOwner* owner = self->getOwner();
     module = (Match::soNullable*)self->acc->m_enumerationStart->m_glowModule;
     if (module->slot6() != 0) return;
-    int first = getGlowAttack__7ftOwnerFv(data);
-    int second = getGlowDefense__7ftOwnerFv(data);
+    int first = owner->getGlowAttack();
+    int second = owner->getGlowDefense();
     module->slot17();
-    int count = getSealCount__7ftOwnerFv(data);
+    int count = owner->getSealCount();
     if (count > 0) {
         for (int i = 0; i < count; ++i) {
-            Entry entry;
-            fn_27_112AC8(data, i, &entry);
-            switch (entry.id) {
-            case 0: first += (int)(entry.value * lbl_27_rodata_1054); break;
-            case 1: second += (int)(entry.value * lbl_27_rodata_1054); break;
+            ftOwnerSeal entry;
+            owner->getSeal(i, &entry);
+            switch (entry.m_kind) {
+            case 0: first += (int)(entry.m_values[0] * lbl_27_rodata_1054); break;
+            case 1: second += (int)(entry.m_values[0] * lbl_27_rodata_1054); break;
             case 0x6:
             case 0x33:
-                module->slot16(4, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(5, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(4, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(5, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x7:
             case 0x30:
@@ -8395,110 +8389,110 @@ extern "C" void setupGlow__7FighterFv(Object* self) {
             case 0x34:
             case 0x39:
             case 0x3b:
-                module->slot16(6, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(7, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(6, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(7, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x8:
             case 0x31:
             case 0x36:
-                module->slot16(9, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(10, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(11, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(17, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(23, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(20, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(19, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(9, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(10, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(11, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(17, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(23, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(20, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(19, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x9:
             case 0x2f:
-                module->slot16(1, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(1, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0xa:
-                module->slot16(2, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(3, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(13, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(2, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(3, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(13, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0xb:
-                module->slot16(8, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(8, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0xc:
-                module->slot16(15, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(15, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0xd:
-                module->slot16(18, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(18, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0xe:
-                module->slot16(21, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(21, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0xf:
-                module->slot16(22, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(22, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x10:
-                module->slot16(16, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(16, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x11:
-                module->slot16(14, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(14, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x12:
             case 0x38:
-                module->slot16(24, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(24, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x13:
             case 0x3a:
-                module->slot16(4, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(5, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(6, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(7, (int)(entry.value * lbl_27_rodata_1054));
-                module->slot16(8, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(4, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(5, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(6, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(7, (int)(entry.m_values[0] * lbl_27_rodata_1054));
+                module->slot16(8, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x42:
-                module->slot16(25, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(25, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x40:
-                module->slot16(12, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot16(12, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x14:
-                module->slot15(2, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot15(2, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x15:
-                module->slot15(3, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot15(3, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x16:
-                module->slot15(5, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot15(5, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x17:
-                module->slot15(17, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot15(17, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x43:
-                module->slot15(21, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot15(21, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x44:
-                module->slot15(4, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot15(4, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x45:
-                module->slot15(19, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot15(19, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x18:
             case 0x35:
             case 0x37:
-                module->slot24(0, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot24(0, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x19:
-                module->slot24(2, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot24(2, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x1a:
-                module->slot24(5, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot24(5, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x1b:
-                module->slot24(3, (int)(entry.value * lbl_27_rodata_1054));
+                module->slot24(3, (int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             case 0x23:
             case 0x5a:
             case 0x5b:
-                self->acc->m_enumerationStart->m_damageModule->setNoReactionMode2nd(entry.value, lbl_27_rodata_1058, 2);
+                self->acc->m_enumerationStart->m_damageModule->setNoReactionMode2nd(entry.m_values[0], lbl_27_rodata_1058, 2);
                 break;
             case 0x1d:
-                module->slot22((int)(entry.value * lbl_27_rodata_1054));
+                module->slot22((int)(entry.m_values[0] * lbl_27_rodata_1054));
                 break;
             default:
                 self->process(&entry);

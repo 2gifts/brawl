@@ -1558,7 +1558,7 @@ config.libs = [
             Object(Matching, "sora/snd/snd_bgm.cpp"),
             Object(Matching, "sora/snd/snd_3d_generator.cpp"),
             Object(Matching, "sora/snd/snd_load_thread.cpp"),
-            Object(NonMatching, "sora/snd/snd_heap_sys.cpp"),
+            Object(Matching, "sora/snd/snd_heap_sys.cpp"),
             Object(Matching, "sora/snd/snd_doubutsugo_task.cpp"),
             Object(Matching, "sora/mv/mv_THPDraw.cpp"),
             Object(Matching, "sora/mv/mv_THPPlayer.cpp"),
@@ -2978,7 +2978,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_melee/sora_melee/ft/ft_owner.cpp"),
+            Object(Matching, "mo_melee/sora_melee/ft/ft_owner.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_change_succeed_work.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_null.cpp"),
             Object(Matching, "mo_melee/sora_melee/ft/ft_data_provider.cpp"),
@@ -7775,7 +7775,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_plankton/st_plankton.cpp"),
+            Object(Matching, "mo_stage/st_plankton/st_plankton.cpp"),
             Object(Matching, "mo_stage/st_plankton/gr_plankton_bg.cpp"),
             Object(Matching, "mo_stage/st_plankton/gr_plankton_flower.cpp"),
             Object(Matching, "mo_stage/st_plankton/gr_plankton_ashiba.cpp"),

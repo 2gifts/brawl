@@ -68,12 +68,14 @@ static inline float ftOwnerMul(register float left, register float right) {
     return product;
 }
 
+inline void ftEntryEventObserver::notifyEventSetDamage(float) {
+}
+
 // Entry-event presenter built on the stack by setDamage and setAdventureUnitKind.
 class ftEntryEventPresenter : public soEventPresenter<ftEntryEventObserver> {
 public:
     ftEntryEventPresenter(short manageId, short unitId)
         : soEventPresenter<ftEntryEventObserver>(manageId, unitId, soEventPresenterLocalStoreTag()) {}
-    virtual ~ftEntryEventPresenter() {}
 };
 
 ftOwnerImpl::ftOwnerImpl(void* input, void* subInput, short id) :
@@ -116,13 +118,17 @@ void ftOwnerImpl::clear() {
     m_ownerData.m_subFighterStartStandby = false;
     m_ownerData.m_deadUpCrushForce = false;
     m_ownerData.m_nextPokemonAutoReload = true;
-    m_ownerData.m_startDamage = 0.0f;
-    m_ownerData.m_damage = 0.0f;
-    m_ownerData.m_subDamage = 0.0f;
-    m_ownerData.m_deadCount = 0;
-    m_ownerData.m_stockCount = 0;
-    for (int i = 0; i < sizeof(m_ownerData.m_beatCount) / sizeof(m_ownerData.m_beatCount[0]); i++) {
-        m_ownerData.m_beatCount[i] = 0;
+    // MATCH-ONLY: a loop with one pass around the damage and the counts; the original schedules the stores up to the end of the
+    // m_lostPokemon loop apart from the ones after it, and no form without an enclosing loop was found that does.
+    for (int set = 0; set < 1; set++) {
+        m_ownerData.m_startDamage = 0.0f;
+        m_ownerData.m_damage = 0.0f;
+        m_ownerData.m_subDamage = 0.0f;
+        m_ownerData.m_deadCount = 0;
+        m_ownerData.m_stockCount = 0;
+        for (int i = 0; i < sizeof(m_ownerData.m_beatCount) / sizeof(m_ownerData.m_beatCount[0]); i++) {
+            m_ownerData.m_beatCount[i] = 0;
+        }
     }
     m_ownerData.m_cheerDefeatFrame = 0;
     for (int i = 0; i < sizeof(m_ownerData.m_lostPokemon) / sizeof(m_ownerData.m_lostPokemon[0]); i++) {
@@ -701,10 +707,6 @@ int ftOwner::getGlowDefenseAdd() {
     return m_data->m_glowDefenseAdd;
 }
 
-int ftOwner::getAdventureUnitKind() {
-    return m_data->m_adventureUnitKind;
-}
-
 static inline void ftOwnerNotifyList(soInstanceManagerFullProperty<ftEntryEventObserver*>* list) {
     for (int i = 0; i < static_cast<int>(list->size()); i++) {
         list->atIndex(i)->notifyEventChangeAdvUnit();
@@ -719,10 +721,11 @@ __declspec(weak) void ftOwner::setAdventureUnitKind(int kind) {
     m_data->m_adventureUnitKind = kind;
 }
 
-void ftEntryEventObserver::notifyEventSetDamage(float) {
+inline void ftEntryEventObserver::notifyEventChangeAdvUnit() {
 }
 
-void ftEntryEventObserver::notifyEventChangeAdvUnit() {
+int ftOwner::getAdventureUnitKind() {
+    return m_data->m_adventureUnitKind;
 }
 
 // HYPOTHESIS: map names below are shifted one slot from the fields. Each body is the code at that map entry.
@@ -775,8 +778,8 @@ void ftOwner::addSeal(unsigned int kind, float value, float second) {
     float saved = value;
     s32 index = m_data->m_sealCount;
     m_data->m_seals[index].m_kind = kind;
-    m_data->m_seals[index].m_value = value;
-    *reinterpret_cast<float*>(&m_data->m_seals[index].unk8) = second;
+    m_data->m_seals[index].m_values[0] = value;
+    m_data->m_seals[index].m_values[1] = second;
     switch (kind) {
         case 0x2:
             m_data->unk7FC = 1.0f + ftOwnerMul(value, 0.5f) / 100.0f;
@@ -826,64 +829,64 @@ void ftOwner::addSeal(unsigned int kind, float value, float second) {
             m_data->m_staminaMaxAdd = value;
             break;
         case 0x46:
-            m_data->m_seals[index].m_value = 58.0f;
+            m_data->m_seals[index].m_values[0] = 58.0f;
             break;
         case 0x47:
-            m_data->m_seals[index].m_value = 46.0f;
+            m_data->m_seals[index].m_values[0] = 46.0f;
             break;
         case 0x48:
-            m_data->m_seals[index].m_value = 13.0f;
+            m_data->m_seals[index].m_values[0] = 13.0f;
             break;
         case 0x49:
-            m_data->m_seals[index].m_value = 61.0f;
+            m_data->m_seals[index].m_values[0] = 61.0f;
             break;
         case 0x4A:
-            m_data->m_seals[index].m_value = 44.0f;
+            m_data->m_seals[index].m_values[0] = 44.0f;
             break;
         case 0x4B:
-            m_data->m_seals[index].m_value = 24.0f;
+            m_data->m_seals[index].m_values[0] = 24.0f;
             break;
         case 0x4C:
-            m_data->m_seals[index].m_value = 4.0f;
+            m_data->m_seals[index].m_values[0] = 4.0f;
             break;
         case 0x4D:
-            m_data->m_seals[index].m_value = 33.0f;
+            m_data->m_seals[index].m_values[0] = 33.0f;
             break;
         case 0x4E:
-            m_data->m_seals[index].m_value = 31.0f;
+            m_data->m_seals[index].m_values[0] = 31.0f;
             break;
         case 0x4F:
-            m_data->m_seals[index].m_value = 2.0f;
+            m_data->m_seals[index].m_values[0] = 2.0f;
             break;
         case 0x50:
-            m_data->m_seals[index].m_value = 12.0f;
+            m_data->m_seals[index].m_values[0] = 12.0f;
             break;
         case 0x51:
-            m_data->m_seals[index].m_value = 54.0f;
+            m_data->m_seals[index].m_values[0] = 54.0f;
             break;
         case 0x52:
-            m_data->m_seals[index].m_value = 18.0f;
+            m_data->m_seals[index].m_values[0] = 18.0f;
             break;
         case 0x53:
-            m_data->m_seals[index].m_value = 40.0f;
+            m_data->m_seals[index].m_values[0] = 40.0f;
             break;
         case 0x54:
-            m_data->m_seals[index].m_value = 8.0f;
+            m_data->m_seals[index].m_values[0] = 8.0f;
             break;
         case 0x55:
-            m_data->m_seals[index].m_value = 72.0f;
+            m_data->m_seals[index].m_values[0] = 72.0f;
             break;
         case 0x56:
-            m_data->m_seals[index].m_value = 26.0f;
+            m_data->m_seals[index].m_values[0] = 26.0f;
             break;
         case 0x57:
-            m_data->m_seals[index].m_value = 52.0f;
+            m_data->m_seals[index].m_values[0] = 52.0f;
             break;
         case 0x58:
-            m_data->m_seals[index].m_value = 6.0f;
+            m_data->m_seals[index].m_values[0] = 6.0f;
             break;
         case 0x59:
-            m_data->m_seals[index].m_value = 19.0f;
+            m_data->m_seals[index].m_values[0] = 19.0f;
             break;
         case 0x28:
             saved = saved + itManager::getInstance()->getLotRate(0x33);
@@ -926,28 +929,21 @@ int ftOwner::getSealCount() {
     return m_data->m_sealCount;
 }
 
-// Multiply the index before touching m_data. The two word loads come out reversed, so the later word is named first.
-#pragma push
-#pragma scheduling off
 __declspec(weak) void ftOwner::getSeal(int index, ftOwnerSeal* seal) {
-    char* base = reinterpret_cast<char*>((index * 12) + reinterpret_cast<int>(m_data));
-    u32* src = reinterpret_cast<u32*>(base + 0x4F8);
-    u32* dst = reinterpret_cast<u32*>(seal);
-    dst[0] = src[0];
-    u32 unk = src[2];
-    u32 value = src[1];
-    dst[1] = value;
-    dst[2] = unk;
+    *seal = m_data->m_seals[index];
 }
-#pragma pop
 
 __declspec(weak) int ftOwner::lotSealItem() {
+    // BYTES: both limits are also stored, unreferenced, at the end of this unit's .rodata (0xFB0).
+    // HYPOTHESIS: the names; the code only shows the inclusive range.
+    static const int firstKind = 0x46;
+    static const int lastKind = 0x59;
     int count = 0;
     int items[64];
     for (int i = 0; i < m_data->m_sealCount; i++) {
         int kind = m_data->m_seals[i].m_kind;
-        if (kind >= 0x46 && kind <= 0x59) {
-            items[count] = static_cast<int>(m_data->m_seals[i].m_value);
+        if (kind >= firstKind && kind <= lastKind) {
+            items[count] = static_cast<int>(m_data->m_seals[i].m_values[0]);
             count++;
             if (count >= 64) {
                 break;
@@ -1214,30 +1210,3 @@ struct ftOwnerStartupRecord {
 
 static ftOwnerStartupRecord ftOwnerStartupA(0xFF, 0);
 static ftOwnerStartupRecord ftOwnerStartupB(0xFF, 1);
-
-// TODO: clean up, give variables real names
-namespace jj_112AC8 {
-struct Pair {
-    unsigned int y, z;
-};
-
-struct Triple {
-    unsigned int x;
-    Pair yz;
-};
-
-struct Data {
-    unsigned char padding[0x4F8];
-    Triple values[1];
-};
-
-struct Object {
-    Data* data;
-};
-
-extern "C" void fn_27_112AC8(Object* object, int index, Triple* output)
-{
-    *output = object->data->values[index];
-}
-}
-
