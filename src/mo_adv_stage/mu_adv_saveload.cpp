@@ -698,7 +698,7 @@ void muAdvSaveLoadTask::controllProc() {
         unk1430 = 973;
         break;
     case 973:
-        if (unk1890.get() != NULL && !unk1890->isEnd()) {
+        if (unk1890.get() != NULL && !unk1890->isFinish()) {
             break;
         }
         if (unk1B4->unk100 != 0) {
