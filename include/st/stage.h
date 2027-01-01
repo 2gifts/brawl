@@ -11,8 +11,18 @@
 #include <gf/gf_archive.h>
 #include <gf/gf_task.h>
 #include <gm/gm_lib.h>
+#ifndef STAGE_BEFORE_GROUND
 #include <gr/gr_collconv.h>
 #include <gr/gr_yakumono.h>
+#else
+// Opt-in for the units whose original defines the stage classes before Ground (MWCC writes the vtables and RTTI of a
+// unit in the reverse order of the class definitions): the stage headers then only declare the gr classes.
+#include <gr/collision/gr_collision_data.h>
+class Ground;
+class grCollConv;
+class grAdventureWarpZone;
+struct grGimmickWindData2nd;
+#endif
 #include <if/if_smash_appear.h>
 #include <it/item.h>
 #include <memory.h>

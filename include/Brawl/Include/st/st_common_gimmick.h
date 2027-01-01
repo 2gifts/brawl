@@ -1,9 +1,21 @@
 #pragma once
 
 #include <StaticAssert.h>
+#ifndef STAGE_BEFORE_GROUND // see st/stage.h
 #include <gr/gr_gimmick_catapult.h>
 #include <gr/gr_gimmick_ladder.h>
 #include <gr/gr_gimmick_spring.h>
+#else
+struct grGimmickFrameTriggerData;
+struct grGimmickBeltConveyorData;
+struct grGimmickWaterData;
+struct grGimmickWindData;
+struct grGimmickHitPointEffectData;
+struct grGimmickLadderData;
+struct grGimmickCatapultData;
+class grGimmickLadder;
+class grGimmickCatapult;
+#endif
 #include <st/stage.h>
 #include <st/st_trigger_observe.h>
 #include <types.h>

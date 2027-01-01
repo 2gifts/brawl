@@ -3141,7 +3141,7 @@ config.libs = [
             Object(NonMatching, "mo_melee/sora_melee/st/st_shadow.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_area_manager.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_result.cpp"),
-            Object(NonMatching, "mo_melee/sora_melee/st/st_edit.cpp"),
+            Object(Matching, "mo_melee/sora_melee/st/st_edit.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_trigger.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_trigger_observe.cpp"),
             Object(Matching, "mo_melee/sora_melee/st/st_trigger_actor_common.cpp"),
@@ -7799,7 +7799,7 @@ config.libs = [
         "cflags": cflags_rel,
         "host": False,
         "objects": [
-            Object(NonMatching, "mo_stage/st_stageedit/st_stageedit.cpp"),
+            Object(Matching, "mo_stage/st_stageedit/st_stageedit.cpp"),
         ],
     },
     {

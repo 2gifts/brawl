@@ -1,6 +1,9 @@
 // MATCH-ONLY: the poke trainer start position uses the inline paired-single vector scale and fresh-register subtract.
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SUB_FRESH_REGS
+#define ST_OBS_TRIGGER_INLINE // the units that only call the callbacks see them as inline functions
+#include <st_stageedit/st_stageedit.h>
+
 #include <ai/ai_mgr.h>
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_archive.h>
@@ -14,6 +17,7 @@
 #include <memory.h>
 #include <mt/mt_prng.h>
 #include <nw4r/g3d/g3d_resfile.h>
+#include <nw4r/math/math_arithmetic.h>
 #include <nw4r/ut/ut_Color.h>
 #include <snd/snd_id.h>
 #include <snd/snd_system.h>
@@ -23,8 +27,6 @@
 #include <st/st_utility.h>
 #include <string.h>
 #include <types.h>
-
-#include <st_stageedit/st_stageedit.h>
 
 // Unnamed helpers of other modules the stage calls directly.
 extern "C" {
@@ -216,20 +218,8 @@ inline void stEdit::releaseLinkData() {
     }
 }
 
-// MATCH-ONLY: stObsTriggerCB::setAreaSleep is private in the shared header, so the callback is viewed through a class
-// with the same layout and table (the first four slots are userProc, ~, getAreaPointer and getAreaID).
-class stEditCallbackView {
-public:
-    stEditCallbackView* m_next;
-    virtual void userProc();
-    virtual ~stEditCallbackView();
-    virtual void getAreaPointer();
-    virtual void getAreaID();
-    virtual void setAreaSleep(bool sleep);
-};
-
 static inline void stEditSleepTrigger(stObsTriggerSquareBeltConveyorCB* callback, bool sleep) {
-    reinterpret_cast<stEditCallbackView*>(callback)->setAreaSleep(sleep);
+    static_cast<stObsTriggerCB*>(callback)->setAreaSleep(sleep);
 }
 
 // The manager of the areas, created when it is needed.
@@ -263,27 +253,6 @@ stEdit::stEdit() : stMelee("stEdit", Stages::Edit) {
     m_seCount = 0;
     memset(m_startPos, 0, 0x1A28);
     stEditAreaManager()->initMng(0x20);
-}
-
-void stEdit::deleteStageBlocks() {
-    u32 count = m_blockCount;
-    stEditBlock* block;
-    int i;
-    if (count != 0) {
-        releaseFallBlocks();
-        releaseLinkData();
-        block = m_blocks;
-        for (i = 0; i < count; i++, block++) {
-            deleteBlock(block);
-        }
-        m_blockCount = 0;
-        m_triggerMng->crearTrigger();
-        stEditAreaManager()->eraseAll();
-    }
-    for (i = 0; i < m_seCount; i++) {
-        m_snd[i].stopSE(m_seHandle[i], 0);
-    }
-    m_seCount = 0;
 }
 
 // The block and sound cleanup of the destructor (an inline copy, so its locals get their own registers).
@@ -776,6 +745,38 @@ static inline int stEditCountSpots(u32* edge, const u32* ledge, int rows) {
         prev1 = ledge[r];
     }
     return spots;
+}
+
+void stEdit::initStageBlocks() {
+    memset(m_startPos, 0, 0x1A28);
+    if (m_itemPos) {
+        gfHeapManager::free(m_itemPos);
+        m_itemPos = 0;
+        m_itemPosCount = 0;
+    }
+    if (m_fallBlocks) {
+        gfHeapManager::free(m_fallBlocks);
+        m_fallBlocks = 0;
+        m_fallBlockCount = 0;
+    }
+    if (m_linkCollA) {
+        gfHeapManager::free(m_linkCollA);
+        m_linkCollA = 0;
+    }
+    if (m_linkCollB) {
+        gfHeapManager::free(m_linkCollB);
+        m_linkCollB = 0;
+    }
+    if (m_linkMaskA) {
+        gfHeapManager::free(m_linkMaskA);
+        m_linkMaskA = 0;
+    }
+    if (m_linkMaskB) {
+        gfHeapManager::free(m_linkMaskB);
+        m_linkMaskB = 0;
+    }
+    m_width = sGridSize[m_size][0];
+    m_height = sGridSize[m_size][1];
 }
 
 void stEdit::makeBlockMasks(u32 count, u32* blocks) {
@@ -1382,23 +1383,28 @@ void stEdit::createStageBlocks(u32 count, u32* blocks) {
         if ((type == 2 || type == 5) && ((desc >> 18) & 1) == 0) {
             y++;
         }
+        // MATCH-ONLY: the two one-element arrays only fix the registers (plain locals give the same instructions).
+        int themePart[1];
+        themePart[0] = theme;
+        u32 category[1];
+        category[0] = (desc >> 10) & 3;
+        u32 width = (desc >> 21) & 7;
+        u32 height = (desc >> 18) & 7;
         x = ((desc >> 21) & 1) + x * 2;
-        y = ((desc >> 18) & 1) + y * 2;
+        y = (height & 1) + y * 2;
         Vec3f pos;
         Vec3f scale;
         pos.m_x = originX + 10.0f * (float)x;
         pos.m_y = originY + -10.0f * (float)y;
         pos.m_z = 0.0f;
-        scale.m_x = (float)((desc >> 21) & 7) / (float)((desc >> 15) & 7);
-        scale.m_y = (float)((desc >> 18) & 7) / (float)((desc >> 12) & 7);
+        scale.m_x = (float)width / (float)((desc >> 15) & 7);
+        scale.m_y = (float)height / (float)((desc >> 12) & 7);
         scale.m_z = 1.0f;
-        int themePart = theme;
         if (((desc >> 10) & 3) == 3) {
-            themePart = 0;
+            themePart[0] = 0;
         }
-        u16 base = sCategoryModelBase[(desc >> 10) & 3];
+        int mdlIndex = (themePart[0] * 1000 + sCategoryModelBase[category[0]]) + (((desc >> 6) & 0xF) * 10 + ((desc >> 5) & 1));
         record->m_flags = flags;
-        int mdlIndex = themePart * 1000 + base + ((desc >> 6) & 0xF) * 10 + ((desc >> 5) & 1);
         bool created;
         switch (flags & 0xF) {
         case 0:
@@ -1472,6 +1478,24 @@ void stEdit::createStageBlocks(u32 count, u32* blocks) {
         blocks++;
     }
     m_linkDelay = 3;
+}
+
+// Deletes the blocks of the level and stops their sounds.
+// HYPOTHESIS: a member of stEdit whose name is not known.
+extern "C" void fn_27_22FD24(stEdit* stage) {
+    u32 count = stage->m_blockCount;
+    if (count != 0) {
+        stage->releaseFallBlocks();
+        stage->releaseLinkData();
+        stEditBlock* block = stage->m_blocks;
+        for (u32 i = 0; i < count; i++, block++) {
+            stage->deleteBlock(block);
+        }
+        stage->m_blockCount = 0;
+        stage->m_triggerMng->crearTrigger();
+        stEditAreaManager()->eraseAll();
+    }
+    stEditStopGimmickSE(stage);
 }
 
 void stEdit::deleteBlock(stEditBlock* block) {
@@ -1662,8 +1686,6 @@ bool stEdit::createSpringBlock(stEditBlock* block, u32 flags, int mdlIndex, Vec3
 }
 
 
-extern u8 lbl_27_data_4B190[4][2];
-
 void stEdit::setPlayerStartRestartPos(float (*pos)[2]) {
     u32 idx = 0;
     for (int i = 0; i < 4; i++) {
@@ -1713,77 +1735,6 @@ extern "C" void fn_27_23087C(stEdit* stage) {
             }
             stage->m_startPos[i] = hit;
         }
-    }
-}
-
-void stEdit::initStageBlocks() {
-    memset(m_startPos, 0, 0x1A28);
-    if (m_itemPos) {
-        gfHeapManager::free(m_itemPos);
-        m_itemPos = 0;
-        m_itemPosCount = 0;
-    }
-    if (m_fallBlocks) {
-        gfHeapManager::free(m_fallBlocks);
-        m_fallBlocks = 0;
-        m_fallBlockCount = 0;
-    }
-    if (m_linkCollA) {
-        gfHeapManager::free(m_linkCollA);
-        m_linkCollA = 0;
-    }
-    if (m_linkCollB) {
-        gfHeapManager::free(m_linkCollB);
-        m_linkCollB = 0;
-    }
-    if (m_linkMaskA) {
-        gfHeapManager::free(m_linkMaskA);
-        m_linkMaskA = 0;
-    }
-    if (m_linkMaskB) {
-        gfHeapManager::free(m_linkMaskB);
-        m_linkMaskB = 0;
-    }
-    m_width = lbl_27_data_4B190[m_size][0];
-    m_height = lbl_27_data_4B190[m_size][1];
-}
-
-void stEdit::enableBg(bool enableTrainer) {
-    if (!(m_flags & 1)) {
-        static_cast<grMadein*>(getGround(0))->startEntityAutoLoop();
-        m_flags |= 1;
-    }
-    if (enableTrainer && m_pokeTrainerBase && !(m_flags & 2)) {
-        static_cast<grMadein*>(m_pokeTrainerBase)->startEntityAutoLoop();
-        if (m_pokeTrainerBaseColl) {
-            m_pokeTrainerBaseColl->setEnable();
-        }
-        m_flags |= 2;
-    }
-}
-
-void stEdit::disableBg() {
-    if (m_flags & 1) {
-        static_cast<grMadein*>(getGround(0))->endEntity();
-        m_flags &= ~1;
-    }
-    if (m_pokeTrainerBase && (m_flags & 2)) {
-        static_cast<grMadein*>(m_pokeTrainerBase)->endEntity();
-        m_flags &= ~2;
-    }
-}
-
-void stEdit::setScene(int scene) {
-    nw4r::g3d::ResFileData* data = static_cast<nw4r::g3d::ResFileData*>(
-        m_fileData->getData(Data_Type_Scene, scene, 0xFFFE));
-    registScnAnim(data, 0);
-}
-
-float stEdit::getCameraParamDistanceMax() {
-    if (m_cameraParam1 == NULL) {
-        return 0.0f;
-    } else {
-        return m_cameraParam1->m_horizontalRotationFactor;
     }
 }
 
@@ -1895,6 +1846,31 @@ void stEdit::update(float deltaFrame) {
     }
 }
 
+void stEdit::enableBg(bool enableTrainer) {
+    if (!(m_flags & 1)) {
+        static_cast<grMadein*>(getGround(0))->startEntityAutoLoop();
+        m_flags |= 1;
+    }
+    if (enableTrainer && m_pokeTrainerBase && !(m_flags & 2)) {
+        static_cast<grMadein*>(m_pokeTrainerBase)->startEntityAutoLoop();
+        if (m_pokeTrainerBaseColl) {
+            m_pokeTrainerBaseColl->setEnable();
+        }
+        m_flags |= 2;
+    }
+}
+
+void stEdit::disableBg() {
+    if (m_flags & 1) {
+        static_cast<grMadein*>(getGround(0))->endEntity();
+        m_flags &= ~1;
+    }
+    if (m_pokeTrainerBase && (m_flags & 2)) {
+        static_cast<grMadein*>(m_pokeTrainerBase)->endEntity();
+        m_flags &= ~2;
+    }
+}
+
 int stEdit::getBgmID() {
     return m_bgmId;
 }
@@ -1948,6 +1924,28 @@ void stEdit::notifyEventInfoReady() {
 
 void stEdit::notifyEventInfoGo() {
     enableGimmickBlocks();
+}
+
+void stEdit::setScene(int scene) {
+    nw4r::g3d::ResFileData* data = static_cast<nw4r::g3d::ResFileData*>(
+        m_fileData->getData(Data_Type_Scene, scene, 0xFFFE));
+    registScnAnim(data, 0);
+}
+
+float stEdit::getCameraParamDistanceMax() {
+    if (m_cameraParam1 == NULL) {
+        return 0.0f;
+    } else {
+        return m_cameraParam1->m_horizontalRotationFactor;
+    }
+}
+
+void stEdit::setCameraParamDistance(float nearDistance, float farDistance) {
+    cmStageParam* param = m_cameraParam1;
+    if (param != NULL) {
+        param->m_verticalRotationFactor = nearDistance;
+        param->m_horizontalRotationFactor = farDistance;
+    }
 }
 
 void stEdit::createMoveController(u32 countA, u32 countB) {
@@ -2195,114 +2193,3 @@ GXColor stEdit::getFinalTechniqColor() {
     return nw4r::ut::Color(0);
 }
 
-void grGimmickEditSpring::setMotionOff() {
-    changeNodeAnim(0, 0);
-    g_sndSystem->playSE(static_cast<SndID>(0x1D9A), -1, 0, 0, -1);
-    m_state = 2;
-    m_animFrame = 0.0f;
-}
-
-void grGimmickEditSpring::setMotionOn() {
-    m_motionRatio = 1.0f;
-    changeNodeAnim(1, 0);
-    m_state = 1;
-    m_animFrame = 0.0f;
-}
-
-grGimmickEditSpring::~grGimmickEditSpring() { }
-
-void stEdit::setCameraParamDistance(float nearDistance, float farDistance) {
-    cmStageParam* param = m_cameraParam1;
-    if (param != NULL) {
-        param->m_verticalRotationFactor = nearDistance;
-        param->m_horizontalRotationFactor = farDistance;
-    }
-}
-
-void stObsTriggerCB::setAreaSleep(bool isSleep) { }
-
-#include <nw4r/math/math_arithmetic.h>
-// TODO: clean up, give variables real names
-namespace jj_22FD24 {
-extern "C" {
-void free__13gfHeapManagerFPv(void*);
-void deleteBlock__6stEditFP11stEditBlock(void*, void*);
-void* __nw__FUlQ25Heaps8HeapType(unsigned long, int);
-void* __ct__13stAreaManagerFv(void*);
-void eraseAll__13stAreaManagerFv(void*);
-void stopSE__14snd3DGeneratorFll(void*, int, int);
-extern void* lbl_27_bss_5780;
-}
-
-struct Entry { char data[0x18]; };
-struct Sound { char data[8]; };
-struct Object {
-    char pad0[0xa0];
-    void* a0;
-    char padA4[0x142];
-    unsigned char flag;
-    char pad1E7[0xd];
-    void* p1f4;
-    void* p1f8;
-    void* p1fc;
-    void* p200;
-    void* p204;
-    int soundCount;
-    int handles[8];
-    Sound sounds[8];
-    char pad26C[0x54];
-    unsigned int count;
-    char pad2C4[0x230];
-    Entry entries[1];
-};
-
-extern "C" void fn_27_22FD24(Object* self) {
-    unsigned int i;
-    Entry* entry;
-    unsigned int count = self->count;
-    if (count) {
-        if (self->p1f4) {
-            free__13gfHeapManagerFPv(self->p1f4);
-            self->p1f4 = 0;
-            self->flag = 0;
-        }
-        if (self->p1f8) {
-            free__13gfHeapManagerFPv(self->p1f8);
-            self->p1f8 = 0;
-        }
-        if (self->p1fc) {
-            free__13gfHeapManagerFPv(self->p1fc);
-            self->p1fc = 0;
-        }
-        if (self->p200) {
-            free__13gfHeapManagerFPv(self->p200);
-            self->p200 = 0;
-        }
-        if (self->p204) {
-            free__13gfHeapManagerFPv(self->p204);
-            self->p204 = 0;
-        }
-        entry = self->entries;
-        for (i = 0; i < count; ++i, ++entry)
-            deleteBlock__6stEditFP11stEditBlock(self, entry);
-        self->count = 0;
-        static_cast<stTriggerMng*>(self->a0)->crearTrigger();
-        if (!lbl_27_bss_5780) {
-            void* p = __nw__FUlQ25Heaps8HeapType(0x54, 2);
-            if (p)
-                p = __ct__13stAreaManagerFv(p);
-            lbl_27_bss_5780 = p;
-        }
-        eraseAll__13stAreaManagerFv(lbl_27_bss_5780);
-    }
-    Sound* sound = self->sounds;
-    Object* cursor = self;
-    int j = 0;
-    for (; j < self->soundCount; ++j) {
-        stopSE__14snd3DGeneratorFll(sound, cursor->handles[0], 0);
-        cursor = (Object*)((char*)cursor + 4);
-        sound++;
-    }
-    self->soundCount = 0;
-}
-}

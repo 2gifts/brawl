@@ -1,6 +1,9 @@
 // MATCH-ONLY: the poke trainer start position uses the inline paired-single vector scale and fresh-register subtract.
 #define MT_VEC3F_MUL_INLINE
 #define MT_VEC3F_SUB_FRESH_REGS
+#define ST_OBS_TRIGGER_INLINE // the units that only call the callbacks see them as inline functions
+#include <st_stageedit/st_stageedit.h>
+
 #include <ai/ai_mgr.h>
 #include <cm/cm_camera_controller.h>
 #include <gf/gf_archive.h>
@@ -22,8 +25,6 @@
 #include <st/st_trigger.h>
 #include <string.h>
 #include <types.h>
-
-#include <st_stageedit/st_stageedit.h>
 
 // Unnamed helpers of other modules the stage calls directly.
 extern "C" {
@@ -215,20 +216,8 @@ inline void stEdit::releaseLinkData() {
     }
 }
 
-// MATCH-ONLY: stObsTriggerCB::setAreaSleep is private in the shared header, so the callback is viewed through a class
-// with the same layout and table (the first four slots are userProc, ~, getAreaPointer and getAreaID).
-class stEditCallbackView {
-public:
-    stEditCallbackView* m_next;
-    virtual void userProc();
-    virtual ~stEditCallbackView();
-    virtual void getAreaPointer();
-    virtual void getAreaID();
-    virtual void setAreaSleep(bool sleep);
-};
-
 static inline void stEditSleepTrigger(stObsTriggerSquareBeltConveyorCB* callback, bool sleep) {
-    reinterpret_cast<stEditCallbackView*>(callback)->setAreaSleep(sleep);
+    static_cast<stObsTriggerCB*>(callback)->setAreaSleep(sleep);
 }
 
 // The manager of the areas, created when it is needed.
@@ -1363,23 +1352,28 @@ void stEdit::createStageBlocks(u32 count, u32* blocks) {
         if ((type == 2 || type == 5) && ((desc >> 18) & 1) == 0) {
             y++;
         }
+        // MATCH-ONLY: the two one-element arrays only fix the registers (plain locals give the same instructions).
+        int themePart[1];
+        themePart[0] = theme;
+        u32 category[1];
+        category[0] = (desc >> 10) & 3;
+        u32 width = (desc >> 21) & 7;
+        u32 height = (desc >> 18) & 7;
         x = ((desc >> 21) & 1) + x * 2;
-        y = ((desc >> 18) & 1) + y * 2;
+        y = (height & 1) + y * 2;
         Vec3f pos;
         Vec3f scale;
         pos.m_x = originX + 10.0f * (float)x;
         pos.m_y = originY + -10.0f * (float)y;
         pos.m_z = 0.0f;
-        scale.m_x = (float)((desc >> 21) & 7) / (float)((desc >> 15) & 7);
-        scale.m_y = (float)((desc >> 18) & 7) / (float)((desc >> 12) & 7);
+        scale.m_x = (float)width / (float)((desc >> 15) & 7);
+        scale.m_y = (float)height / (float)((desc >> 12) & 7);
         scale.m_z = 1.0f;
-        int themePart = theme;
         if (((desc >> 10) & 3) == 3) {
-            themePart = 0;
+            themePart[0] = 0;
         }
-        u16 base = sCategoryModelBase[(desc >> 10) & 3];
+        int mdlIndex = (themePart[0] * 1000 + sCategoryModelBase[category[0]]) + (((desc >> 6) & 0xF) * 10 + ((desc >> 5) & 1));
         record->m_flags = flags;
-        int mdlIndex = themePart * 1000 + base + ((desc >> 6) & 0xF) * 10 + ((desc >> 5) & 1);
         bool created;
         switch (flags & 0xF) {
         case 0:
@@ -2038,18 +2032,3 @@ GXColor stEdit::getFinalTechniqColor() {
     return nw4r::ut::Color(0);
 }
 
-void grGimmickEditSpring::setMotionOff() {
-    changeNodeAnim(0, 0);
-    g_sndSystem->playSE(static_cast<SndID>(0x1D9A), -1, 0, 0, -1);
-    m_state = 2;
-    m_animFrame = 0.0f;
-}
-
-void grGimmickEditSpring::setMotionOn() {
-    m_motionRatio = 1.0f;
-    changeNodeAnim(1, 0);
-    m_state = 1;
-    m_animFrame = 0.0f;
-}
-
-grGimmickEditSpring::~grGimmickEditSpring() { }
