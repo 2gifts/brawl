@@ -149,8 +149,8 @@ void hkBvTreeAgent::warpTime(float t0, float t1, void* arg) {
 
 // HYPOTHESIS: global hkBool switches read here (sda21): use the cached aabb at 0x20, and update the entry list
 // without sorting the hits first.
-extern hkBool lbl_805A0F14;
-extern hkBool lbl_805A0F10;
+hkBool lbl_805A0F10(false);
+hkBool lbl_805A0F14(true);
 
 // Helper handed to the dispatch-util templates (map name hkAgentDispatchUtilHelper): the tree's collection and a child
 // body of B pointed at the child for a key (the templates read the collection at 0x00, the body at 0x04 and the shape
@@ -274,107 +274,6 @@ void hkBvTreeAgent::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkC
     }
 }
 
-// Static queries against a BV tree shape (B): A's bounding box, expressed in B's space, is queried against the tree and
-// the dispatcher's function for A against each hit child of B's collection runs (after the collection filter).
-// NONMATCHING (86-91%): register coloring only (the loop end and the collection swap r29/r30, the timer's scratch
-// registers), plus the child shape stored before the key reload; permuter 180 s found nothing valid.
-void hkBvTreeAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
-                                           void* target) {
-    hkShapeContainer::ShapeBuffer shapeBuffer;
-    const u32* end;
-    HK_TIMER_BEGIN_LIST_DECL("BvTree", "QueryTree");
-    const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
-    const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
-    hkTransform bTa;
-    bTa.setMulInverseMul(tb, ta);
-    hkAabb aabb;
-    bodyA.m_shape->getAabb(bTa, input.unk8, aabb);
-    hkInplaceArray<u32, 128> hitList;
-    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)bodyB.m_shape;
-    bvTree->queryAabb(aabb, hitList);
-    HK_TIMER_SPLIT_LIST("NarrowPhase");
-    int typeA = bodyA.m_shape->getType();
-    end = hitList.begin() + hitList.getSize();
-    hkCdBody childBody(&bodyB);
-    const hkShapeCollection* collection = bvTree->m_collection;
-    for (const u32* key = hitList.begin(); key != end; key++) {
-        if (input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *collection, *key)) {
-            const hkShape* child = collection->getChildShape(*key, shapeBuffer);
-            u32 childKey = *key;
-            childBody.m_shape = (hkShape*)child;
-            childBody.m_shapeKey = childKey;
-            int typeB = child->getType();
-            typedef void (*QueryFunc)(const hkCdBody&, const hkCdBody&, hkCollisionInput&, void*);
-            ((QueryFunc)input.m_dispatcher->getGetClosestPointsFunc(typeA, typeB))(bodyA, childBody, input, target);
-        }
-    }
-    HK_TIMER_END_LIST();
-}
-
-void hkBvTreeAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCollisionInput& c, void* target, void* startTarget) {
-    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
-    prepareCollisionPartnersLinearCast(a, b, c);
-    HK_TIMER_SPLIT_LIST("NarrowPhase");
-    hkBvAgentEntryInfo* end = m_entries.begin() + m_entries.getSize();
-    hkBvAgentEntryInfo* entry = m_entries.begin();
-    hkCdBody childBody(&b);
-    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)b.m_shape;
-    const hkShapeCollection* collection = bvTree->m_collection;
-    hkShapeContainer::ShapeBuffer shapeBuffer;
-    for (; entry != end; entry++) {
-        const hkShape* child = collection->getChildShape(entry->m_key, shapeBuffer);
-        u32 key = entry->m_key;
-        childBody.m_shape = (hkShape*)child;
-        childBody.m_shapeKey = key;
-        entry->m_collisionAgent->linearCast(a, childBody, c, target, startTarget);
-    }
-    HK_TIMER_END_LIST();
-}
-
-void hkBvTreeAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
-    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
-    prepareCollisionPartners(a, b, c);
-    HK_TIMER_SPLIT_LIST("NarrowPhase");
-    hkBvAgentEntryInfo* end = m_entries.begin() + m_entries.getSize();
-    hkBvAgentEntryInfo* entry = m_entries.begin();
-    hkCdBody childBody(&b);
-    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)b.m_shape;
-    const hkShapeCollection* collection = bvTree->m_collection;
-    hkShapeContainer::ShapeBuffer shapeBuffer;
-    for (; entry != end; entry++) {
-        const hkShape* child = collection->getChildShape(entry->m_key, shapeBuffer);
-        u32 key = entry->m_key;
-        childBody.m_shape = (hkShape*)child;
-        childBody.m_shapeKey = key;
-        entry->m_collisionAgent->getClosestPoints(a, childBody, c, target);
-    }
-    HK_TIMER_END_LIST();
-}
-
-// Brings the child agent list up to date with the tree, then asks each child's agent.
-void hkBvTreeAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
-    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
-    prepareCollisionPartners(a, b, c);
-    HK_TIMER_SPLIT_LIST("NarrowPhase");
-    hkBvAgentEntryInfo* end = m_entries.begin() + m_entries.getSize();
-    hkBvAgentEntryInfo* entry = m_entries.begin();
-    hkCdBody childBody(&b);
-    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)b.m_shape;
-    const hkShapeCollection* collection = bvTree->m_collection;
-    hkShapeContainer::ShapeBuffer shapeBuffer;
-    for (; entry != end; entry++) {
-        const hkShape* child = collection->getChildShape(entry->m_key, shapeBuffer);
-        u32 key = entry->m_key;
-        childBody.m_shape = (hkShape*)child;
-        childBody.m_shapeKey = key;
-        entry->m_collisionAgent->getPenetrations(a, childBody, c, target);
-        if (((hkCdBodyPairCollector*)target)->m_earlyOut) {
-            break;
-        }
-    }
-    HK_TIMER_END_LIST();
-}
-
 
 // BYTES: the dispatch-util templates are inline (prepareCollisionPartners inlines them) but this helper calls their
 // out-of-line copies; dont_inline over the helper's definition does that and the helper itself is still inlined into
@@ -494,13 +393,14 @@ int hkBvTreeAgent::calcAabbAndQueryTree(const hkCdBody& bodyA, const hkCdBody& b
         pathMin.setMin4(zero, linearTimInfo);
         hkVector4 pathMax;
         pathMax.setMax4(zero, linearTimInfo);
+        // MATCH-ONLY: the references give the three factors their registers ahead of the lanes.
+        const hkReal& backwardScale = -2.0f;
+        const hkReal& maxFraction = 0.4f;
+        const hkReal& halfTolerance = 0.5f * input.unk8;
         hkVector4 tolerance;
-        tolerance.setAll(0.5f * input.unk8);
+        tolerance.setAll(halfTolerance);
         aabb.m_min.sub4(tolerance);
         aabb.m_max.add4(tolerance);
-        // BYTES: both factors as non-const locals (literals in the calls colour the float registers differently).
-        hkReal backwardScale = -2.0f;
-        hkReal maxFraction = 0.4f;
         hkVector4 growMin;
         growMin.setMul4(backwardScale, pathMax);
         hkVector4 growMax;
@@ -519,38 +419,22 @@ int hkBvTreeAgent::calcAabbAndQueryTree(const hkCdBody& bodyA, const hkCdBody& b
     return 0;
 }
 
-void hkBvTreeAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
-                                          void* target) {
-    hkShapeContainer::ShapeBuffer shapeBuffer;
-    const u32* end;
-    HK_TIMER_BEGIN_LIST_DECL("BvTree", "QueryTree");
-    const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
-    const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
-    hkTransform bTa;
-    bTa.setMulInverseMul(tb, ta);
-    hkAabb aabb;
-    bodyA.m_shape->getAabb(bTa, input.unk8, aabb);
-    hkInplaceArray<u32, 128> hitList;
-    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)bodyB.m_shape;
-    bvTree->queryAabb(aabb, hitList);
+void hkBvTreeAgent::linearCast(const hkCdBody& a, const hkCdBody& b, hkLinearCastCollisionInput& c, void* target, void* startTarget) {
+    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
+    prepareCollisionPartnersLinearCast(a, b, c);
     HK_TIMER_SPLIT_LIST("NarrowPhase");
-    int typeA = bodyA.m_shape->getType();
-    end = hitList.begin() + hitList.getSize();
-    hkCdBody childBody(&bodyB);
+    hkBvAgentEntryInfo* end = m_entries.begin() + m_entries.getSize();
+    hkBvAgentEntryInfo* entry = m_entries.begin();
+    hkCdBody childBody(&b);
+    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)b.m_shape;
     const hkShapeCollection* collection = bvTree->m_collection;
-    for (const u32* key = hitList.begin(); key != end; key++) {
-        if (input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *collection, *key)) {
-            const hkShape* child = collection->getChildShape(*key, shapeBuffer);
-            u32 childKey = *key;
-            childBody.m_shape = (hkShape*)child;
-            childBody.m_shapeKey = childKey;
-            int typeB = child->getType();
-            typedef void (*QueryFunc)(const hkCdBody&, const hkCdBody&, hkCollisionInput&, void*);
-            ((QueryFunc)input.m_dispatcher->getGetPenetrationsFunc(typeA, typeB))(bodyA, childBody, input, target);
-            if (((hkCdBodyPairCollector*)target)->m_earlyOut) {
-                break;
-            }
-        }
+    hkShapeContainer::ShapeBuffer shapeBuffer;
+    for (; entry != end; entry++) {
+        const hkShape* child = collection->getChildShape(entry->m_key, shapeBuffer);
+        u32 key = entry->m_key;
+        childBody.m_shape = (hkShape*)child;
+        childBody.m_shapeKey = key;
+        entry->m_collisionAgent->linearCast(a, childBody, c, target, startTarget);
     }
     HK_TIMER_END_LIST();
 }
@@ -590,6 +474,121 @@ void hkBvTreeAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& body
     HK_TIMER_END_LIST();
 }
 
+void hkBvTreeAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
+    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
+    prepareCollisionPartners(a, b, c);
+    HK_TIMER_SPLIT_LIST("NarrowPhase");
+    hkBvAgentEntryInfo* end = m_entries.begin() + m_entries.getSize();
+    hkBvAgentEntryInfo* entry = m_entries.begin();
+    hkCdBody childBody(&b);
+    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)b.m_shape;
+    const hkShapeCollection* collection = bvTree->m_collection;
+    hkShapeContainer::ShapeBuffer shapeBuffer;
+    for (; entry != end; entry++) {
+        const hkShape* child = collection->getChildShape(entry->m_key, shapeBuffer);
+        u32 key = entry->m_key;
+        childBody.m_shape = (hkShape*)child;
+        childBody.m_shapeKey = key;
+        entry->m_collisionAgent->getClosestPoints(a, childBody, c, target);
+    }
+    HK_TIMER_END_LIST();
+}
+
+// Static queries against a BV tree shape (B): A's bounding box, expressed in B's space, is queried against the tree and
+// the dispatcher's function for A against each hit child of B's collection runs (after the collection filter).
+void hkBvTreeAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
+                                           void* target) {
+    hkShapeContainer::ShapeBuffer shapeBuffer;
+    const u32* end;
+    HK_TIMER_BEGIN_LIST_DECL("BvTree", "QueryTree");
+    const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
+    const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
+    hkTransform bTa;
+    bTa.setMulInverseMul(tb, ta);
+    hkAabb aabb;
+    bodyA.m_shape->getAabb(bTa, input.unk8, aabb);
+    hkInplaceArray<u32, 128> hitList;
+    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)bodyB.m_shape;
+    bvTree->queryAabb(aabb, hitList);
+    HK_TIMER_SPLIT_LIST("NarrowPhase");
+    int typeA = bodyA.m_shape->getType();
+    end = hitList.begin() + hitList.getSize();
+    hkCdBody childBody(&bodyB);
+    const hkShapeCollection* collection = bvTree->m_collection;
+    for (const u32* key = hitList.begin(); key != end; key++) {
+        if (input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *collection, *key)) {
+            const hkShape* child = collection->getChildShape(*key, shapeBuffer);
+            u32 childKey = *key;
+            childBody.m_shape = (hkShape*)child;
+            childBody.m_shapeKey = childKey;
+            int typeB = child->getType();
+            typedef void (*QueryFunc)(const hkCdBody&, const hkCdBody&, hkCollisionInput&, void*);
+            ((QueryFunc)input.m_dispatcher->getGetClosestPointsFunc(typeA, typeB))(bodyA, childBody, input, target);
+        }
+    }
+    HK_TIMER_END_LIST();
+}
+
+// Brings the child agent list up to date with the tree, then asks each child's agent.
+void hkBvTreeAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b, hkCollisionInput& c, void* target) {
+    HK_TIMER_BEGIN_LIST("BvTree", "QueryTree");
+    prepareCollisionPartners(a, b, c);
+    HK_TIMER_SPLIT_LIST("NarrowPhase");
+    hkBvAgentEntryInfo* end = m_entries.begin() + m_entries.getSize();
+    hkBvAgentEntryInfo* entry = m_entries.begin();
+    hkCdBody childBody(&b);
+    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)b.m_shape;
+    const hkShapeCollection* collection = bvTree->m_collection;
+    hkShapeContainer::ShapeBuffer shapeBuffer;
+    for (; entry != end; entry++) {
+        const hkShape* child = collection->getChildShape(entry->m_key, shapeBuffer);
+        u32 key = entry->m_key;
+        childBody.m_shape = (hkShape*)child;
+        childBody.m_shapeKey = key;
+        entry->m_collisionAgent->getPenetrations(a, childBody, c, target);
+        if (((hkCdBodyPairCollector*)target)->m_earlyOut) {
+            break;
+        }
+    }
+    HK_TIMER_END_LIST();
+}
+
+void hkBvTreeAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, hkCollisionInput& input,
+                                          void* target) {
+    hkShapeContainer::ShapeBuffer shapeBuffer;
+    const u32* end;
+    HK_TIMER_BEGIN_LIST_DECL("BvTree", "QueryTree");
+    const hkTransform& ta = *(const hkTransform*)bodyA.m_motion;
+    const hkTransform& tb = *(const hkTransform*)bodyB.m_motion;
+    hkTransform bTa;
+    bTa.setMulInverseMul(tb, ta);
+    hkAabb aabb;
+    bodyA.m_shape->getAabb(bTa, input.unk8, aabb);
+    hkInplaceArray<u32, 128> hitList;
+    const hkBvTreeShape* bvTree = (const hkBvTreeShape*)bodyB.m_shape;
+    bvTree->queryAabb(aabb, hitList);
+    HK_TIMER_SPLIT_LIST("NarrowPhase");
+    int typeA = bodyA.m_shape->getType();
+    end = hitList.begin() + hitList.getSize();
+    hkCdBody childBody(&bodyB);
+    const hkShapeCollection* collection = bvTree->m_collection;
+    for (const u32* key = hitList.begin(); key != end; key++) {
+        if (input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *collection, *key)) {
+            const hkShape* child = collection->getChildShape(*key, shapeBuffer);
+            u32 childKey = *key;
+            childBody.m_shape = (hkShape*)child;
+            childBody.m_shapeKey = childKey;
+            int typeB = child->getType();
+            typedef void (*QueryFunc)(const hkCdBody&, const hkCdBody&, hkCollisionInput&, void*);
+            ((QueryFunc)input.m_dispatcher->getGetPenetrationsFunc(typeA, typeB))(bodyA, childBody, input, target);
+            if (((hkCdBodyPairCollector*)target)->m_earlyOut) {
+                break;
+            }
+        }
+    }
+    HK_TIMER_END_LIST();
+}
+
 // Statistics collector interface: only the slots used here are known (same slots as the views in
 // hkConvexTranslateShape.cpp and hkWorldObject.cpp); names are placeholders.
 struct hkStatisticsCollectorIface {
@@ -621,8 +620,3 @@ void hkBvTreeAgent::calcStatistics(hkStatisticsCollector* collector) const {
         }
     }
 }
-
-// Two unnamed static flags (lbl_805A0F10 = false, lbl_805A0F14 = true) set by the __sinit.
-// HYPOTHESIS: debug/config switches; nothing in the written code reads them yet.
-static hkBool s_hkBvTreeAgent_unk0(false);
-static hkBool s_hkBvTreeAgent_unk1(true);

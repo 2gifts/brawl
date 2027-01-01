@@ -1725,7 +1725,7 @@ config.libs = [
             Object(Matching, "havok/hkBoxBoxAgent.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkBoxBoxManifold.cpp"),
             Object(Matching, "havok/hkBvAgent.cpp", extra_cflags=["-Cpp_exceptions on"]),
-            Object(NonMatching, "havok/hkBvTreeAgent.cpp", extra_cflags=["-Cpp_exceptions on"]),
+            Object(Matching, "havok/hkBvTreeAgent.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkMoppAgent.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkBvTreeStreamAgent.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "havok/hkCapsuleCapsuleAgent.cpp", extra_cflags=["-Cpp_exceptions on"]),
