@@ -253,6 +253,9 @@ public:
             m_ptr = 0;
         }
         IoPtr& operator=(gfCollectionIO* ptr) {
+            if (m_ptr) {
+                static_cast<gfTask*>(m_ptr)->exit();
+            }
             m_ptr = ptr;
             return *this;
         }

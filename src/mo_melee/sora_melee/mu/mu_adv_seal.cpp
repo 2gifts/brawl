@@ -3552,7 +3552,7 @@ int muAdvSealWinMount::change_player_no(int move) {
 }
 
 bool muAdvSealWinMount::cur_mv(int* cur, u32 buttons) {
-    muAdvSealTask* task = s_sealTask;
+    muAdvSealTask* task = (0, s_sealTask); // MATCH-ONLY: comma expression, register order
     int i;
     int near = -1;
     float nearDist = 99999.9f * 99999.9f;
@@ -3585,7 +3585,7 @@ bool muAdvSealWinMount::cur_mv(int* cur, u32 buttons) {
             continue;
         }
         Vec2f to;
-        if (static_cast<u32>(i) <= 1) {
+        if (i == 0 || i == 1) {
             task->get_cur_base(&to.m_x, &to.m_y, i);
         } else if (i >= 2) {
             muSealFigureWork* figure = &m_figures[m_curFigure];

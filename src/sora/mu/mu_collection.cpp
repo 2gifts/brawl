@@ -278,17 +278,15 @@ void muRecorder::processDefault() {
             MU_PUSH_RET(State_WaitWnd, State_ErrorWnd);
             break;
         case 2: {
-            gfSysRecorder2Require* require = m_sysRecorder->m_require;
+            // MATCH-ONLY: the comma expression keeps the table in its own register
+            gfSysRecorder2Require* require = (0, m_sysRecorder->m_require);
             int blocks = 0;
-            gfSysRecorder2Require* entry = require;
-            int i = 0;
-            while (entry->m_kind != 6) {
-                if (m_recKind == entry->m_kind) {
+            for (int i = 0; require[i].m_kind != 6; i++) {
+                int kind = require[i].m_kind;
+                if (m_recKind == kind) {
                     blocks = require[i].m_unk8;
                     break;
                 }
-                entry++;
-                i++;
             }
             muRecorderText message;
             message.m_size = 0;
@@ -358,7 +356,8 @@ void muRecorder::processDefault() {
             break;
         }
         if (m_sysRecorder->m_result == 0) {
-            m_advData.reset(m_sysRecorder->m_handle.getBuffer());
+            void* const& buffer = m_sysRecorder->m_handle.getBuffer();
+            m_advData.reset(buffer);
         } else {
             reinterpret_cast<muRecorderFrame4*>(m_script.m_sp - 5)->m_result = 1;
         }
@@ -419,40 +418,36 @@ struct StringLess {
 };
 } // namespace
 
-#pragma push
-#pragma opt_lifetimes off
 char* muCollection::FileInfo::copyFileName(Heaps::HeapType heap) const {
     if (m_count == 0) {
         return 0;
     }
-    const char** names;
+    // BYTES: the block is freed on both ways out, so an owner holds it.
+    muRecorder::Data names;
+    names.unk0 = gfHeapManager::alloc(heap, m_count * sizeof(const char*));
     const char** it;
-    u32 i;
     u32 len;
-    u32 j;
+    u32 i;
+    const char* name;
     u32 total;
     char* out;
     char* dst;
     u32 n;
-    const char* name;
-    names = (const char**)gfHeapManager::alloc(heap, m_count * sizeof(char*));
     total = 0;
-    for (i = 0, it = names; i < m_count; i++) {
-        *it = (char*)m_names.unk0 + total;
+    it = static_cast<const char**>(names.unk0);
+    for (i = 0; i < m_count; i++) {
+        *it = static_cast<char*>(m_names.unk0) + total;
         total += strlen(*it) + 1;
         it++;
     }
     if (total == 0) {
-        if (names) {
-            gfHeapManager::free(names);
-        }
         return 0;
     }
-    std::sort(names, names + m_count, StringLess());
-    out = (char*)gfHeapManager::alloc(heap, total);
+    std::sort(static_cast<const char**>(names.unk0), static_cast<const char**>(names.unk0) + m_count, StringLess());
+    out = static_cast<char*>(gfHeapManager::alloc(heap, total));
+    it = static_cast<const char**>(names.unk0);
     dst = out;
-    it = names;
-    for (j = 0; j < m_count; j++) {
+    for (u32 j = 0; j < m_count; j++) {
         name = *it;
         n = strlen(name);
         len = n < 0x40 ? n : 0x40;
@@ -461,12 +456,8 @@ char* muCollection::FileInfo::copyFileName(Heaps::HeapType heap) const {
         dst += len + 1;
         it++;
     }
-    if (names) {
-        gfHeapManager::free(names);
-    }
     return out;
 }
-#pragma pop
 
 muCollection::FileHandle::FileHandle(const char* name) {
     m_name[0] = 0;
@@ -773,10 +764,6 @@ void muCollection::processDefault() {
         if (!m_io->isDropReady()) {
             return;
         }
-        if (m_io) {
-            gfTask* task = m_io;
-            task->exit();
-        }
         m_io = 0;
         m_request = 1;
         m_script.m_state = State_NewIo;
@@ -786,12 +773,7 @@ void muCollection::processDefault() {
         if (m_request != 0) {
             return;
         }
-        gfCollectionIO* io = new (m_heap2) gfCollectionIO(m_heap2);
-        if (m_io) {
-            gfTask* task = m_io;
-            task->exit();
-        }
-        m_io = io;
+        m_io = new (m_heap2) gfCollectionIO(m_heap2);
         m_drives[0].unk0 = m_flag7;
         m_drives[0].unk1 = m_flag7;
         if (!m_flag7) {

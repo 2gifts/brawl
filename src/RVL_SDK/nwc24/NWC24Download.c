@@ -84,15 +84,9 @@ static inline NWC24iDlEntry *DlEntry_i(u16 i) {
     return &DlHeader_i()->entries[i];
 }
 
-// HYPOTHESIS: ownership checks read the application ID through a task accessor.
-// BYTES: its return boundary preserves the native ownership temporary lifetime.
-static inline u32 DlTaskAppId_i(const NWC24iDlTask *task) {
-    return task->appId;
-}
-
 // App ownership ignores the low byte of the application ID.
 static inline BOOL IsOwnDlTask_i(const NWC24iDlTask *task) {
-    u32 appId = DlTaskAppId_i(task);
+    u32 appId = task->appId;
     return (NWC24GetAppId() & ~0xFF) == (appId & ~0xFF);
 }
 
@@ -131,7 +125,8 @@ static inline NWC24Err CheckDlTaskInHeader_i(const NWC24iDlTask *task, BOOL want
 }
 
 static inline NWC24Err CheckDlTask_i(const NWC24iDlTask *task, BOOL wantWrite) {
-    return CheckDlTaskInHeader_i(task, wantWrite, DlHeader_i());
+    return CheckDlTaskInHeader_i(
+        task, wantWrite, (NWC24iDlHeader *)(NWC24WorkP != NULL ? NWC24WorkP->dlHeader : NULL));
 }
 
 // Schedules the task's next update from its interval and reports clock,
@@ -409,9 +404,7 @@ static inline NWC24Err StampDlTask_i(const NWC24iDlTask *task) {
 }
 
 static inline void ClearDlTaskError_i(NWC24iDlTask *task) {
-    // BYTES: keep this header selection within the error-reset stage when update is inlined.
-    if (CheckDlTaskInHeader_i(
-            task, TRUE, (NWC24iDlHeader *)(NWC24WorkP != NULL ? NWC24WorkP->dlHeader : NULL)) == NWC24_OK) {
+    if (CheckDlTask_i(task, TRUE) == NWC24_OK) {
         task->lastError = 0;
         task->errorCount = 0;
     }
