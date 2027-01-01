@@ -85,7 +85,15 @@ inline void hkJacobianBuilder::buildLinearBegin(const hkVelocityAccumulator* bod
     row->m_linear0 = direction;
     relA.setSub4(position, bodyA->unk40);
     relB.setSub4(position, bodyB->unk40);
+#ifdef HK_JACOBIAN_LINEAR_CROSS_IN_PLACE
+    // MATCH-ONLY: the same product without the helper; opt-in for hk1dLinearVelocityMotorBeginJacobian.
+    hkReal nx = relA(1) * direction(2) - relA(2) * direction(1);
+    hkReal ny = relA(2) * direction(0) - relA(0) * direction(2);
+    hkReal nz = relA(0) * direction(1) - relA(1) * direction(0);
+    crossA.set(nx, ny, nz, 0.0f);
+#else
     hkSetCrossByIndex(crossA, relA, direction);
+#endif
     if (bodyA->m_matrixIsIdentity) {
         row->m_angular[0] = crossA;
     } else {

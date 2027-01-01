@@ -100,11 +100,13 @@ inline void hkVector4::_setRotatedDir(const hkQuaternion& quat, const hkVector4&
     ret.setMul4(direction, q2minus1);
 #if defined(HK_QUATERNION_ROTATED_DIR_OUT_OF_LINE) || defined(HK_VECTOR4_CROSS_BY_INDEX)
     // The dot product is read by index in the units that read the cross product by index (hkQsTransform::setMul).
+    const hkVector4& imag = quat.m_vec;
     const hkReal imagDotDir = quat.m_vec.dot3Lanes(direction);
+    ret.addMul4(imagDotDir, imag);
 #else
     const hkReal imagDotDir = quat.m_vec.dot3(direction);
-#endif
     ret.addMul4(imagDotDir, quat.m_vec);
+#endif
     hkVector4 imagCrossDir;
     imagCrossDir.HK_QUATERNION_ROTATED_DIR_CROSS(quat.m_vec, direction);
     ret.addMul4(imagCrossDir, qreal);

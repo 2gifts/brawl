@@ -3500,6 +3500,7 @@ havok/hkMatrix6.cpp:
 
 havok/hkQsTransform.cpp:
 	.text       start:0x80284DB0 end:0x8028564C
+	.sdata2     start:0x805A3D28 end:0x805A3D38
 
 havok/hkQuaternion.cpp:
 	.text       start:0x8028564C end:0x80285A6C
@@ -3573,6 +3574,7 @@ havok/hkMotorBuildJacobian.cpp:
 	extab       start:0x800066A8 end:0x800066B0
 	extabindex  start:0x80009A0C end:0x80009A18
 	.text       start:0x802951A0 end:0x80295788
+	.sdata2     start:0x805A3E48 end:0x805A3E58
 
 havok/hkSimpleConstraintUtil.cpp:
 	extab       start:0x800066B0 end:0x800066D0

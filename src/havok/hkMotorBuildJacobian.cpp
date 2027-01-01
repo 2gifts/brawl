@@ -10,6 +10,7 @@
 #include <havok/hk1dConstraintInfo.h>
 // The builder step is inlined in this unit.
 #define HK_JACOBIAN_BUILDER_INLINE
+#define HK_JACOBIAN_LINEAR_CROSS_IN_PLACE // MATCH-ONLY: fn_80295374
 #include <havok/hkJacobianBuilder.h>
 #include <havok/hkJacobianRowUtil.h>
 
