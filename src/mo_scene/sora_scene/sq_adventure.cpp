@@ -813,6 +813,7 @@ void sqAdventure::setNext() {
         switch (unk8) {
         case 0:
         case 0x1E:
+        default:
             unk8 = 0x2B;
             unkC = 1;
             isLoop = true;
@@ -1019,8 +1020,8 @@ void sqAdventure::setNext() {
             unk28 = NULL;
             if (unk24->m_count > 0) {
                 setSelChar();
+                unk14 = 0;
             }
-            unk14 = 0;
             delete unk24;
             unk24 = NULL;
             switch (manager->unk1) {
@@ -1189,8 +1190,8 @@ void sqAdventure::setNext() {
                 if (lbl_1_bss_1A4C + 1 < 34) {
                     if (advData->m_levels[lbl_1_bss_1A4C + 1].m_kind == 0) {
                         advData->m_levels[lbl_1_bss_1A4C + 1].m_kind = 1;
+                        unk18 = -1;
                     }
-                    unk18 = -1;
                 }
                 unkC = 0x1C;
                 unk21 = 5;
@@ -1672,6 +1673,7 @@ void sqAdventure::setNext() {
                 break;
             case 0:
             case 7:
+            default:
                 isLoop = true;
                 unk8 = 8;
                 unk10++;

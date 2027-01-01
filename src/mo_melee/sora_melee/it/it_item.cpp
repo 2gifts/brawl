@@ -2516,30 +2516,31 @@ void BaseItem::processGameProc() {
     if (soSlow::getInstance()->isEstimate() == 1 && moduleAccesser.getStatusModule().getStatusKind() != 0 &&
         m_situationModule.getKind() != Situation_Outfield) {
         soWorkManageModuleImpl* work = &m_workManageModule;
-        int deadMode;
-        if (isCheckDead(work) && m_customizer->isSafe(this) &&
-            (deadMode = itValueAccesserGlobal.getInt(&moduleAccesser, 0x5B74, 0)) != 0 &&
-            moduleAccesser.getStatusModule().getStatusKind() != 6) {
-            Vec3f posCheck = m_postureModule.getPos();
-            int dead = soGroundUtil::checkDeadArea(&posCheck, 0.0f, 0.0f);
-            if (dead == 0 && deadMode != 3) {
-                dead = -1;
-            }
-            if (isOutside(this, dead)) {
-                int held;
-                if (moduleAccesser.getStatusModule().getStatusKind() == 2) {
-                    held = 1;
-                } else {
-                    held = m_linkModule.isLink(Link::No_Have);
+        if (isCheckDead(work) && m_customizer->isSafe(this)) {
+            // MATCH-ONLY: the comma and the type of the local keep its register apart from the flags below.
+            s32 deadMode = (0, itValueAccesserGlobal.getInt(&moduleAccesser, 0x5B74, 0));
+            if (deadMode != 0 && moduleAccesser.getStatusModule().getStatusKind() != 6) {
+                Vec3f posCheck = m_postureModule.getPos();
+                int dead = soGroundUtil::checkDeadArea(&posCheck, 0.0f, 0.0f);
+                if (dead == 0 && deadMode != 3) {
+                    dead = -1;
                 }
-                if (held == 0) {
-                    bool keep = false;
-                    if (deadMode == 2 && work->getInt(0x1000000A) > 0) {
-                        keep = true;
+                if (isOutside(this, dead)) {
+                    int held;
+                    if (moduleAccesser.getStatusModule().getStatusKind() == 2) {
+                        held = 1;
+                    } else {
+                        held = m_linkModule.isLink(Link::No_Have);
                     }
-                    if (!keep) {
-                        m_statusModule.changeStatusRequest(6, &moduleAccesser);
-                        return;
+                    if (held == 0) {
+                        bool keep = false;
+                        if (deadMode == 2 && work->getInt(0x1000000A) > 0) {
+                            keep = true;
+                        }
+                        if (!keep) {
+                            m_statusModule.changeStatusRequest(6, &moduleAccesser);
+                            return;
+                        }
                     }
                 }
             }
