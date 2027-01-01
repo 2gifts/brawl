@@ -26,7 +26,7 @@ void sqTraining::start() {
 }
 
 extern "C" {
-void fn_80055760(u16 stageKind, u8 subStageKind); // gmSetStageExSetting
+void gmSetStageExSetting__FUsUc(u16 stageKind, u8 subStageKind);
 void fn_1_363F4(sqTraining* self, int stage);
 }
 
@@ -187,7 +187,7 @@ extern "C" void fn_1_363F4(sqTraining* self, int stage) {
         stageKind = mode->m_meleeInitData.m_stageKind = stage;
     }
     mode->m_meleeInitData.m_stageKind = stageKind;
-    fn_80055760(stageKind, selStage->m_subStageKind);
+    gmSetStageExSetting__FUsUc(stageKind, selStage->m_subStageKind);
     gmItSwitch* items = gmGetItemSwitchData_NormalStage__Fi(mode->m_meleeInitData.m_stageKind);
     sqTrainingItemBits* bits = reinterpret_cast<sqTrainingItemBits*>(items);
     bits->m_jirachi = 0;

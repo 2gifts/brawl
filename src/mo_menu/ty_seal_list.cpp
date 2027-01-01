@@ -897,7 +897,7 @@ bool tySealListTask::selectSeal(int direction) {
 
 // muMenu helpers of main.dol whose symbols take three ints; the callers set only the first (as the matched units do)
 extern "C" bool isCharUsable__6muMenuFiii(int muCharKind);
-extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int gmCharacterKind);
+extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFi(int gmCharacterKind);
 extern const char* g_tyFigWideDigits[]; // the full-width digits, the slash (10) and the space (11) of ty_fig_table.cpp
 
 void tySealListTask::drawSealData() {
@@ -934,7 +934,7 @@ void tySealListTask::drawSealData() {
         u32 shown = 0;
         for (; i < count; i++) {
             int kind = unk4C->getPutCharaNo(unk10C[unk54]->unk0, i);
-            if (isCharUsable__6muMenuFiii(exchangeGmCharacterKindToMuCharKind__6muMenuFiii(kind))) {
+            if (isCharUsable__6muMenuFiii(exchangeGmCharacterKindToMuCharKind__6muMenuFi(kind))) {
                 sprintf(node, "pos%02d", shown + 2);
                 unk52BC[0]->PushBack(unk517C[shown]->m_scnMdl, node);
                 work.object = unk517C[shown];

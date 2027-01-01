@@ -140,7 +140,7 @@ void sqChallenger::exit() { }
 void gmInitMeleeDataDefault(gmMeleeInitData* melee);
 extern "C" void fn_800515E8();
 extern "C" void fn_80051680();
-extern "C" gmItSwitch* fn_80056064(u32 challenger);
+gmItSwitch* gmGetItemSwitchData_Challenger(int challenger);
 extern "C" void fn_8010F960(u16 stageKind, u8* subStageKind, u32* stageData, u32 stageParam);
 
 // HYPOTHESIS: the record behind GameGlobal::getCharaAppFlag as setNext and setupChallenger use it: the unlock flags
@@ -182,7 +182,7 @@ void sqChallenger::setupChallenger() {
     fn_80051680();
     // BYTES: the item switch is copied member by member (the item mask as one doubleword, its words loaded together
     // and the second stored first); a plain class assignment copies word by word.
-    gmItSwitch* itSwitch = fn_80056064(m_challenger);
+    gmItSwitch* itSwitch = gmGetItemSwitchData_Challenger(m_challenger);
     mode->m_meleeInitData.m_itSwitch.m_item.m_mask = itSwitch->m_item.m_mask;
     mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = itSwitch->m_pokemon.m_mask;
     mode->m_meleeInitData.m_itSwitch.m_assist.m_mask = itSwitch->m_assist.m_mask;

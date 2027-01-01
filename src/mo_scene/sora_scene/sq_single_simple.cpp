@@ -69,7 +69,7 @@ extern "C" void fn_80052704(u16 id, int num);
 extern "C" void fn_8015A138(adKeepManager* keep, int bonus, int level);
 // The native menu conversions take one kind; some of the mangled names have three parameters (as in sq_lib.cpp).
 extern "C" int exchangeGmCharacterKind2MuSelchkind__6muMenuFi(int kind);
-extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int kind);
+extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFi(int kind);
 extern "C" int getNumCharColor__6muMenuFiii(int kind);
 extern "C" int exchangeGmCharacterKind2MuStockchkind__6muMenuFi(int kind);
 // sqClearMetamorphosisAllFighter (the map name); sq_lib.cpp defines it by this stand-in name.
@@ -1046,7 +1046,7 @@ void sqSingleSimple::exit() {
 
 void sqSingleSimple::updateHiScore(int charKind, int flag, u32 score) {
     gmGlobalRecord::CharaNumData* data =
-        g_GameGlobal->getGlobalRecordCharaNumDatap((u8)exchangeGmCharacterKindToMuCharKind__6muMenuFiii(charKind));
+        g_GameGlobal->getGlobalRecordCharaNumDatap((u8)exchangeGmCharacterKindToMuCharKind__6muMenuFi(charKind));
     if (data->unkA0 < score) {
         data->unkA0 = score;
     }

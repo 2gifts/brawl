@@ -1172,53 +1172,53 @@ bool checkSimple(int condition) {
 }
 
 namespace jj_80058320 {
-extern "C" int fn_800557F8(int arg0, int arg1, int arg2);
+extern "C" int gmCheckEventClearFlag__Fiii(int arg0, int arg1, int arg2);
 
 // TODO: clean up, give variables real names
 extern "C" int fn_80058320(int arg0) {
     int ret = 0;
     switch (arg0) {
     case 0x72:
-        ret = fn_800557F8(1, 1, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 1, 0);
         break;
     case 0x2F:
-        ret = fn_800557F8(1, 3, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 3, 0);
         break;
     case 0xE:
-        ret = fn_800557F8(1, 0xD, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 0xD, 0);
         break;
     case 0x6D:
-        ret = fn_800557F8(1, 6, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 6, 0);
         break;
     case 0x55:
-        ret = fn_800557F8(1, 0x10, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x10, 0);
         break;
     case 0x50:
-        ret = fn_800557F8(1, 0x14, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x14, 0);
         break;
     case 0x47:
-        ret = fn_800557F8(1, 0x18, 2);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x18, 2);
         break;
     case 0x28:
-        ret = fn_800557F8(1, 0x1A, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x1A, 0);
         break;
     case 0x56:
-        ret = fn_800557F8(1, 0x1F, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x1F, 0);
         break;
     case 0x76:
-        ret = fn_800557F8(1, 0x20, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x20, 0);
         break;
     case 0x4C:
-        ret = fn_800557F8(1, 0x24, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x24, 0);
         break;
     case 0x2B:
-        ret = fn_800557F8(1, 0x2B, 2);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x2B, 2);
         break;
     case 0x45:
-        ret = fn_800557F8(1, 0x27, 0);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x27, 0);
         break;
     case 0x5E:
-        ret = fn_800557F8(1, 0x2F, 2);
+        ret = gmCheckEventClearFlag__Fiii(1, 0x2F, 2);
         break;
     }
     return ret;
@@ -1798,7 +1798,7 @@ namespace jj_80059890 {
 extern "C" {
 extern "C" void* g_GameGlobal;
 void* getGlobalRecordCharaNumDatap__10GameGlobalFi(void*, void*);
-int fn_80055888(int, int);
+int gmCheckEventClearCount__Fii(int, int);
 }
 // TODO: clean up, replace the raw offset accesses with a struct with named fields and give variables real names
 extern "C" s32 fn_80059890(s32 arg0) {
@@ -1850,16 +1850,16 @@ extern "C" s32 fn_80059890(s32 arg0) {
         }
         break;
     case 0x5E:
-        if (fn_80055888(1, 0) >= 20) result = 1;
+        if (gmCheckEventClearCount__Fii(1, 0) >= 20) result = 1;
         break;
     case 0x5F:
-        if (fn_80055888(1, 0) >= 41) result = 1;
+        if (gmCheckEventClearCount__Fii(1, 0) >= 41) result = 1;
         break;
     case 0x60:
-        if (fn_80055888(2, 0) >= 10) result = 1;
+        if (gmCheckEventClearCount__Fii(2, 0) >= 10) result = 1;
         break;
     case 0x61:
-        if (fn_80055888(2, 0) >= 21) result = 1;
+        if (gmCheckEventClearCount__Fii(2, 0) >= 21) result = 1;
         break;
     }
     return result;
@@ -1910,7 +1910,7 @@ namespace jj_80059C00 {
 extern "C" {
 extern "C" void* g_GameGlobal;
 unsigned char* getGlobalRecordGetOpenedEventDatap__10GameGlobalFi(void*, int);
-int fn_80055888(int, int);
+int gmCheckEventClearCount__Fii(int, int);
 unsigned int gmCheckChKindUseEnable__F15gmCharacterKind(int);
 // TODO: clean up, give variables real names
 int fn_80059C00(int arg) {
@@ -1919,13 +1919,13 @@ int fn_80059C00(int arg) {
     unsigned char* b = getGlobalRecordGetOpenedEventDatap__10GameGlobalFi(g_GameGlobal, 1);
     switch (arg) {
     case 0x75:
-        if (*a < 0x14 && fn_80055888(1, 0) >= 7) {
+        if (*a < 0x14 && gmCheckEventClearCount__Fii(1, 0) >= 7) {
             result = 1;
             *a = 0x14;
         }
         break;
     case 0x76:
-        if (*a >= 0x14 && *a < 0x1c && fn_80055888(1, 0) >= 0x12 &&
+        if (*a >= 0x14 && *a < 0x1c && gmCheckEventClearCount__Fii(1, 0) >= 0x12 &&
             gmCheckChKindUseEnable__F15gmCharacterKind(0xb) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0x13) == 1U &&
             gmCheckChKindUseEnable__F15gmCharacterKind(9) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0xa) == 1U &&
             gmCheckChKindUseEnable__F15gmCharacterKind(0x24) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0x26) == 1U) {
@@ -1934,7 +1934,7 @@ int fn_80059C00(int arg) {
         }
         break;
     case 0x77:
-        if (*a >= 0x1c && *a < 0x28 && fn_80055888(1, 0) >= 0x14 &&
+        if (*a >= 0x1c && *a < 0x28 && gmCheckEventClearCount__Fii(1, 0) >= 0x14 &&
             gmCheckChKindUseEnable__F15gmCharacterKind(0x15) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0x2a) == 1U &&
             gmCheckChKindUseEnable__F15gmCharacterKind(0x16) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0x14) == 1U &&
             gmCheckChKindUseEnable__F15gmCharacterKind(0x2b) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0x27) == 1U &&
@@ -1944,7 +1944,7 @@ int fn_80059C00(int arg) {
         }
         break;
     case 0x78:
-        if (*a == 0x28 && fn_80055888(1, 0) >= 0x28) {
+        if (*a == 0x28 && gmCheckEventClearCount__Fii(1, 0) >= 0x28) {
             result = 1;
             *a = 0x29;
         }
@@ -1959,7 +1959,7 @@ int fn_80059C00(int arg) {
         }
         break;
     case 0x7a:
-        if (*b >= 0xd && *b < 0x14 && fn_80055888(2, 0) >= 0xa &&
+        if (*b >= 0xd && *b < 0x14 && gmCheckEventClearCount__Fii(2, 0) >= 0xa &&
             gmCheckChKindUseEnable__F15gmCharacterKind(0x15) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0x2a) == 1U &&
             gmCheckChKindUseEnable__F15gmCharacterKind(0x16) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0x14) == 1U &&
             gmCheckChKindUseEnable__F15gmCharacterKind(0x2b) == 1U && gmCheckChKindUseEnable__F15gmCharacterKind(0x27) == 1U &&
@@ -1969,7 +1969,7 @@ int fn_80059C00(int arg) {
         }
         break;
     case 0x7b:
-        if (*b == 0x14 && fn_80055888(2, 0) >= 0x14) {
+        if (*b == 0x14 && gmCheckEventClearCount__Fii(2, 0) >= 0x14) {
             result = 1;
             *b = 0x15;
         }

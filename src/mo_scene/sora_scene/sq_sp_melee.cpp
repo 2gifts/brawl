@@ -18,9 +18,9 @@ static scSelStage* s_selStage; // the stage select scene, found by start
 
 void gmMeleeDest(bool isStamina, bool isOnline);
 extern "C" void gmMeleeDest__Fbb(u8 isStamina, bool isOnline);
-extern "C" int fn_8005541C();       // gmSetRuleSelStage
+int gmSetRuleSelStage();
 extern "C" void fn_80056E68();      // gmCheckVSMeleeHideElement
-extern "C" void fn_80055760(u16 stageKind, u8 subStageKind); // gmSetStageExSetting
+void gmSetStageExSetting(u16 stageKind, u8 subStageKind);
 
 namespace {
 
@@ -104,7 +104,7 @@ void sqSpMelee::setNext() {
         case Step_SelStage: {
             mgr->setNextScene("scSelStage", 0);
             s_savedSelector = sqGetModeMelee(g_GameGlobal)->unk0;
-int mode = fn_8005541C();
+int mode = gmSetRuleSelStage();
             int playerNo = getSelector();
             int padNo;
             if (playerNo == -1) {
@@ -226,7 +226,7 @@ void sqSpMelee::setupSpMelee(u32 stageKind) {
     mode->m_meleeInitData.m_stageKind = stageKind;
     mode->m_meleeInitData.m_gameMode = 0;
     mode->m_meleeInitData.m_isTeams = reinterpret_cast<bool&>(selChar->unk33);
-    fn_80055760(stageKind, selStage->m_subStageKind);
+    gmSetStageExSetting(stageKind, selStage->m_subStageKind);
     gmItSwitch* items = gmGetItemSwitchData_NormalStage__Fi(mode->m_meleeInitData.m_stageKind);
     mode->m_meleeInitData.m_itSwitch.m_item.m_mask = items->m_item.m_mask;
     mode->m_meleeInitData.m_itSwitch.m_pokemon.m_mask = items->m_pokemon.m_mask;

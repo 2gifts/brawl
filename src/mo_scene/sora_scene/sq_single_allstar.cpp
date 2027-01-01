@@ -23,7 +23,7 @@
 // gmAddSeal (the map name); sq_single_simple.cpp calls it by this stand-in name.
 extern "C" void fn_80052AC0(int id, int num);
 // HYPOTHESIS: the native menu conversion accepts one character kind.
-extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFiii(int kind);
+extern "C" int exchangeGmCharacterKindToMuCharKind__6muMenuFi(int kind);
 void addMaxCheck(u32* total, u32 add, u32 max);
 
 // gmAddFigure (the map name); gm_common.cpp defines it by this stand-in name.
@@ -38,8 +38,7 @@ extern "C" void fn_1_3D2D8();
 // HYPOTHESIS: adds coins to the record; gm_common.cpp defines it by this stand-in name.
 extern "C" u32 fn_80051440(u32 num);
 u32 gmGetCoinNum();
-// gmGetItemSwitchData_Allstar (the map name); gm_common.cpp defines it by this stand-in name.
-extern "C" gmItSwitch* fn_80055DD4(int stage);
+gmItSwitch* gmGetItemSwitchData_Allstar(int stage);
 extern "C" u32 fn_800516F0();
 extern "C" void fn_8010F960(u16 stageKind, void* subStage, void* unk, int);
 
@@ -578,7 +577,7 @@ void sqSingleAllstar::setupAllstarStage() {
     init->m_0x10 = 0x78;
     init->m_globalOffenseRatio = 0x2D;
     init->m_globalDefenseRatio = 0x5A;
-    gmItSwitch* items = fn_80055DD4(m_stageNo);
+    gmItSwitch* items = gmGetItemSwitchData_Allstar(m_stageNo);
     init->m_itSwitch.m_item.m_mask = items->m_item.m_mask;
     init->m_itSwitch.m_pokemon.m_mask = items->m_pokemon.m_mask;
     init->m_itSwitch.m_assist.m_mask = items->m_assist.m_mask;
@@ -726,15 +725,15 @@ void sqSingleAllstar::updateHiScore(bool clear) {
     if (m_numPlayers == 1) {
         u32 score = result->m_playersResultInfo[0].m_unk23C;
         gmGlobalRecord::CharaNumData* record = g_GameGlobal->getGlobalRecordCharaNumDatap(
-            (u8)exchangeGmCharacterKindToMuCharKind__6muMenuFiii(melee->m_playersInitData[0].m_characterKind));
+            (u8)exchangeGmCharacterKindToMuCharKind__6muMenuFi(melee->m_playersInitData[0].m_characterKind));
         if (record->unkA4 < score) record->unkA4 = score;
         if (clear) {
             int level = m_difficulty + 1;
             if (record->unk9C_7 < level) record->unk9C_7 = level;
         }
     } else {
-        u8 kind1 = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(melee->m_playersInitData[0].m_characterKind);
-        u8 kind2 = exchangeGmCharacterKindToMuCharKind__6muMenuFiii(melee->m_playersInitData[1].m_characterKind);
+        u8 kind1 = exchangeGmCharacterKindToMuCharKind__6muMenuFi(melee->m_playersInitData[0].m_characterKind);
+        u8 kind2 = exchangeGmCharacterKindToMuCharKind__6muMenuFi(melee->m_playersInitData[1].m_characterKind);
         u32 score = 0;
         addMaxCheck(&score, result->m_playersResultInfo[0].m_unk23C, 0xFFFFFFFF);
         addMaxCheck(&score, result->m_playersResultInfo[1].m_unk23C, 0xFFFFFFFF);

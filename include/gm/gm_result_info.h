@@ -1,8 +1,7 @@
 #pragma once
 
 // Local BrawlHeaders shadow: m_decisionKind (a DecisionKind) and m_characterKind (a gmCharacterKind) are plain bytes:
-// stResult::createObj and ftManager::isExistLoseFighterResult read them with lbz. m_gameRule stays an enum bit field
-// (gmAddDiagramResultCommon reads it with lwz and a signed extract).
+// stResult::createObj and ftManager::isExistLoseFighterResult read them with lbz. So is m_gameRule (a GameRule).
 
 #include <StaticAssert.h>
 #include <types.h>
@@ -173,11 +172,7 @@ public:
     };
 
     u8 m_gameMode;          // 0x00 GameMode: the tournament and the Wifi for-fun mode have their own result title
-#ifdef GM_RESULT_INFO_GAME_RULE_BYTE
-    u8 m_gameRule; // MATCH-ONLY (opt-in, gm_common.cpp): gmAddDiagramResultCommon reads it with lbz
-#else
-    GameRule m_gameRule : 8;
-#endif
+    u8 m_gameRule;          // 0x01 GameRule: a plain byte, every reader loads it with lbz
     bool m_isTeams;
     s8 m_suicidePenalty;    // 0x03 HYPOTHESIS: the points a self-destruct costs (ifVsResultTask multiplies the count by it)
     u32 m_timeOrCoins;      // 0x04 the limit of the time and coin rules
