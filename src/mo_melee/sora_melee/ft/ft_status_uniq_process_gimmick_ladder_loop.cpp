@@ -17,193 +17,51 @@ void ftStatusUniqProcessGimmickLadder::initLadder(soModuleAccesser* moduleAccess
 
 #include <mt/mt_vector.h>
 #include <nw4r/math/math_arithmetic.h>
-// TODO: clean up, give variables real names
-namespace jj_177608 {
+#include <ft/ft_util.h>
+#include <math.h>
 
-struct Vec2 {
-    float x;
-    float y;
-};
+inline soMotionChangeParam::soMotionChangeParam(int kind, float frame, float rate, bool a, bool b, bool c, bool d) :
+    m_kind(kind), m_frame(frame), m_rate(rate), _12(a), _13(b), _14(c), _15(d) { }
 
-struct Cmd {
-    int id;
-    float a;
-    float b;
-    char c0;
-    char c1;
-    char c2;
-    char c3;
-};
+// Climbing: the stick moves the fighter up (motion 0x180) or down (0x181) at its rate, or it hangs (0x17F). Near the
+// top of a ladder whose upper exit is restricted it does not climb further. Passable floors are checked only up to
+// the ground correction height over the lower node.
+void ftStatusUniqProcessGimmickLadder::execLadder(soModuleAccesser* moduleAccesser, soGimmickLadderEventArgs* info) {
+    Vec3f pos = moduleAccesser->getPostureModule().getPos();
+    Vec2f stick;
+    float rate = 1.0f;
+    int motionKind = 0x17F;
 
-class ObjX {
-public:
-    virtual void p0();
-    virtual void p1();
-    virtual void p2();
-    virtual void p3();
-    virtual Vec3f getPos();
-    virtual void p5();
-    virtual void p6();
-    virtual void p7();
-    virtual void p8();
-    virtual void p9();
-    virtual void p10();
-    virtual void p11();
-    virtual void p12();
-    virtual void p13();
-    virtual void p14();
-    virtual void p15();
-    virtual void p16();
-    virtual void p17();
-    virtual void p18();
-    virtual void p19();
-    virtual void p20();
-    virtual void p21();
-    virtual float getF();
-};
-
-class ObjA {
-public:
-    virtual void q0();
-    virtual void q1();
-    virtual void q2();
-    virtual void q3();
-    virtual void q4();
-    virtual void q5();
-    virtual void q6();
-    virtual void setF(float);
-    virtual void q8();
-    virtual void q9();
-    virtual void q10();
-    virtual void q11();
-    virtual void q12();
-    virtual void q13();
-    virtual void q14();
-    virtual void q15();
-    virtual void q16();
-    virtual void q17();
-    virtual void q18();
-    virtual void q19();
-    virtual void q20();
-    virtual int getI();
-    virtual void q22();
-    virtual void q23();
-    virtual void q24();
-    virtual void q25();
-    virtual void q26();
-    virtual void q27();
-    virtual void q28();
-    virtual void q29();
-    virtual void callP(void*);
-};
-
-struct Pad8 {
-    int a;
-    int b;
-};
-
-class ObjW : public Pad8 {
-public:
-    virtual void r0();
-    virtual void r1();
-    virtual void r2();
-    virtual void r3();
-    virtual void r4();
-    virtual void r5();
-    virtual void r6();
-    virtual void r7();
-    virtual void r8();
-    virtual void r9();
-    virtual void r10();
-    virtual void r11();
-    virtual void r12();
-    virtual void r13();
-    virtual void r14();
-    virtual void r15();
-    virtual void r16();
-    virtual void r17();
-    virtual void r18();
-    virtual void r19();
-    virtual void r20();
-    virtual void r21();
-    virtual void r22();
-    virtual void r23();
-    virtual void callW(int, int);
-};
-
-struct Data {
-    char pad0[8];
-    ObjA* a8;
-    ObjX* xc;
-    ObjW* w10;
-};
-
-struct Accesser {
-    char pad[0xd8];
-    Data* d8;
-};
-
-struct Arg {
-    char pad0[8];
-    float x;
-    float y;
-    char pad1[8];
-    float f18;
-    char pad2[4];
-    unsigned char b20;
-};
-
-extern "C" {
-void adjustLadderMovement__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserff(void* self, void* acc, float x, float y);
-void getStickYRate__6ftUtilFP16soModuleAccesserfP5Vec2f(void* acc, Vec2* out);
-float getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(void* acc, unsigned long id, unsigned long idx);
-}
-
-extern "C" void execLadder__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserP24soGimmickLadderEventArgs(void* self, Accesser* acc, Arg* arg) {
-    Vec3f sp20 = acc->d8->xc->getPos();
-    Vec2 sp8;
-    float f30 = 1.0f;
-    int r30 = 0x17f;
-
-    adjustLadderMovement__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserff(self, acc, arg->x, arg->y);
-    getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(acc, 0xd16, 0);
-    getStickYRate__6ftUtilFP16soModuleAccesserfP5Vec2f(acc, &sp8);
-    if (0.0f != sp8.x) {
-        if (sp8.y > 0.0f) {
-            int r29 = 0;
-            if (arg->b20 != 0) {
-                float f31 = getConstantFloat__15soValueAccesserFP16soModuleAccesserUlUl(acc, 0xbe5, 0);
-                if (arg->y - (sp20.m_y + f31 * acc->d8->xc->getF()) < 1.1920929e-07f) {
-                    r29 = 1;
+    adjustLadderMovement(moduleAccesser, info->m_upperNodePos.m_x, info->m_upperNodePos.m_y);
+    ftUtil::getStickYRate(moduleAccesser, soValueAccesser::getConstantFloat(moduleAccesser, 0xD16, 0), &stick);
+    if (0.0f != stick.m_x) {
+        if (stick.m_y > 0.0f) {
+            int isTop = 0;
+            if (info->m_restrictUpExit) {
+                float height = soValueAccesser::getConstantFloat(moduleAccesser, 0xBE5, 0);
+                if (info->m_upperNodePos.m_y - (pos.m_y + height * moduleAccesser->getPostureModule().getScale()) <
+                    FLT_EPSILON) {
+                    isTop = 1;
                 }
             }
-            if (r29 == 0) {
-                f30 = sp8.x;
-                r30 = 0x180;
+            if (isTop == 0) {
+                rate = stick.m_x;
+                motionKind = 0x180;
             }
         } else {
-            r30 = 0x181;
-            f30 = sp8.x;
+            motionKind = 0x181;
+            rate = stick.m_x;
         }
     }
-    if (arg->f18 + ftStatusUniqProcessGimmickLadder::s_groundCorrectHeight < sp20.m_y) {
-        acc->d8->w10->callW(0, 0);
+    if (info->m_underNodePos.m_y + s_groundCorrectHeight < pos.m_y) {
+        moduleAccesser->getGroundModule().setPassableCheck(false, 0);
     } else {
-        acc->d8->w10->callW(1, 0);
+        moduleAccesser->getGroundModule().setPassableCheck(true, 0);
     }
-    acc->d8->a8->setF(f30);
-    if (r30 != acc->d8->a8->getI()) {
-        Cmd c;
-        c.id = r30;
-        c.a = 0.0f;
-        c.b = 1.0f;
-        c.c0 = 0;
-        c.c1 = 0;
-        c.c2 = 0;
-        c.c3 = 0;
-        acc->d8->a8->callP(&c);
+    moduleAccesser->getMotionModule().setRate(rate);
+    if (motionKind != moduleAccesser->getMotionModule().getKind()) {
+        moduleAccesser->getMotionModule().changeMotionRequest(&soMotionChangeParam(motionKind, 0.0f, 1.0f, 0, 0, 0, 0));
     }
-}
 }
 
 // TODO: clean up, give variables real names

@@ -1,30 +1,16 @@
 #include <types.h>
+#include <ft/ft_status_uniq_process_gimmick.h>
+#include <so/so_module_accesser.h>
 
-// TODO: clean up, give variables real names
-namespace jj_177B2C {
-extern "C" void initLadderCatch__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserP24soGimmickLadderEventArgs(void) {}
+void ftStatusUniqProcessGimmickLadder::initLadderCatch(soModuleAccesser* moduleAccesser, soGimmickLadderEventArgs* info) { }
+
+void ftStatusUniqProcessGimmickLadder::execLadderCatch(soModuleAccesser* moduleAccesser, soGimmickLadderEventArgs* info) {
+    adjustLadderMovement(moduleAccesser, info->m_upperNodePos.m_x, info->m_upperNodePos.m_y);
+    correctX(moduleAccesser, info->m_upperNodePos.m_x, 1);
+    correctY(moduleAccesser, info->m_upperNodePos.m_y, info->m_underNodePos.m_y, 1);
 }
 
-// TODO: clean up, give variables real names
-namespace jj_177B30 {
-extern "C" void adjustLadderMovement__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserff(void*, void*, float, float);
-extern "C" void correctX__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserfi(void*, void*, float, int);
-extern "C" void correctY__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserffi(void*, void*, float, float, int);
+void ftStatusUniqProcessGimmickLadder::fixPosLadderCatch(soModuleAccesser* moduleAccesser, soGimmickLadderEventArgs* info) { }
 
-extern "C" void execLadderCatch__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserP24soGimmickLadderEventArgs(void* a, void* b, float* c) {
-    adjustLadderMovement__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserff(a, b, c[2], c[3]);
-    correctX__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserfi(a, b, c[2], 1);
-    correctY__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserffi(a, b, c[3], c[6], 1);
-}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_177BA8 {
-extern "C" void fixPosLadderCatch__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesserP24soGimmickLadderEventArgs(void) {}
-}
-
-// TODO: clean up, give variables real names
-namespace jj_177BAC {
-extern "C" void exitLadderCatch__32ftStatusUniqProcessGimmickLadderFP16soModuleAccesser(void) {}
-}
+void ftStatusUniqProcessGimmickLadder::exitLadderCatch(soModuleAccesser* moduleAccesser) { }
 
