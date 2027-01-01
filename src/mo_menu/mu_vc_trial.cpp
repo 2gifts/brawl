@@ -576,7 +576,7 @@ void muVCTrialTask::main() {
         if (m_fade.get() == NULL) {
             goto end;
         }
-        if (m_fade->isEnd()) {
+        if (m_fade->isFinish()) {
             goto end;
         }
         return;

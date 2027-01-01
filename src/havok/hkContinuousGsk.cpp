@@ -1,6 +1,6 @@
 #include <nw4r/ut/ut_algorithm.h>
 // Havok translation unit hkContinuousGsk.o (main.dol 0x803130EC-0x80315780).
-// Not yet decompiled. Functions in address order:
+// Functions in address order:
 //   0x803130EC  1064  hk4dGskCollideInitMatrices
 //   0x80313514     8  getSweptTransform
 //   0x8031351C     4  getRotation
@@ -25,105 +25,9 @@
 #include <havok/hkGsk.h>
 #include <havok/hkConvexShape.h>
 #include <havok/hk4dGskVertexCollidePointsOutput.h>
-
-hkGsk::hkGsk() {
-    unk10 = 0;
-}
-
-hk4dGskVertexCollidePointsOutput::hk4dGskVertexCollidePointsOutput() {
-    unk0 = 1.0f;
-}
-
-void hkGsk::init(const hkConvexShape* shapeA, const hkConvexShape* shapeB, const hkGskCache& cache) {
-    m_dimA = cache.m_dimA;
-    m_dimB = cache.m_dimB;
-    unk8 = cache.unkA;
-    unkC = cache.unkB;
-    unk14 = 0;
-    shapeA->convertVertexIdsToVertices(&cache.m_vertices[0], m_dimA, verticesA());
-    shapeB->convertVertexIdsToVertices(&cache.m_vertices[m_dimA], m_dimB, verticesB());
-}
-
-void hkGsk::checkForChangesAndUpdateCache(void* arg) {
-    if (unk14 != 0) {
-        exitAndExportCacheImpl(arg);
-    }
-}
-
-
-// Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
-// instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).
-// hkTransform::getRotation (bare blr), hkMotionState::getSweptTransform (+0x40)
-// TODO: cleanup (shape from jj-link/brawl getRotation__11hkTransformFv)
-extern "C" void* getRotation__11hkTransformFv(void* t) { return t; }
-// TODO: cleanup (shape from jj-link/brawl fn_80313514)
-extern "C" char* fn_80313514(char* p) { return p + 0x40; }
-
-// fn_803144D4: body from https://github.com/jj-link/brawl src/havok/fn_803144D4.cpp (namespaced; labels as in our symbols).
 #include <types.h>
-namespace jj_fn_803144D4 {
-#pragma fp_contract on
-
-struct Data {
-    char pad0[0x5c];
-    float scale;
-    char pad60[0x30];
-    float x;
-    float y;
-    float z;
-    float w;
-};
-
-// TODO: cleanup (shape from jj-link/brawl fn_803144D4)
-extern "C" void fn_803144D4(const Data* a, const Data* b, float* outA, float* outB, float scale) {
-    float sa = a->scale;
-    float sb = b->scale;
-    float ta = scale * sa;
-    float tb = scale * sb;
-
-    outA[0] = ta * a->x;
-    outA[1] = ta * a->y;
-    outA[2] = ta * a->z;
-    outA[3] = ta * a->w;
-
-    outB[0] = tb * b->x;
-    outB[1] = tb * b->y;
-    outB[2] = tb * b->z;
-    outB[3] = tb * b->w;
-}
-} // namespace jj_fn_803144D4
-
-// fn_8031574C: body from https://github.com/jj-link/brawl src/havok/fn_8031574C.cpp (namespaced; memory singletons rebound to our names).
 #include <havok/hkMotionState.h>
-
-// The reciprocal square root with the estimate held in a double (frsqrte and frsp in separate registers).
-static inline hkReal hkContinuousGsk_sqrtInverse(hkReal x) {
-    if (x <= 0.0f) {
-        u32 bits = 0x7f800000;
-        return *(hkReal*)&bits;
-    }
-    double estimate = __frsqrte(x);
-    hkReal r = (hkReal)estimate;
-    return (0.5f * r) * -(r * (x * r) - 3.0f);
-}
-
-// hk4dGskCalcWorstCaseProjectedVelocity (map name): the relative linear velocity along the normal, and the largest
-// normal speed the two bodies' rotations can add (object radius times |angular velocity x normal| per body).
-extern "C" void fn_803151F4(const hkMotionState& msA, const hkMotionState& msB, const hkVector4& normal,
-                            const hkVector4& linearVelocity, const hkVector4* angularVelocity,
-                            hkReal& linearVelocityOut, hkReal& angularVelocityOut) {
-    hkVector4 armA;
-    armA.setCross(angularVelocity[0], normal);
-    hkVector4 armB;
-    armB.setCross(angularVelocity[1], normal);
-    hkReal speedA = msA.m_objectRadius * (1.0f / hkContinuousGsk_sqrtInverse(armA.lengthSquared3()));
-    hkReal speedB = msB.m_objectRadius * (1.0f / hkContinuousGsk_sqrtInverse(armB.lengthSquared3()));
-    angularVelocityOut = speedA + speedB;
-    linearVelocityOut = linearVelocity.dot3(normal);
-}
-
 #include <havok/hkThreadMemory.h>
-
 #include <havok/hkAgent1nTrack.h>
 #include <havok/hkCdBody.h>
 #include <havok/hkStepInfo.h>
@@ -139,6 +43,21 @@ extern "C" void fn_803151F4(const hkMotionState& msA, const hkMotionState& msB, 
 #include <havok/hkProcessCollisionOutput.h>
 #include <havok/hkCollisionAgent.h>
 #include <havok/hkContactPointMaterial.h>
+#include <havok/hkMemory.h>
+#include <havok/hkArray.h>
+
+#pragma fp_contract on
+
+// The reciprocal square root with the estimate held in a double (frsqrte and frsp in separate registers).
+static inline hkReal hkContinuousGsk_sqrtInverse(hkReal x) {
+    if (x <= 0.0f) {
+        u32 bits = 0x7f800000;
+        return *(hkReal*)&bits;
+    }
+    double estimate = __frsqrte(x);
+    hkReal r = (hkReal)estimate;
+    return (0.5f * r) * -(r * (x * r) - 3.0f);
+}
 
 // Input of the continuous GSK point collision (hk4dGskCollidePInput, the name from the map's
 // hk4dGskCollPInputInitialize). HYPOTHESIS: the member names; 0x20..0x3F, 0x44..0x4F and the vectors at 0x60/0x70
@@ -166,113 +85,8 @@ struct hk4dGskVertexCollidePointsInput {
 };
 typedef hk4dGskVertexCollidePointsInput hk4dGskCollidePInput;
 
-hk4dGskVertexCollidePointsInput::hk4dGskVertexCollidePointsInput() {}
-
-// Fills the input of the continuous GSK point collision from the agent3 process input: the motions, the summed
-// convex radii, the linear time of impact info, A's collision spheres (on the thread memory stack) and the
-// worst case angular motion (and its inverse).
-extern "C" void fn_80315378(const hkAgent3ProcessInput& in, hk4dGskCollidePInput& out) {
-    const hkCdBody& bodyA = *in.m_bodyA;
-    const hkCdBody& bodyB = *in.m_bodyB;
-    const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
-    const hkMotionState* msA = bodyA.getMotionState();
-    const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
-    const hkMotionState* msB = bodyB.getMotionState();
-    out.m_motionA = msA;
-    out.m_motionB = msB;
-    hkReal radiusB = shapeB->m_radius;
-    hkReal radiusA = shapeA->m_radius;
-    out.m_radiusSum = radiusA + radiusB;
-    out.m_linearTimInfo = in.m_linearTimInfo;
-    out.m_stepInfo = &in.m_input->m_stepInfo;
-    hkCollisionSpheresInfo info;
-    shapeA->getCollisionSpheresInfo(&info);
-    out.m_numVerticesAllocated = info.m_numSpheres;
-    out.m_numVertices = info.m_numSpheres;
-    out.m_vertices = (hkVector4*)hkThreadMemory::s_instance->allocateStack(info.m_numSpheres * sizeof(hkVector4));
-    shapeA->getCollisionSpheres(out.m_vertices);
-    hkReal angA = msA->m_objectRadius * out.m_deltaAngleA(3) * out.m_deltaAngleA(3);
-    hkReal angB = msB->m_objectRadius * out.m_deltaAngleB(3) * out.m_deltaAngleB(3);
-    out.m_maxAngularMotion = angA + angB;
-    out.m_invMaxAngularMotion = 1.0f / (1.1920929e-07f + out.m_maxAngularMotion);
-}
-
-#include <types.h>
-#include <havok/hkMemory.h>
-#include <havok/hkThreadMemory.h>
-#include <havok/hkArray.h>
-namespace jj_fn_8031574C {
-struct FnObj {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4(u32 val);
-    char pad[0x10 - 4];
-    u32 m10;
-    char pad2[4];
-    u32 m18;
-};
-
-
-// TODO: cleanup (shape from jj-link/brawl fn_8031574C)
-extern "C" void fn_8031574C(u32 val) {
-    FnObj* obj = ((FnObj*)hkThreadMemory::s_instance);
-    obj->m10 = val;
-    if (val == obj->m18) {
-        obj->v4(val);
-    }
-}
-} // namespace jj_fn_8031574C
-
-#include <havok/hkConvexShape.h>
-#include <havok/hkTransform.h>
-
-// The separating plane of the solver's simplex at the transforms tA and tB: the normal in world space with the distance
-// between the surfaces in w, and the closest point on B's core shape in B's space. HYPOTHESIS: the parameter names.
-void hk4dGskCalcSeparatingNormal(const hkTransform& tA, const hkTransform& tB, const hkConvexShape* shapeA,
-                                 const hkConvexShape* shapeB, hkGsk& gsk, hkVector4& separatingNormal,
-                                 hkVector4& pointInB) {
-    hkTransform aTb;
-    hkVector4 separation;
-    hkVector4 point;
-    aTb.setMulInverseMul(tA, tB);
-    gsk.getClosestFeature(shapeA, shapeB, aTb, separation);
-    separatingNormal._setRotatedDir(tA.getRotation(), separation);
-    if (gsk.m_dimA == 1) {
-        point = gsk.m_verticesA[0];
-    } else if (gsk.m_dimB == 1) {
-        point = gsk.unkA0[0];
-        hkReal dist = separation.w;
-        hkReal x = dist * separation.x + point.x;
-        hkReal y = dist * separation.y + point.y;
-        hkReal z = dist * separation.z + point.z;
-        point.w = dist * separation.w + point.w;
-        point.x = x;
-        point.y = y;
-        point.z = z;
-    } else {
-        point = gsk.vectorAt(0x130);
-    }
-    point.x -= separation.w * separation.x;
-    point.y -= separation.w * separation.y;
-    point.z -= separation.w * separation.z;
-    point.w -= separation.w * separation.w;
-    pointInB._setTransformedInversePos(aTb, point);
-    hkReal radiusA = shapeA->m_radius;
-    hkReal radiusB = shapeB->m_radius;
-    separatingNormal.w = separation.w - radiusA - radiusB;
-}
-
 // TODO: clean up, give variables real names
 namespace jj_80313520 {
-#pragma fp_contract on
-
-extern float lbl_805A4654;
-extern float lbl_805A4658;
-extern float lbl_805A465C;
-extern float lbl_805A4660;
-
 struct Vec { float x, y, z, w; } __attribute__((aligned(16)));
 struct Plane { float value; float unk4; float unk8; float unkC; float tolerance; };
 struct Result { hkTransform transformA; hkTransform transformB; hkTransform bToA; hkVector4 normal; hkVector4 point; hkVector4 unkE0; hkVector4 unkF0; hkVector4 unk100; } __attribute__((aligned(16)));
@@ -312,15 +126,25 @@ extern "C" void fn_803130EC(const hk4dGskCollidePInput* in, Result* r, float t) 
     r->unkE0.setRotatedInverseDir(r->transformA.getRotation(), in->m_linearTimInfo);
     r->unkE0.setSub4(r->unkE0, c);
 }
+} // namespace jj_80313520
 
+// Weak inline copies emitted in this unit; extern "C" placeholders under their fn_ names until the
+// instantiating callers are written (shape from https://github.com/jj-link/brawl src/havok/fn_<addr>.cpp).
+// hkTransform::getRotation (bare blr), hkMotionState::getSweptTransform (+0x40)
+// TODO: cleanup (shape from jj-link/brawl fn_80313514)
+extern "C" char* fn_80313514(char* p) { return p + 0x40; }
+// TODO: cleanup (shape from jj-link/brawl getRotation__11hkTransformFv)
+extern "C" void* getRotation__11hkTransformFv(void* t) { return t; }
+
+namespace jj_80313520 {
 // velocity (the point's velocity along the normal) is not used here. BYTES: the caller passes it in f5, as the PC SDK's
 // hk4dGskCollidePointWithPlaneFinal takes five reals.
 extern "C" float fn_80313520(const hk4dGskCollidePInput* in, const Plane* plane, const hkVector4* point, float* out, float a, float b, float va, float vb, float velocity) {
     float one, upper, lower, negTolerance, result, tolerance;
-    tolerance = lbl_805A4654 * plane->tolerance;
-    lower = lbl_805A4658;
-    upper = lbl_805A465C;
-    one = lbl_805A4660;
+    tolerance = 0.25f * plane->tolerance;
+    lower = 0.1f;
+    upper = 0.9f;
+    one = 1.0f;
     negTolerance = -tolerance;
     result = a;
     int i = 0;
@@ -439,18 +263,7 @@ extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, 
         t = newT;
     }
 }
-}
-
-// Position of the step at a time (0..1) and the center of mass there; the w components hold the step's start time
-// and inverse length. HYPOTHESIS: the names (inlined).
-static inline hkReal hkSweptTransform_getBaseTime(const hkSweptTransform& st) { return st.m_centerOfMass0.w; }
-static inline hkReal hkSweptTransform_getInterpolationValue(const hkSweptTransform& st, hkReal time) {
-    return (time - hkSweptTransform_getBaseTime(st)) * st.getCenterOfMass1().w;
-}
-static inline void hkSweptTransform_getInterpolatedCenterOfMass(const hkSweptTransform& st, hkReal time, hkVector4& com) {
-    hkReal t = hkSweptTransform_getInterpolationValue(st, time);
-    com.setInterpolate4(st.m_centerOfMass0, st.getCenterOfMass1(), t);
-}
+} // namespace jj_80313520
 
 // hk4dGskCalcPointVelocityAssumingAngularVelError (map name): the speed at which point closes along normal at time,
 // from the relative linear velocity and both bodies' angular velocities; the angular part is scaled by 1.2 in the
@@ -514,10 +327,28 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
                               hkProcessCollisionOutput& output, hkReal tPrev, hkReal t, hkReal distPrev, hkReal dist);
 extern "C" void __ct__6hkBoolFb(hkBool* self, unsigned char value);
 void hkBoolAssign(hkBool* b, bool v);
-namespace jj_80313520 {
-extern "C" void fn_80313794(const hk4dGskCollidePInput* in, const Plane* plane, float* out);
+namespace jj_fn_803144D4 {
+struct Data {
+    char pad0[0x5c];
+    float scale;
+    char pad60[0x30];
+    float x;
+    float y;
+    float z;
+    float w;
+};
+extern "C" void fn_803144D4(const Data* a, const Data* b, float* outA, float* outB, float scale);
+} // namespace jj_fn_803144D4
+extern "C" void fn_803151F4(const hkMotionState& msA, const hkMotionState& msB, const hkVector4& normal,
+                            const hkVector4& linearVelocity, const hkVector4* angularVelocity,
+                            hkReal& linearVelocityOut, hkReal& angularVelocityOut);
+extern "C" void fn_80315378(const hkAgent3ProcessInput& in, hk4dGskCollidePInput& out);
+void hk4dGskCalcSeparatingNormal(const hkTransform& tA, const hkTransform& tB, const hkConvexShape* shapeA,
+                                 const hkConvexShape* shapeB, hkGsk& gsk, hkVector4& separatingNormal,
+                                 hkVector4& pointInB);
+namespace jj_fn_8031574C {
+extern "C" void fn_8031574C(u32 val);
 }
-
 
 #pragma push
 #pragma dont_inline on
@@ -630,15 +461,45 @@ void hk4dGskCollideCalcToi(const hkAgent3ProcessInput& in, hkReal allowedPenetra
 }
 #pragma pop
 
-// TODO: clean up: the same value as hkSweptTransform_getInterpolatedCenterOfMass; hk4dGskCalcToiFinal comes closer with
-// the relative time spelled out.
-static inline void hkSweptTransform_getCenterOfMass(const hkSweptTransform& st, hkReal time, hkVector4& com) {
-    hkReal t = (time - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
-    com.setInterpolate4(st.m_centerOfMass0, st.m_centerOfMass1, t);
+// fn_803144D4: body from https://github.com/jj-link/brawl src/havok/fn_803144D4.cpp (namespaced; labels as in our symbols).
+namespace jj_fn_803144D4 {
+// TODO: cleanup (shape from jj-link/brawl fn_803144D4)
+extern "C" void fn_803144D4(const Data* a, const Data* b, float* outA, float* outB, float scale) {
+    float sa = a->scale;
+    float sb = b->scale;
+    float ta = scale * sa;
+    float tb = scale * sb;
+
+    outA[0] = ta * a->x;
+    outA[1] = ta * a->y;
+    outA[2] = ta * a->z;
+    outA[3] = ta * a->w;
+
+    outB[0] = tb * b->x;
+    outB[1] = tb * b->y;
+    outB[2] = tb * b->z;
+    outB[3] = tb * b->w;
+}
+} // namespace jj_fn_803144D4
+
+hkGsk::hkGsk() {
+    unk10 = 0;
+}
+
+void hkGsk::init(const hkConvexShape* shapeA, const hkConvexShape* shapeB, const hkGskCache& cache) {
+    m_dimA = cache.m_dimA;
+    m_dimB = cache.m_dimB;
+    unk8 = cache.unkA;
+    unkC = cache.unkB;
+    unk14 = 0;
+    shapeA->convertVertexIdsToVertices(&cache.m_vertices[0], m_dimA, verticesA());
+    shapeB->convertVertexIdsToVertices(&cache.m_vertices[m_dimA], m_dimB, verticesB());
 }
 
 // The speed at which point closes along normal at time: fn_80313C90 without the angular error factor.
 // HYPOTHESIS: the name (the image only shows the inlined body).
+// MATCH-ONLY: both interpolations are written out (the lanes as well for body A); the forms of the locals decide the
+// float registers, as in fn_80313C90.
 static inline hkReal hkContinuousGsk_getPointVelocity(hkReal time, const hkMotionState& msA, const hkMotionState& msB,
                                                       const hkVector4& point, const hkVector4& normal,
                                                       const hkVector4& linearVelocity,
@@ -646,33 +507,49 @@ static inline hkReal hkContinuousGsk_getPointVelocity(hkReal time, const hkMotio
     hkVector4 velocity;
     velocity.setNeg4(linearVelocity);
     hkVector4 comA;
-    hkSweptTransform_getCenterOfMass(msA.m_sweptTransform, time, comA);
+    const hkSweptTransform& stA = msA.m_sweptTransform;
+    hkReal const& invA = stA.getCenterOfMass1().w;
+    hkReal baseA = stA.m_centerOfMass0.w;
+    hkReal dtA = time - baseA;
+    hkReal const& tA = dtA * invA;
+    hkReal const& sA = 1.0f - tA;
+    comA.x = sA * stA.m_centerOfMass0.x + tA * stA.getCenterOfMass1().x;
+    comA.y = sA * stA.m_centerOfMass0.y + tA * stA.getCenterOfMass1().y;
+    comA.z = sA * stA.m_centerOfMass0.z + tA * stA.getCenterOfMass1().z;
+    comA.w = sA * stA.m_centerOfMass0.w + tA * stA.getCenterOfMass1().w;
     hkVector4 armA;
     armA.setSub4(point, comA);
     hkVector4 angularA;
-    angularA.setCrossLegacy(angularVelocity[0], armA);
+    angularA.setCross(angularVelocity[0], armA);
     velocity.setAdd4(velocity, angularA);
     hkVector4 comB;
-    hkSweptTransform_getCenterOfMass(msB.m_sweptTransform, time, comB);
+    const hkSweptTransform& stB = msB.m_sweptTransform;
+    hkReal baseB = stB.m_centerOfMass0.w;
+    hkReal invB = stB.getCenterOfMass1().w;
+    hkReal const& dtB = time - baseB;
+    comB.setInterpolate4(stB.m_centerOfMass0, stB.getCenterOfMass1(), dtB * invB);
     hkVector4 armB;
     armB.setSub4(point, comB);
     hkVector4 angularB;
-    angularB.setCrossLegacy(angularVelocity[1], armB);
+    angularB.setCross(angularVelocity[1], armB);
     velocity.setSub4(velocity, angularB);
-    return velocity.dot3Lanes(normal);
+    return velocity.dot3(normal);
 }
 
 // hk4dGskCalcToiFinal (map name): regula falsi on the separation between the last two times until it is within the
 // accuracy of the wanted separation, then the contact at that time is given to the contact manager as a time of impact.
 // Returns the relative time (0..1 over the step).
 // HYPOTHESIS: the parameter and local names (behaviour only).
-// TODO: clean up: draft: exact size; scheduling and register allocation of the point velocity block differ.
+// MATCH-ONLY: the tolerance locals, the pointer to lastNormalInA and the const& locals only
+// serve the register order.
 extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskTolerances& tol, hkGsk& gsk, int gskStatus,
                               const hkVector4& lastNormal, const hkVector4* angularMotion,
                               hkProcessCollisionOutput& output, hkReal tPrev, hkReal t, hkReal distPrev, hkReal dist) {
     const hkConvexShape* shapeA = (const hkConvexShape*)in.m_bodyA->getShape();
     const hkConvexShape* shapeB = (const hkConvexShape*)in.m_bodyB->getShape();
-    hkReal radiusSum = shapeB->m_radius + shapeA->m_radius;
+    hkReal radiusA = shapeA->m_radius;
+    hkReal radiusB = shapeB->m_radius;
+    hkReal radiusSum = radiusA + radiusB;
     hkReal toi = tPrev;
     hkReal newDist = distPrev;
     hkReal speed = (dist - distPrev) / (t - tPrev);
@@ -688,7 +565,8 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
             delta = 0.5f;
         }
         hkBool atEnd;
-        if (hkBool((hkReal)fabs(dist - tol.m_toiSeparation) < tol.m_maxPenetration)) {
+        hkReal accuracy = tol.m_maxPenetration;
+        if (hkBool((hkReal)fabs(dist - tol.m_toiSeparation) < accuracy)) {
             toi = t;
             atEnd = true;
             gskStatus = 0;
@@ -721,12 +599,14 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
         } else {
             hkVector4Util::transformPoints(aTb, gsk.m_verticesB, gsk.m_dimB, gsk.unkA0);
             hkVector4 lastNormalInA;
-            hkVector4& o = lastNormalInA;
-            o._setRotatedInverseDir(tA.getRotation(), lastNormal);
-            hkGskRecalcContactInternal(gsk.m_verticesA, gsk.unkA0, gsk.m_dimA, gsk.m_dimB, o, position, normal);
+            hkVector4* const& o = &lastNormalInA;
+            o->_setRotatedInverseDir(tA.getRotation(), lastNormal);
+            hkGskRecalcContactInternal(gsk.m_verticesA, gsk.unkA0, gsk.m_dimA, gsk.m_dimB, *o, position, normal);
         }
         newDist = normal.w - radiusSum;
-        bool done = hkBool((hkReal)fabs(newDist - tol.m_toiSeparation) < tol.m_maxPenetration) || atEnd;
+        hkReal newSeparation = tol.m_toiSeparation;
+        hkReal newAccuracy = tol.m_maxPenetration;
+        bool done = hkBool((hkReal)fabs(newDist - newSeparation) < newAccuracy) || atEnd;
         if (done || tPrev == t) {
             break;
         }
@@ -741,7 +621,8 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
 
     const hkStepInfo& finalStep = in.m_input->m_stepInfo;
     hkReal offset = toi * finalStep.m_deltaTime;
-    offset = offset > tol.m_toiAccuracy ? offset : tol.m_toiAccuracy;
+    hkReal minOffset = tol.m_toiAccuracy;
+    offset = offset > minOffset ? offset : minOffset;
     hkReal time = finalStep.m_startTime + offset;
     if (time < output.m_toi.m_time && time < finalStep.m_endTime - tol.m_toiAccuracy) {
         const hkConvexShape* shape = (const hkConvexShape*)in.m_bodyA->m_shape;
@@ -749,7 +630,7 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
         pointOnA.setTransformedPos(tA, position);
         hkContactPoint cp;
         cp.m_normal.setRotatedDir(tA.getRotation(), normal);
-        hkReal offsetOnNormal = -shape->m_radius - newDist;
+        hkReal const& offsetOnNormal = -shape->m_radius - newDist;
         cp.m_position.setAddMul4(pointOnA, cp.m_normal, offsetOnNormal);
         cp.m_normal.w = newDist;
         hkReal projectedVelocity =
@@ -788,3 +669,120 @@ extern "C" hkReal fn_80314614(const hkAgent3ProcessInput& in, const hk4dGskToler
     }
     return toi;
 }
+
+// hk4dGskCalcWorstCaseProjectedVelocity (map name): the relative linear velocity along the normal, and the largest
+// normal speed the two bodies' rotations can add (object radius times |angular velocity x normal| per body).
+extern "C" void fn_803151F4(const hkMotionState& msA, const hkMotionState& msB, const hkVector4& normal,
+                            const hkVector4& linearVelocity, const hkVector4* angularVelocity,
+                            hkReal& linearVelocityOut, hkReal& angularVelocityOut) {
+    hkVector4 armA;
+    armA.setCross(angularVelocity[0], normal);
+    hkVector4 armB;
+    armB.setCross(angularVelocity[1], normal);
+    hkReal speedA = msA.m_objectRadius * (1.0f / hkContinuousGsk_sqrtInverse(armA.lengthSquared3()));
+    hkReal speedB = msB.m_objectRadius * (1.0f / hkContinuousGsk_sqrtInverse(armB.lengthSquared3()));
+    angularVelocityOut = speedA + speedB;
+    linearVelocityOut = linearVelocity.dot3(normal);
+}
+
+// Fills the input of the continuous GSK point collision from the agent3 process input: the motions, the summed
+// convex radii, the linear time of impact info, A's collision spheres (on the thread memory stack) and the
+// worst case angular motion (and its inverse).
+extern "C" void fn_80315378(const hkAgent3ProcessInput& in, hk4dGskCollidePInput& out) {
+    const hkCdBody& bodyA = *in.m_bodyA;
+    const hkCdBody& bodyB = *in.m_bodyB;
+    const hkConvexShape* shapeA = (const hkConvexShape*)bodyA.m_shape;
+    const hkMotionState* msA = bodyA.getMotionState();
+    const hkConvexShape* shapeB = (const hkConvexShape*)bodyB.m_shape;
+    const hkMotionState* msB = bodyB.getMotionState();
+    out.m_motionA = msA;
+    out.m_motionB = msB;
+    hkReal radiusB = shapeB->m_radius;
+    hkReal radiusA = shapeA->m_radius;
+    out.m_radiusSum = radiusA + radiusB;
+    out.m_linearTimInfo = in.m_linearTimInfo;
+    out.m_stepInfo = &in.m_input->m_stepInfo;
+    hkCollisionSpheresInfo info;
+    shapeA->getCollisionSpheresInfo(&info);
+    out.m_numVerticesAllocated = info.m_numSpheres;
+    out.m_numVertices = info.m_numSpheres;
+    out.m_vertices = (hkVector4*)hkThreadMemory::s_instance->allocateStack(info.m_numSpheres * sizeof(hkVector4));
+    shapeA->getCollisionSpheres(out.m_vertices);
+    hkReal angA = msA->m_objectRadius * out.m_deltaAngleA(3) * out.m_deltaAngleA(3);
+    hkReal angB = msB->m_objectRadius * out.m_deltaAngleB(3) * out.m_deltaAngleB(3);
+    out.m_maxAngularMotion = angA + angB;
+    out.m_invMaxAngularMotion = 1.0f / (1.1920929e-07f + out.m_maxAngularMotion);
+}
+
+hk4dGskVertexCollidePointsOutput::hk4dGskVertexCollidePointsOutput() {
+    unk0 = 1.0f;
+}
+
+// The separating plane of the solver's simplex at the transforms tA and tB: the normal in world space with the distance
+// between the surfaces in w, and the closest point on B's core shape in B's space. HYPOTHESIS: the parameter names.
+void hk4dGskCalcSeparatingNormal(const hkTransform& tA, const hkTransform& tB, const hkConvexShape* shapeA,
+                                 const hkConvexShape* shapeB, hkGsk& gsk, hkVector4& separatingNormal,
+                                 hkVector4& pointInB) {
+    hkTransform aTb;
+    hkVector4 separation;
+    hkVector4 point;
+    aTb.setMulInverseMul(tA, tB);
+    gsk.getClosestFeature(shapeA, shapeB, aTb, separation);
+    separatingNormal._setRotatedDir(tA.getRotation(), separation);
+    if (gsk.m_dimA == 1) {
+        point = gsk.m_verticesA[0];
+    } else if (gsk.m_dimB == 1) {
+        point = gsk.unkA0[0];
+        hkReal dist = separation.w;
+        hkReal x = dist * separation.x + point.x;
+        hkReal y = dist * separation.y + point.y;
+        hkReal z = dist * separation.z + point.z;
+        point.w = dist * separation.w + point.w;
+        point.x = x;
+        point.y = y;
+        point.z = z;
+    } else {
+        point = gsk.vectorAt(0x130);
+    }
+    point.x -= separation.w * separation.x;
+    point.y -= separation.w * separation.y;
+    point.z -= separation.w * separation.z;
+    point.w -= separation.w * separation.w;
+    pointInB._setTransformedInversePos(aTb, point);
+    hkReal radiusA = shapeA->m_radius;
+    hkReal radiusB = shapeB->m_radius;
+    separatingNormal.w = separation.w - radiusA - radiusB;
+}
+
+void hkGsk::checkForChangesAndUpdateCache(void* arg) {
+    if (unk14 != 0) {
+        exitAndExportCacheImpl(arg);
+    }
+}
+
+// fn_8031574C: body from https://github.com/jj-link/brawl src/havok/fn_8031574C.cpp (namespaced; memory singletons rebound to our names).
+
+namespace jj_fn_8031574C {
+struct FnObj {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4(u32 val);
+    char pad[0x10 - 4];
+    u32 m10;
+    char pad2[4];
+    u32 m18;
+};
+
+// TODO: cleanup (shape from jj-link/brawl fn_8031574C)
+extern "C" void fn_8031574C(u32 val) {
+    FnObj* obj = ((FnObj*)hkThreadMemory::s_instance);
+    obj->m10 = val;
+    if (val == obj->m18) {
+        obj->v4(val);
+    }
+}
+} // namespace jj_fn_8031574C
+
+hk4dGskVertexCollidePointsInput::hk4dGskVertexCollidePointsInput() {}

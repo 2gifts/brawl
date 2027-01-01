@@ -442,14 +442,13 @@ struct hkVector4 {
     // Inline form of setReciprocal4 (the same body as its out-of-line copy in hkRigidMotionUtil.o; inlined by
     // hkQsTransform::setInverse).
     void _setReciprocal4(const hkVector4& a) {
-        const hkReal one = 1.0f;
-        x = one / a.x;
-        y = one / a.y;
-        z = one / a.z;
+        x = 1.0f / a.x;
+        y = 1.0f / a.y;
+        z = 1.0f / a.z;
         if (a.w != 0.0f) {
-            w = one / a.w;
+            w = 1.0f / a.w;
         } else {
-            w = one;
+            w = 1.0f;
         }
     }
     // this = a + b * c, lane order x..w.
